@@ -193,15 +193,22 @@ Como instalar:
    `.apk`) e instale.
 2. **Ative a depuração por USB** (ou depuração sem fio, em *Opções do
    desenvolvedor*).
-3. Ligue o Shizuku por ADB. Sem *wireless debugging*, o caminho é o do
-   `start.sh` que vem na página de releases — e ele é um script de shell, então no
-   Windows precisa de WSL ou Git Bash. Com *wireless debugging*, é `adb shell`
-   rodando o binário do próprio app já instalado, e funciona igual nos três
-   sistemas.
+3. Ligue o Shizuku por ADB — o script [`shizuku.sh`](shizuku.sh) faz isso:
+
+   ```bash
+   ./shizuku.sh            # o aparelho USB conectado
+   ./shizuku.sh SERIAL     # com mais de um aparelho
+   ```
+
+   O script acha o Shizuku instalado, sobe o servidor e confere que ele ficou
+   no ar. Em Windows, rode no WSL ou no Git Bash.
 4. Abra o Shizuku, autorize o Nothing Launcher, e volte ao launcher.
 
-O passo 3 muda conforme a versão do Shizuku e o Android. Se ele falhar, a saída do
-comando costuma dizer por quê.
+O caminho do script é o do Shizuku 13, em que o servidor é o binário do próprio
+app (`libshizuku.so`), e não o `start.sh` do app de ferramentas — que saiu de
+circulação. O script ainda funciona se o aparelho tiver as libs nativas guardadas
+dentro do APK em vez de extraídas: nesse caso ele tira o binário de lá e manda
+para o aparelho.
 
 **Depois de reiniciar o aparelho, repita o passo 3.** O Shizuku não sobrevive ao
 boot.
