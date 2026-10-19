@@ -1,6 +1,7 @@
 package com.minimal.launcher.settings;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -8,7 +9,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -19,9 +23,14 @@ import com.minimal.launcher.EdgeGestureLayout;
 import com.minimal.launcher.FontCombo;
 import com.minimal.launcher.LauncherUtils;
 import com.minimal.launcher.Prefs;
+import com.minimal.launcher.PrefsBackup;
 import com.minimal.launcher.R;
 import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.WallpaperHelper;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
  * Configurações dentro do launcher, no mesmo estilo: só texto, sem ícones.
@@ -30,6 +39,15 @@ import com.minimal.launcher.WallpaperHelper;
  * existir um mecanismo de "a tela de baixo se atualize".
  */
 public final class SettingsActivity extends AppCompatActivity {
+
+  /** O arquivo é escolhido pela pessoa, fora do app: o backup sobrevive a
+   *  qualquer limpeza do aparelho. */
+  private final ActivityResultLauncher<String> exportar =
+      registerForActivityResult(new ActivityResultContracts.CreateDocument("text/plain"),
+          this::gravar);
+
+  private final ActivityResultLauncher<String[]> importar =
+      registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::ler);
 
   private Prefs prefs;
 
@@ -150,6 +168,59 @@ public final class SettingsActivity extends AppCompatActivity {
           WallpaperHelper.aplicarSePrecisar(this);
           recreate();
         }));
+
+    rows.addView(option(getString(R.string.settings_export_title),
+        getString(R.string.settings_export_summary),
+        () -> exportar.launch("nothing-launcher.txt")));
+
+    rows.addView(option(getString(R.string.settings_import_title),
+        getString(R.string.settings_import_summary),
+        () -> importar.launch(new String[] {"text/plain", "application/octet-stream", "*/*"})));
+  }
+
+  // ------------------------------------------------------ cópia de segurança
+
+  private void gravar(@Nullable Uri arquivo) {
+    if (arquivo == null) {
+      return;
+    }
+    try (OutputStream out = getContentResolver().openOutputStream(arquivo)) {
+      if (out == null) {
+        throw new IOException("sem stream");
+      }
+      PrefsBackup.exportTo(this, out);
+      aviso(R.string.settings_export_done);
+    } catch (IOException e) {
+      aviso(R.string.settings_export_failed);
+    }
+  }
+
+  private void ler(@Nullable Uri arquivo) {
+    if (arquivo == null) {
+      return;
+    }
+    int chaves;
+    try (InputStream in = getContentResolver().openInputStream(arquivo)) {
+      if (in == null) {
+        throw new IOException("sem stream");
+      }
+      chaves = PrefsBackup.importFrom(this, in);
+    } catch (IOException e) {
+      aviso(R.string.settings_import_failed);
+      return;
+    }
+    if (chaves == 0) {
+      aviso(R.string.settings_import_failed);
+      return;
+    }
+    // O wallpaper gravado é o da configuração importada, e a tela muda de cor.
+    WallpaperHelper.aplicarSePrecisar(this);
+    aviso(R.string.settings_import_done);
+    recreate();
+  }
+
+  private void aviso(int mensagem) {
+    Toast.makeText(this, mensagem, Toast.LENGTH_SHORT).show();
   }
 
   /**

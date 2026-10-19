@@ -15,7 +15,6 @@ import java.util.List;
 public final class FavoritesStore {
 
     private static final String KEY_FAVORITES = "favorites";
-    private static final String KEY_SEEDED = "favorites_seeded";
     private static final String SEPARATOR = "\n";
 
     private final Context appContext;
@@ -108,10 +107,12 @@ public final class FavoritesStore {
 
     /** Roda uma única vez, na primeira execução: Configurações, Câmera e Telefone. */
     public void ensureSeeded() {
-        if (prefs.getBoolean(KEY_SEEDED, false)) {
+        // A lista existente manda: semear de novo apagaria a da pessoa. A chave
+        // sobrevive mesmo com a lista vazia, e lista vazia é escolha de quem
+        // removeu, não falta de semente.
+        if (prefs.contains(KEY_FAVORITES)) {
             return;
         }
-        prefs.edit().putBoolean(KEY_SEEDED, true).apply();
 
         List<String> seeds = new ArrayList<>(3);
         addIfResolvable(seeds, repository.resolveSettingsApp());

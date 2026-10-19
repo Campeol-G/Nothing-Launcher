@@ -17,10 +17,21 @@ public final class LauncherApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        // A cópia de segurança vem antes de tudo: preferências vazias são
+        // devolvidas do espelho antes de o app decidir o que fazer com elas.
+        boolean restaurou = PrefsBackup.restoreIfEmpty(this);
+        PrefsBackup.watch(this);
+        Log.iniciou(usuario(), PrefsBackup.resumo(this), restaurou);
         // Monta a lista de apps fora da main thread, para estar pronta antes da busca.
         AppRepository.get(this).preload();
         new FavoritesStore(this).ensureSeeded();
         registerPackageWatcher(this);
+    }
+
+    /** O número do usuário do aparelho: o uid do processo carrega o usuário nos
+     *  primeiros dígitos, e cada perfil tem as suas preferências. */
+    private static int usuario() {
+        return android.os.Process.myUid() / 100000;
     }
 
     /** Sem ele, um app desinstalado ficaria nos favoritos para sempre. Registrado

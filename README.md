@@ -211,7 +211,30 @@ dentro do APK em vez de extraídas: nesse caso ele tira o binário de lá e mand
 para o aparelho.
 
 **Depois de reiniciar o aparelho, repita o passo 3.** O Shizuku não sobrevive ao
-boot.
+boot — e o Samsung reinicia o aparelho sozinho, uma vez por mês, quando instala
+a atualização de segurança. É o mesmo script, rodando de novo.
+
+---
+
+## Cópia de segurança
+
+As configurações moram num arquivo só, dentro do app. Duas coisas as
+protegem:
+
+- **Exportar** — *Configurações → Exportar configurações* grava uma cópia num
+  arquivo que você escolhe (Drive, Downloads, onde for). O arquivo é texto
+  simples, e serve para levar as configurações para outro aparelho.
+- **Importar** — *Configurações → Importar configurações* troca as
+  configurações atuais pelas do arquivo.
+
+Dentro do app, as preferências são copiadas para um espelho a cada mudança. Se o
+arquivo de preferências aparecer vazio numa largada — o caso de um aparelho que
+volta de alguma limpeza — o espelho devolve tudo sozinho.
+
+Uma linha de log por largada, em `logcat -s LAUNCHER`, registra o número do
+usuário e as preferências lidas. O número do usuário importa: cada perfil do
+aparelho tem as suas preferências, e uma tela "virgem" de manhã pode ser a de
+outro perfil.
 
 ---
 
