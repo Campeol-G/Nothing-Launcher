@@ -7,19 +7,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 
-/**
- * Combinacoes de fontes, conforme fonts.md.
- *
- * <p>Cada combinacao define as fontes de interface, relogio e titulos. Os
- * arquivos {@code .ttf} vivem em {@code res/font}. Se o recurso nao carregar,
- * o combo cai para a fonte padrao do sistema em vez de quebrar a tela.
- *
- * <p><b>Configuracao manual para testes:</b> mude
- * {@link #CURRENT_FONT_COMBO_INDEX}. Pelo app, em Configuracoes &gt; Fontes.
- */
+/** Combinações de fontes, conforme fonts.md. Recurso que não carrega cai na fonte
+ *  padrão; o índice das preferências escolhe a combinação. */
 public final class FontCombo {
 
-    /** Indice da combinacao ativa: 0 = Noto Sans + Roboto Flex (padrao). */
+    /** Índice da combinação ativa: 0 = Noto Sans + Roboto Flex (padrão). */
     public static final int CURRENT_FONT_COMBO_INDEX = 0;
 
     private static final Typeface[] INTERFACE_FONTS = new Typeface[8];
@@ -44,7 +36,7 @@ public final class FontCombo {
                 R.font.nunito_regular);     // 8. Nunito
     }
 
-    /** Fonte do relogio: numeros com desenho proprio, diferente da interface. */
+    /** Fonte do relógio: números com desenho próprio, diferente da interface. */
     @NonNull
     public static Typeface getClockFont(@NonNull Context context) {
         return load(context, CLOCK_FONTS,
@@ -58,7 +50,7 @@ public final class FontCombo {
                 R.font.nunito_regular);     // 8. Nunito
     }
 
-    /** Fonte de titulos: Configuracoes e outros destaques. */
+    /** Fonte de títulos: Configurações e outros destaques. */
     @NonNull
     public static Typeface getTitleFont(@NonNull Context context) {
         return load(context, TITLE_FONTS,
@@ -72,17 +64,8 @@ public final class FontCombo {
                 R.font.lora_medium);            // 8. Lora Medium
     }
 
-    /**
-     * Fonte condensada do relógio, para o formato de linha única.
-     *
-     * <p>Um horário de cinco caracteres esbarra na largura da tela antes da
-     * altura: "18:02" ocupa cerca de 2.55 larguras de glifo na Roboto Flex, e
-     * sobra quase metade da faixa de cima sem uso. A Roboto Condensed é da mesma
-     * família, então o desenho continua coerente e o relógio cresce.
-     *
-     * <p>Vale para todos os combos, e não por accidento: fonts.md escolhe Roboto
-     * Flex como a fonte de relógio justamente por ser a indicada para números.
-     */
+    /** Condensada para a linha única: "18:02" ocupa ~2.55 larguras de glifo na Roboto
+     *  Flex e a faixa de cima fica pela metade sem uso. Vale para todos os combos. */
     @NonNull
     public static Typeface getClockFontCondensed(@NonNull Context context) {
         return load(context, CLOCK_FONTS_CONDENSED, R.font.roboto_condensed_regular);
@@ -94,13 +77,8 @@ public final class FontCombo {
         return getInterfaceFont(context);
     }
 
-    /**
-     * Carrega a fonte do combo escolhido, uma vez so por combo.
-     *
-     * <p>O índice vem das preferências, que por padrão valem
-     * {@link #CURRENT_FONT_COMBO_INDEX}. Trocar o número no código muda o
-     * padrão sem tocar em mais nada — é o mesmo esquema do wallpaper.
-     */
+    /** Carrega a fonte do combo escolhido, uma vez só por combo. O índice vem das
+     *  preferências: mudar esse número no código muda o padrão sem tocar em mais nada. */
     @NonNull
     private static Typeface load(@NonNull Context context,
                                  @NonNull Typeface[] cache,

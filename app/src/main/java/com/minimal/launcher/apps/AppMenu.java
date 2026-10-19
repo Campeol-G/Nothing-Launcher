@@ -12,13 +12,9 @@ import com.minimal.launcher.R;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Menu do toque longo. Mesmo menu na tela inicial e na busca: nada de icone,
- * nada de submenu, no maximo quatro linhas de texto.
- *
- * <p>O limite de favoritos e passado por quem chama, porque o mesmo menu
- * aparece nas duas telas e cada uma conhece o proprio espaco disponivel.
- */
+/** Menu do toque longo, o mesmo na tela inicial e na busca: no máximo quatro linhas de
+ *  texto, sem ícone. O limite de favoritos vem de quem chama, porque cada tela conhece
+ *  o próprio espaço. */
 public final class AppMenu {
 
     /** O que a tela faz depois de uma escolha do menu. */
@@ -43,10 +39,8 @@ public final class AppMenu {
         show(context, entry, listener, Integer.MAX_VALUE);
     }
 
-    /**
-     * @param maxFavorites quantos favoritos cabem na tela. Ao estourar, o app
-     *                    avisa em vez de adicionar.
-     */
+    /** O limite de favoritos vem de quem chama: ao estourar, o app avisa em vez de
+     *  adicionar. */
     public static void show(@NonNull final Context context,
                             @NonNull final AppEntry entry,
                             @Nullable final Listener listener,
@@ -84,7 +78,7 @@ public final class AppMenu {
                                 favorites.remove(entry.component);
                                 notifyChanged(listener);
                             } else if (favorites.getFavorites().size() >= maxFavorites) {
-                                // A tela inicial esta cheia: o app avisa e nao adiciona.
+                                // A tela inicial está cheia: o app avisa e não adiciona.
                                 Toast.makeText(context, R.string.favorites_limit_reached,
                                         Toast.LENGTH_SHORT).show();
                             } else {

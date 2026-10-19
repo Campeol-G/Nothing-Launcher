@@ -9,24 +9,16 @@ import android.content.pm.PackageManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/**
- * App lançável, reduzido ao mínimo: pacote, nome exibido e componente achatado.
- * O componente é a identidade estável usada na persistência dos favoritos e no
- * reordenamento — o rótulo pode mudar ou duplicar, o componente não.
- */
+/** App lançável, reduzido a pacote, rótulo e componente achatado. O componente é a
+ *  identidade estável: o rótulo pode mudar ou duplicar, o componente não. */
 public final class AppEntry {
 
     public final String packageName;
     public final String label;
-    /** Componente achatado, no formato {@link ComponentName#flattenToString()}. */
+    /** Componente achatado, no formato ComponentName.flattenToString(). */
     public final String component;
-    /**
-     * Rótulo em minusculas e sem acento, calculado uma vez na construção.
-     *
-     * <p>É o que a busca compara. Normalizar aqui e não a cada tecla é a
-     * diferença entre a busca responder na hora e demorar meio segundo: eram
-     * ~200 apps normalizados por caractere digitado, cada um compilando um regex.
-     */
+    /** Rótulo minúsculo e sem acento, calculado uma vez. Normalizar a cada tecla
+     *  eram ~200 apps compilando regex por caractere: a busca travava. */
     @NonNull
     public final String normalizedLabel;
 
@@ -71,12 +63,8 @@ public final class AppEntry {
                 new ComponentName(info.activityInfo.packageName, info.activityInfo.name).flattenToString());
     }
 
-    /**
-     * Abre o app. Sem ícone, sem animação, sempre em task nova.
-     *
-     * <p>Preferimos a activity exata que o usuário favoritou; se ela não existir
-     * mais, caímos no app inteiro em vez de não fazer nada.
-     */
+    /** Abre a activity favoritada; se ela não existir mais, cai no app inteiro em
+     *  vez de não fazer nada. */
     public void launch(@NonNull Context context) {
         PackageManager pm = context.getPackageManager();
         ComponentName name = ComponentName.unflattenFromString(component);

@@ -13,24 +13,16 @@ import java.util.List;
 /**
  * O que é um app "aberto" na lista.
  *
- * <p>Este é o bug que a pessoa viu: ela encerra um app, a linha some, e quando volta
- * os apps que ela fechou aparecem de novo. A causa não é a dispensa, que está
- * certíssima: é que o sistema guarda a task mesmo depois do processo morrer, e ela
- * volta a ser lida na leitura seguinte como se o app continuasse aberto.
- *
- * <p>O {@code dumpsys} marca esse fantasma com {@code sz=0} — zero activities na task.
- * Uma task de verdade tem pelo menos uma.
+ * O sistema guarda a task mesmo depois do processo morrer e a relê como app
+ * aberto: o dumpsys marca esse fantasma com sz=0, e uma task de verdade tem
+ * pelo menos uma activity.
  */
 public class TaskListParserTest {
 
     @Test public void taskComZeroActivitiesNaoEAppAberto() {
-        // Este é o texto que o aparelho devolve depois de um `am force-stop`: a task
-        // continua listada, com o pacote dela intacto, mas sem nenhuma activity
-        // dentro. Sem o filtro, o app volta a aparecer como aberto.
-        //
-        // A linha de intent é o que dá o pacote ao parser. Sem ela o teste passaria
-        // pelo motivo errado — o parser não acharia pacote nenhum, e não porque
-        // tivesse descartado o fantasma.
+        // Texto devolvido depois de um am force-stop: a task segue listada
+        // com o pacote intacto, mas sem activity. A linha de intent é o que dá
+        // o pacote ao parser — sem ela o teste passaria pelo motivo errado.
         String saida = "  * Recent #3: Task{f3c0be2 #1009 type=standard "
                 + "A=10241:com.android.chrome U=0 visible=false mode=fullscreen sz=0}\n"
                 + "    intent={act=android.intent.action.MAIN cmp=com.android.chrome/.Main}";
@@ -49,9 +41,8 @@ public class TaskListParserTest {
     }
 
     @Test public void fantasmaNaoVoltaNemDispensadoNemLimpo() {
-        // O symptom a pessoa-relatado: fechar, voltar e encontrar o app de novo.
-        // Com o fantasma filtrado na origem, ele nao aparece em nenhuma das duas
-        // situacoes, porque nunca chega a ser lido.
+        // Fechar, voltar e encontrar o app de novo: filtrado na origem, o
+        // fantasma não aparece nem aqui nem depois de limpar tudo.
         String saida = "  * Recent #1: Task{a #1 type=standard A=10241:com.android.chrome "
                 + "U=0 mode=fullscreen sz=0}\n"
                 + "    intent={act=android.intent.action.MAIN cmp=com.android.chrome/.Main}\n"
@@ -66,9 +57,8 @@ public class TaskListParserTest {
     }
 
     @Test public void taskSemSzContinuaSendoLida() {
-        // Root antigo ou ROM que não escreve o campo: não se pode descartar task por
-        // falta de informação. Sem `sz` a task é tratada como app aberto, que é o
-        // comportamento de antes e o mais seguro.
+        // Root antigo ou ROM sem o campo: task sem sz é tratada como app
+        // aberto — não se descarta por falta de informação.
         String saida = "  * Recent #1: Task{a #1 type=standard A=10241:com.android.chrome "
                 + "U=0 mode=fullscreen}\n"
                 + "    intent={act=android.intent.action.MAIN cmp=com.android.chrome/.Main}";

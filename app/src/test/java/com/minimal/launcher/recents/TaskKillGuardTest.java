@@ -8,10 +8,8 @@ import org.junit.Test;
 /**
  * A única regra que impede o launcher de matar a si mesmo.
  *
- * <p>Sem este teste, a falha é um crash em produção e só aparece com Shizuku
- * ligado: o launcher tem uso registrado, aparece na própria lista de recentes,
- * e o X na linha dele executa {@code am force-stop} no processo que está
- * desenhando a tela. No aparelho de teste sem Shizuku isso nunca apareceu.
+ * Sem este teste a falha é um crash que só aparece com Shizuku ligado: o X na
+ * linha do próprio launcher mata o processo que desenha a tela.
  */
 public class TaskKillGuardTest {
 

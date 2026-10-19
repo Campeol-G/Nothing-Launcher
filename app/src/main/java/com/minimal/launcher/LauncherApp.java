@@ -10,31 +10,23 @@ import com.minimal.launcher.apps.AppRepository;
 import com.minimal.launcher.apps.FavoritesStore;
 import com.minimal.launcher.apps.PackageChangeReceiver;
 
-/**
- * Ponto unico de inicializacao: cache de apps, favoritos da primeira execucao e
- * o unico receptor de broadcasts de pacote do processo.
- */
+/** Inicialização única: cache de apps, favoritos da primeira execução e o único
+ *  receptor de broadcasts de pacote do processo. */
 public final class LauncherApp extends Application {
 
     @Override
     public void onCreate() {
         super.onCreate();
-        // A lista de apps comeca a ser montada aqui, fora da main thread, para
-        // estar pronta antes de o usuario pedir a busca. Nao ha tela para
-        // esperar: o trabalho acontece enquanto a tela inicial esta a vista.
+        // Monta a lista de apps fora da main thread, para estar pronta antes da busca.
         AppRepository.get(this).preload();
         new FavoritesStore(this).ensureSeeded();
         registerPackageWatcher(this);
     }
 
-    /**
-     * Sem este receptor, um app desinstalado ficaria na lista de favoritos para
-     * sempre. Registrado aqui, e nao por activity, para nao depender de qual tela
-     * esta aberta.
-     */
+    /** Sem ele, um app desinstalado ficaria nos favoritos para sempre. Registrado
+     *  aqui, e não por activity, para não depender da tela que está aberta. */
     private static void registerPackageWatcher(Context context) {
-        // Broadcasts do sistema: precisam de RECEIVER_EXPORTED, senão Android 13+
-        // simplesmente não entrega. ContextCompat cuida da diferença de API.
+        // Broadcasts do sistema precisam de RECEIVER_EXPORTED no Android 13+.
         ContextCompat.registerReceiver(
                 context,
                 new PackageChangeReceiver(),

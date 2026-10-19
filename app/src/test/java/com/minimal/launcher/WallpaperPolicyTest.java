@@ -8,9 +8,8 @@ import org.junit.Test;
 /**
  * Quando o app deve repintar o wallpaper do aparelho.
  *
- * <p>Repintar não é gratuito: o Android pode mostrar um diálogo de confirmação, e
- * um diálogo a cada troca de cor seria pior que o problema. Então a regra tem de
- * ser: só repinta quando o fundo pedido é mesmo diferente do que já está lá.
+ * O Android pode mostrar um diálogo de confirmação, e um a cada troca de cor
+ * seria pior que o problema: só repinta quando o fundo pedido é diferente.
  */
 public class WallpaperPolicyTest {
 
@@ -26,18 +25,18 @@ public class WallpaperPolicyTest {
     }
 
     @Test public void ligadoComAMesmaCorNaoRepinta() {
-        // Repintar o mesmogerava um dialogo para nao mudar nada.
+        // Repintar o mesmo geraria um diálogo para não mudar nada.
         assertFalse(WallpaperPolicy.deveRepintar(true, CREME, CREME));
     }
 
     @Test public void semCorAnteriorRepintaSempre() {
-        // Primeira vez: nao se sabe o que esta la, entaoassume-se que tem algo.
+        // Primeira vez: não se sabe o que está lá, assume-se que tem algo.
         assertTrue(WallpaperPolicy.deveRepintar(true, CREME, 0));
     }
 
     @Test public void soImportaOsCanaisDeCor() {
-        // O wallpaper nao tem alpha; comparar o alpha faria o mesmo cor parecer
-        // diferente e repintar a toa.
+        // O wallpaper não tem alpha: comparar o alpha faria a mesma cor parecer
+        // diferente e repintar à toa.
         assertFalse(WallpaperPolicy.deveRepintar(true, 0xFFF4EFE3, 0x00F4EFE3));
     }
 }

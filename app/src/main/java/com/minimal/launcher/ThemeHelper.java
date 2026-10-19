@@ -24,12 +24,9 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 /**
- * Aplica o tema em um único lugar: cor de fundo e cor de texto sólidas
- * (nunca o papel de parede), edge-to-edge, barras do sistema e insets.
- *
- * <p>Os combos de cores (colors.md e searchScreen.md) são invertidos
- * automaticamente no modo noturno: fundo claro vira escuro e o texto
- * vira claro. Isso permite usar um único visual "confortável" em dia e noite.
+ * Aplica o tema em um único lugar: cor de fundo e cor de texto sólidas (nunca
+ * o papel de parede), edge-to-edge, barras do sistema e insets. No modo noturno
+ * os combos são invertidos: um visual "confortável" serve para o dia e a noite.
  */
 public final class ThemeHelper {
 
@@ -37,12 +34,9 @@ public final class ThemeHelper {
     }
 
     /**
-     * Piso da faixa reservada ao gesto do sistema, em dp.
-     *
-     * <p>O inset reportado costuma medir só a barra, uns 24dp, e é menor que a
-     * área que o sistema realmente treats como gesto de navegação. Sem o piso, o
-     * arrasto do usuário passaria a nascer dentro da zona sensível do sistema e
-     * os dois gestos competiriam. 48dp é a altura de referência do gesto.
+     * Piso da faixa reservada ao gesto do sistema, em dp. O inset reportado
+     * mede só a barra, uns 24dp, menos que a área que o sistema trata como
+     * gesto: sem o piso o arrasto nasce na zona sensível e disputa com ele.
      */
     private static final int SYSTEM_GESTURE_MARGIN_DP = 48;
 
@@ -51,19 +45,16 @@ public final class ThemeHelper {
         void onKeyboardVisibilityChanged(boolean visible);
     }
 
-    /** Deve ser chamado antes de {@code super.onCreate}. */
+    /** Deve ser chamado antes de super.onCreate. */
     public static void applyNightMode(@NonNull AppCompatActivity activity) {
-        // Segue o sistema: as cores sao resolvidas por isDark(), que inverte o
-        // combo escolhido. Fixo em dark/light cortaria a metade da paleta.
+        // Segue o sistema: as cores são resolvidas por isDark(), que inverte o combo. Fixo em dark/light cortaria a paleta.
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
     }
 
     /**
-     * O tema efetivo é escuro?
-     *
-     * <p>Vem do modo noturno do sistema, e não da cor do combo: todos os combos
-     * são claros por definição, e é a inversão deles que produz a versão
-     * noturna. Se isto fosse derivado do próprio combo, inverter seria circular.
+     * O tema efetivo é escuro? Vem do modo noturno do sistema, e não da cor do
+     * combo: todos os combos são claros por definição, e é a inversão deles que
+     * produz a noite.
      */
     public static boolean isDark(@NonNull Context context) {
         int mode = context.getResources().getConfiguration().uiMode
@@ -100,12 +91,9 @@ public final class ThemeHelper {
     }
 
     /**
-     * Placeholder da busca.
-     *
-     * <p>Mantém o tom recuado que um placeholder deve ter, mas nunca abaixo de
-     * 4.5:1: quando o fundo é escuro, a cor é puxada em direção ao texto real
-     * daquele fundo. Numa paleta clara de dia, o valor do arquivo é usado como
-     * veio.
+     * Placeholder da busca. Mantém o tom recuado, mas nunca abaixo de 4.5:1: com
+     * fundo escuro a cor é puxada em direção ao texto real. De dia vale o
+     * valor do arquivo.
      */
     public static int getSearchPlaceholderColor(@NonNull Context context) {
         int[] palette = searchOf(context);
@@ -116,16 +104,15 @@ public final class ThemeHelper {
     }
 
     /**
-     * Par fundo/texto da tela inicial, já na variante que vale agora.
-     *
-     * <p>Combos claros são invertidos à noite. Combos escuros por natureza — o
-     * OLED — trocam de variante: de dia usam a versão clara declarada, à noite
-     * a escura. Sem isso, um painel OLED ficaria preto sob a luz do dia.
+     * Par fundo/texto da tela inicial, já na variante que vale agora. Combos
+     * escuros por natureza — o OLED — não são invertidos, eles trocam de
+     * variante: de dia a clara declarada, à noite a escura.
      */
     @NonNull
     private static int[] homeOf(@NonNull Context context) {
         int index = colorIndex(context);
         if (!isDark(context) && ColorCombo.isDarkNative(index)) {
+            // Sem essa troca, um painel OLED ficaria preto sob a luz do dia.
             return ColorCombo.getCombosDay()[index];
         }
         if (isDark(context) && !ColorCombo.isDarkNative(index)) {
@@ -137,7 +124,7 @@ public final class ThemeHelper {
         return ColorCombo.getCombos()[index];
     }
 
-    /** Mesmo raciocínio de {@link #homeOf}, para a paleta da busca. */
+    /** Mesmo raciocínio de homeOf, para a paleta da busca. */
     @NonNull
     private static int[] searchOf(@NonNull Context context) {
         int index = colorIndex(context);
@@ -154,10 +141,8 @@ public final class ThemeHelper {
     }
 
     /**
-     * A tela que o usuário está vendo é escura?
-     *
-     * <p>Duas coisas importam, e basta uma delas: o modo noturno do sistema, ou
-     * um combo que é escuro por natureza. Os ícones das barras do sistema
+     * A tela que o usuário está vendo é escura? Basta uma das duas: o modo
+     * noturno do sistema, ou um combo escuro por natureza. Os ícones das barras
      * dependem disto — claro sobre preto some.
      */
     public static boolean isDarkSurface(@NonNull Context context) {
@@ -174,7 +159,7 @@ public final class ThemeHelper {
         return 0xFF000000 | (~rgb & 0x00FFFFFF);
     }
 
-    /** Mistura linear de {@code from} em direção a {@code to}. */
+    /** Mistura linear de from em direção a to. */
     private static int blend(int from, int to, float amount) {
         int a = from & 0x00FFFFFF;
         int b = to & 0x00FFFFFF;
@@ -184,9 +169,7 @@ public final class ThemeHelper {
         return 0xFF000000 | (r << 16) | (g << 8) | bl;
     }
 
-    /**
-     * Pinta a tela toda: fundo + cor de texto de todos os TextViews da árvore.
-     */
+    /** Pinta a tela toda: fundo e cor de texto dos TextViews da árvore. */
     public static void paint(@NonNull Context context, @NonNull View root, boolean isSearch) {
         if (isSearch) {
             root.setBackgroundColor(getSearchBackgroundColor(context));
@@ -198,17 +181,9 @@ public final class ThemeHelper {
     }
 
     /**
-     * Pinta a tela e a janela em volta dela.
-     *
-     * <p>A janela também, e não é vaidade. O tema herda do AppCompat, cujo
-     * {@code windowBackground} é um cinza escuro que não é a cor de nenhum dos 11
-     * combos; {@code root} é a cor certa, mas ele só cobre a janela depois que isto
-     * roda.
-     *
-     * <p>A diferença aparece em todo deslize, porque no deslize a parte da tela que
-     * o conteúdo ainda não alcançou é a janela, não o conteúdo. Foi o que fazia a
-     * cor parecer mudar por 200ms ao abrir uma tela de consulta: medido no aparelho,
-     * o que aparecia por baixo era #303030 sobre um OLED de #000000.
+     * Pinta a tela e a janela em volta dela. A janela também, porque o
+     * windowBackground herdado do AppCompat é um cinza escuro que não é cor de
+     * nenhum combo, e no deslize é a janela que aparece antes do conteúdo.
      */
     public static void paint(@NonNull AppCompatActivity activity,
                              @NonNull View root,
@@ -236,9 +211,7 @@ public final class ThemeHelper {
         }
     }
 
-    /**
-     * Mesma coisa, mas ignora a barra de busca (ela mantém suas próprias cores).
-     */
+    /** Igual, mas a barra de busca mantém as cores que a activity definiu. */
     private static void paintSearchTree(@NonNull View view, int foreground) {
         if (view instanceof EditText) {
             // Barra de pesquisa: as cores são definidas explicitamente na activity.
@@ -280,10 +253,8 @@ public final class ThemeHelper {
 
     /**
      * Edge-to-edge de verdade: a activity desenha sob as barras, que ficam
-     * transparentes. O respiro vem dos insets, com folga extra em dp.
-     *
-     * <p>O cutout entra junto das barras para o relógio nunca ficar sob a
-     * câmera do aparelho.
+     * transparentes. O respiro vem dos insets, com folga extra em dp. O cutout
+     * entra junto das barras para o relógio nunca ficar sob a câmera.
      */
     public static void applyInsets(@NonNull AppCompatActivity activity,
                                    @NonNull View root,
@@ -295,11 +266,8 @@ public final class ThemeHelper {
 
     /**
      * Mesma coisa, avisa quem precisar saber quando o teclado aparece ou some.
-     *
-     * <p>A busca depende disso: o teclado e requisito da tela, entao a tela
-     * precisa saber que ele foi embora. O aviso vem dos insets e nao de
-     * temporizador, porque e o unico jeito de distinguir "o teclado esta
-     * subindo" de "o teclado nunca chegou".
+     * A busca depende disso: o teclado é requisito da tela, e o aviso vem dos
+     * insets, não de temporizador — o único jeito de ver "está subindo".
      */
     public static void applyInsets(@NonNull AppCompatActivity activity,
                                    @NonNull View root,
@@ -311,17 +279,9 @@ public final class ThemeHelper {
     }
 
     /**
-     * Mesma coisa, e ainda reserving o espaço que o teclado ocupa.
-     *
-     * <p>As telas em geral não reservam: o teclado é coincidência nelas, e um
-     * `padding` a mais só empurraria o desenho para cima sem motivo. A busca
-     * reserva porque lá o teclado é requisito da tela — e na paisagem ele cobre
-     * quase a tela inteira, de modo que o resultado, que fica no meio do que
-     * sobra, cairia atrás dele.
-     *
-     * <p>No vertical a busca não pede isto, e por isso o resultado continua
-     * onde está: sobra sala entre ele e o teclado, e mexer nisso o empurraria
-     * para longe do lugar onde foi pensado.
+     * Mesma coisa, e ainda reservando o espaço do teclado. Só a busca reserva:
+     * lá o teclado é requisito da tela e, na paisagem, cobre quase tudo. No
+     * vertical sobra sala, e mexer nisso empurraria o resultado do lugar.
      */
     public static void applyInsets(@NonNull AppCompatActivity activity,
                                    @NonNull View root,
@@ -348,9 +308,7 @@ public final class ThemeHelper {
                     bars.right + side,
                     bars.bottom + bottom + teclado);
 
-            // A faixa de gesto do sistema tambem precisa ser conhecida, e nao e a
-            // mesma coisa que a barra: com navegacao por gesto a barra e uma
-            // alça fininha e a area sensível e bem maior que ela.
+            // A faixa de gesto do sistema não é a barra: por gesto a barra é uma alça fininha e a área sensível é bem maior.
             if (view instanceof EdgeGestureLayout) {
                 Insets gestures = windowInsets.getInsets(
                         WindowInsetsCompat.Type.systemGestures());
@@ -372,9 +330,8 @@ public final class ThemeHelper {
 
     /**
      * Modo imersivo: as barras ficam escondidas e só aparecem ao puxar de cima
-     * ou de baixo (BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE). Com isso, as
-     * notificações continuam aparecendo normalmente quando o usuário puxa,
-     * sem precisar de nenhum acesso especial do launcher.
+     * ou de baixo (BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE). Assim as
+     * notificações continuam aparecendo sem acesso especial do launcher.
      */
     public static void applySystemBars(@NonNull AppCompatActivity activity) {
         Window window = activity.getWindow();

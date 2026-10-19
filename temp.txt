@@ -1,0 +1,8 @@
+fazer uns scripts personalizados, por exemplo:
+  Spotify Nights
+    esse script eh baseado em: Spotify + variavel de nome de musica, que resulta em um play sem entrar no  app
+
+fazer o menu de desinstalar realmente funcionar, ao clicar e segurar:
+  fazer tudo no fundo ficar desfocado
+  fazer os botoes do menu serem textos sublinhados e em destaque grande.
+  adicionar mais funcoes.

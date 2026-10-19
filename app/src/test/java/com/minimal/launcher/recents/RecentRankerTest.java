@@ -15,10 +15,8 @@ import java.util.Set;
 /**
  * O que a tela faz com a lista de apps abertos depois que o sistema a devolveu.
  *
- * <p>Antes a ordem era montada aqui, a partir do histórico de uso, e a dispensa
- * guardava o instante para o app voltar sozinho. As duas coisas caem fora: a ordem
- * agora é a do sistema, e dispensar é decisão da pessoa — se ela mandou tirar, o
- * app fica fora até ela mandar de volta.
+ * A ordem agora é a do sistema, não o histórico de uso, e dispensar é
+ * decisão da pessoa: o app fica fora até ela mandar de volta.
  */
 public class RecentRankerTest {
 
@@ -52,7 +50,7 @@ public class RecentRankerTest {
     }
 
     @Test public void dispensadoVoltaQuandoSomeDaDispensa() {
-        // O contrafluxo do "limpar tudo": nada é mais descartado, então tudo volta.
+        // Contrafluxo do "limpar tudo": nada é mais descartado, então tudo volta.
         List<String> result = RecentRanker.apply(
                 Arrays.asList("com.a", "com.b"),
                 Collections.emptyMap(), Collections.emptyMap());
@@ -60,7 +58,7 @@ public class RecentRankerTest {
     }
 
     @Test public void pacoteRepetidoApareceUmaVezNaPosicaoMaisRecente() {
-        // A lista crua pode vir com o mesmo pacote duas vezes (duas tasks). A
+        // A lista crua pode vir com o mesmo pacote duas vezes (duas tasks); a
         // primeira ocorrência é a task mais recente, que é a que a pessoa quer.
         List<String> result = RecentRanker.apply(
                 Arrays.asList("com.a", "com.b", "com.a", "com.c"),
@@ -73,15 +71,11 @@ public class RecentRankerTest {
     }
 
     @Test public void appReabertoDepoisDaDispensaVolta() {
-        // Reproduz o aparelho: TikTok e Instagram foram dispensados com o X,
-        // reabertos pela pessoa, e continuaram fora da lista para sempre.
-        //
-        // A dispensa tem que valer so enquanto o app nao foi reaberto. E por isso
-        // que ela guarda o INSTANTE, e nao so o pacote: sem o instante nao ha como
-        // saber se a task e de antes ou de depois da dispensa.
+        // A dispensa guarda o INSTANTE, não só o pacote: sem ele não há como
+        // saber se a task é de antes ou de depois do descarte.
         Map<String, Long> dismissedAt = new java.util.HashMap<>();
         dismissedAt.put("com.a", 1000L);
-        // A task e de antes da dispensa (active 500): continua fora.
+        // Task de antes da dispensa (active 500): continua fora.
         Map<String, Long> ativaAntes = Collections.singletonMap("com.a", 500L);
         // A pessoa reabriu depois (active 1500): volta sozinho.
         Map<String, Long> ativaDepois = Collections.singletonMap("com.a", 1500L);

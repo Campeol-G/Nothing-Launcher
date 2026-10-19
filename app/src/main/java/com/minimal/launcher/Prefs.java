@@ -3,10 +3,7 @@ package com.minimal.launcher;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/**
- * Todas as preferências em um lugar só, com nomes e valores válidos
- * centralizados. Nada mais toca em {@link SharedPreferences} diretamente.
- */
+/** Preferências em um lugar só. Nada mais toca em SharedPreferences. */
 public final class Prefs {
 
     public static final String NAME = "minimal_launcher";
@@ -63,17 +60,8 @@ public final class Prefs {
         return prefs.getBoolean(KEY_WALLPAPER_SOLIDARIO, false);
     }
 
-    /**
-     * Grava com {@code commit}, e não com {@code apply}.
-     *
-     * <p>São duas chaves, escritas uma vez por ação do usuário, e a segunda
-     * ({@code wallpaper_aplicada}) é gravada logo antes de o Android repintar o
-     * wallpaper — trabalho pesado que pode derrubar o processo. Com {@code apply} a
-     * escrita fica pendente na fila de disco e se perde junto: o app volta sem saber
-     * que já pintou, e repinta de novo a cada tela que volta à frente.
-     *
-     * <p>Um {@code commit} síncrono, uma vez a cada mudança de cor, é preço justo.
-     */
+    /** Commit, e não apply: a escrita acontece logo antes do repaint do wallpaper,
+     *  e o apply perderia a gravação junto com o processo. */
     public void setWallpaperSolidario(boolean value) {
         prefs.edit().putBoolean(KEY_WALLPAPER_SOLIDARIO, value).commit();
     }
@@ -125,7 +113,7 @@ public final class Prefs {
         prefs.edit().putInt(KEY_FONT_COMBO, value).apply();
     }
 
-    // -------------------------------------------------- formato do relogio
+    // -------------------------------------------------- formato do relógio
 
     public String getClockFormat() {
         return prefs.getString(KEY_CLOCK_FORMAT, CLOCK_STACKED);

@@ -24,19 +24,9 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Fonte unica dos apps lancaveis e da resolucao dos apps padrao.
- *
- * <p>A lista completa e cacheada porque percorre todas as activities do
- * dispositivo - caro demais para repetir a cada toque. O cache e invalidado por
- * {@link PackageChangeReceiver}, ou seja, so quando algo muda.
- *
- * <p>Esse "caro demais" e da ordem de meio segundo, e a lista nunca pode ser
- * montada na main thread: foi exatamente ali que a busca travou na primeira
- * tecla. Por isso a montagem acontece numa thread propria, com uma fila de um
- * so lugar - assim a busca e a recarga nao competem entre si, e o resultado
- * volta para a main thread ja com a lista pronta.
- */
+/** Fonte única dos apps lançáveis e da resolução dos apps padrão. Cache invalidado só
+ *  pelo PackageChangeReceiver: meio segundo por montagem, fora da main thread, numa fila
+ *  de um só lugar para busca e recarga não competirem. */
 public final class AppRepository {
 
     private static volatile AppRepository instance;
@@ -44,7 +34,7 @@ public final class AppRepository {
     private final Context appContext;
     private final PackageManager packageManager;
 
-    /** Fila unica: montar a lista e rankear acontecem ali, nunca na main thread. */
+    /** Fila única: montar a lista e rankear acontecem ali, nunca na main thread. */
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "app-list");
         thread.setDaemon(true);
@@ -81,38 +71,22 @@ public final class AppRepository {
         }
     }
 
-    /**
-     * Deixa a lista pronta antes de ela ser pedida.
-     *
-     * <p>Chamar na inicializacao do processo faz o trabalho acontecer enquanto a
-     * tela inicial esta a vista, e nao enquanto o dedo do usuario ja esta
-     * digitando.
-     */
+    /** Deixa a lista pronta antes de ser pedida: o trabalho rola enquanto a tela
+     *  inicial está à vista, e não com o dedo do usuário já digitando. */
     public void preload() {
         WORKER.execute(() -> {
             try {
                 getAllApps();
             } catch (RuntimeException ignored) {
-                // A lista fica indisponivel e a busca mostra "nenhum app
-                // encontrado". Um app sendo desinstalado no meio da leitura e a
-                // causa realista, e ela nao pode derrubar o processo.
+                // Falha aqui é app sendo desinstalado no meio da leitura: a busca
+                // mostra "nenhum app encontrado" em vez do processo cair.
             }
         });
     }
 
-    /**
-     * Enfileira trabalho na fila única e entrega o resultado na main thread.
-     *
-     * <p>Existe para quem precisar da fila sem ser a busca: a tela de recentes
-     * também monta lista em segundo plano, e o que ela não pode é criar uma fila
-     * própria — duas filas fariam a montagem da lista de apps e a leitura de uso
-     * competirem entre si, que é exatamente o que o comentário de {@link #WORKER}
-     * diz para evitar.
-     *
-     * <p>Se {@code background} lançar, {@code onMain} não é chamado e a exceção
-     * morre aqui. Uma falha de leitura não pode virar tela branca nem travar quem
-     * pediu.
-     */
+    /** Enfileira na fila única e entrega o resultado na main thread. Se o background
+     *  lançar, onMain não é chamado e a exceção morre aqui: falha de leitura não pode
+     *  virar tela branca. */
     public void executeAsync(@NonNull Runnable background, @NonNull Runnable onMain) {
         WORKER.execute(() -> {
             try {
@@ -124,22 +98,14 @@ public final class AppRepository {
         });
     }
 
-    /**
-     * Busca assincrona: o resultado chega na main thread.
-     *
-     * <p>A leitura da lista acontece dentro da tarefa, entao quem chama nunca
-     * espera: nem pela lista ainda em construcao, nem pelo rankeamento.
-     */
+    /** Busca assíncrona: leitura e rankeamento acontecem dentro da tarefa, então quem
+     *  chama nunca espera. */
     public void searchAsync(@NonNull String query, @NonNull AppSearch.Callback callback) {
         WORKER.execute(() -> MAIN.post(() -> callback.onMatches(rankQuietly(query))));
     }
 
-    /**
-     * Rankeia sem derrubar a fila de quem espera.
-     *
-     * <p>Um app sendo desinstalado no meio da leitura e a causa realista de
-     * falha aqui, e ela nao pode virar tela branca nem travar a digitacao.
-     */
+    /** Rankeia sem derrubar a fila de quem espera: app desinstalado no meio da leitura
+     *  devolve lista vazia em vez de travar a digitação. */
     @NonNull
     private List<AppEntry> rankQuietly(@NonNull String query) {
         try {
@@ -149,7 +115,7 @@ public final class AppRepository {
         }
     }
 
-    /** Todos os apps com intent LAUNCHER, em ordem alfabetica, sem icones. */
+    /** Todos os apps com intent LAUNCHER, em ordem alfabética, sem ícones. */
     public List<AppEntry> getAllApps() {
         synchronized (this) {
             if (cache != null) {
@@ -177,7 +143,7 @@ public final class AppRepository {
     }
 
     private static Comparator<AppEntry> byLabel() {
-        // Collator ordena acentos e caixa como o usuario espera, ao contrario de
+        // Collator ordena acentos e caixa como o usuário espera, ao contrário de
         // String.compareToIgnoreCase.
         final Collator collator = Collator.getInstance(Locale.getDefault());
         collator.setStrength(Collator.SECONDARY);
@@ -191,13 +157,13 @@ public final class AppRepository {
         };
     }
 
-    /** Componente achatado do app de Configuracoes, ou null. */
+    /** Componente achatado do app de Configurações, ou null. */
     @Nullable
     public String resolveSettingsApp() {
         return resolve(new Intent(Settings.ACTION_SETTINGS));
     }
 
-    /** Componente achatado de um app de camera, ou null. */
+    /** Componente achatado de um app de câmera, ou null. */
     @Nullable
     public String resolveCameraApp() {
         String camera = resolve(new Intent(MediaStore.ACTION_IMAGE_CAPTURE));
@@ -210,10 +176,8 @@ public final class AppRepository {
         return resolve(new Intent(Intent.ACTION_DIAL));
     }
 
-    /**
-     * Resolve por intent implicito. Intent sem handler devolve null; quem chama
-     * decide o que fazer em vez de inventar um pacote fixo.
-     */
+    /** Resolve por intent implícito. Sem handler devolve null: quem chama decide o
+     *  que fazer em vez de inventar um pacote fixo. */
     @Nullable
     private String resolve(Intent intent) {
         ResolveInfo info = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY);

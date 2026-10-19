@@ -14,16 +14,8 @@ import java.util.Map;
 /**
  * Quais apps a pessoa mandou tirar da tela, e quando.
  *
- * <p>A lista vem do sistema com as tasks de verdade, e a task não muda quando o app
- * é reaberto — é a mesma task, com o mesmo id. Sem o instante da dispensa, não há
- * como distinguir "a task é de antes do X" de "a pessoa reabriu depois do X", e o
- * app ficava fora da lista para sempre.
- *
- * <p>Isso foi o que aconteceu no aparelho: TikTok e Instagram foram dispensados,
- * reabertos, e nunca mais apareceram. A tela ficava menor que a de verdade sem
- * nenhum aviso.
- *
- * <p>Mesmo formato do {@code FavoritesStore}: uma string só, separada por {@code \n}.
+ * A task não muda quando o app é reaberto, então o instante da dispensa é o
+ * único jeito de dizer "a task é de antes do X" de "a pessoa reabriu depois".
  */
 public final class DismissedStore {
 
@@ -42,7 +34,7 @@ public final class DismissedStore {
         this.dismissed.putAll(parse(prefs.getString(KEY_DISMISSED, null)));
     }
 
-    /** Cópia do estado atual. Quem chama pode iterate à vontade. */
+    /** Cópia do estado atual, para quem chama iterar à vontade. */
     @NonNull
     public Map<String, Long> snapshot() {
         return new LinkedHashMap<>(dismissed);
@@ -53,7 +45,7 @@ public final class DismissedStore {
         persist();
     }
 
-    /** Esquece tudo. É o que o "limpar tudo" faz, e o contrafluxo do dispensado. */
+    /** Esquece tudo: o "limpar tudo" e o contrafluxo do app dispensado. */
     public void clear() {
         if (dismissed.isEmpty()) {
             return;
@@ -74,11 +66,8 @@ public final class DismissedStore {
     }
 
     /**
-     * Entrada malformada é ignorada, e não derruba a leitura.
-     *
-     * <p>Um valor de preferência vem de um arquivo que o usuário pode ter editado, e
-     * de uma versão anterior do app que gravava outro formato. Ler isso não pode
-     * custar a tela inteira.
+     * Entrada malformada é ignorada: o valor vem de um arquivo que o usuário
+     * pode ter editado, ou de uma versão anterior do app.
      */
     @NonNull
     private static Map<String, Long> parse(@Nullable String joined) {

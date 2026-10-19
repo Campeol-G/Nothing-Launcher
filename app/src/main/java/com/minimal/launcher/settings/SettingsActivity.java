@@ -24,14 +24,10 @@ import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.WallpaperHelper;
 
 /**
- * Configuracoes dentro do proprio launcher, no mesmo estilo: so texto, sem
- * icones, sem barra de acao.
+ * Configurações dentro do launcher, no mesmo estilo: só texto, sem ícones.
  *
- * <p>
- * Sao quatro opcoes e nada mais: cor de fundo, combinação de fontes, ma
- * dominante e tamanho da fonte. Cada escolha altera a tela principal, entao a
- * activity se recria em vez de existir um mecanismo de "a tela de baixo se
- * atualize".
+ * Cada escolha altera a tela principal, então a activity se recria em vez de
+ * existir um mecanismo de "a tela de baixo se atualize".
  */
 public final class SettingsActivity extends AppCompatActivity {
 
@@ -50,9 +46,7 @@ public final class SettingsActivity extends AppCompatActivity {
     ThemeHelper.applySystemBars(this);
     ThemeHelper.paint(this, root, false);
 
-    // O arrasto horizontal vale aqui tambem, e pela mesma regra das outras telas:
-    // qualquer lado, em qualquer lugar. Quem sabe o gesto e quem o aplica na tela
-    // de destino, entao nao ha direcao a decidir aqui.
+    // Mesmo arrasto das outras telas: quem aplica o gesto é a tela de destino.
     LauncherUtils.bindRecentAppsGesture((EdgeGestureLayout) root);
 
     TextView title = findViewById(R.id.settings_title);
@@ -152,18 +146,14 @@ public final class SettingsActivity extends AppCompatActivity {
         prefs.isWallpaperSolidario(),
         ligado -> {
           prefs.setWallpaperSolidario(ligado);
-          // Liga ou desliga não espera: repinta na hora. É a única resposta que faz
-          // sentido para quem está olhando — o item existe para ver o efeito.
+          // Repinta na hora: o item existe para ver o efeito.
           WallpaperHelper.aplicarSePrecisar(this);
           recreate();
         }));
   }
 
   /**
-   * Linha de liga e desliga.
-   *
-   * <p>Um interruptor de verdade, e não mais uma linha que abre um diálogo de duas
-   * opções: a pergunta aqui é de estado, não de escolha, e o dedo vai direto nela.
+   * Linha de liga e desliga: a pergunta aqui é de estado, não de escolha.
    */
   private View toggle(String title, String summary, boolean ligado,
       @NonNull java.util.function.Consumer<Boolean> onChange) {
@@ -184,12 +174,8 @@ public final class SettingsActivity extends AppCompatActivity {
     android.widget.Switch interruptor = new android.widget.Switch(this);
     interruptor.setChecked(ligado);
     interruptor.setTextColor(ThemeHelper.getHomeForegroundColor(this));
-    // O interruptor é só a figura: o alvo é a linha inteira.
-    //
-    // Sem isso o Switch se comporta como alvo próprio — ele mesmo liga e desliga ao
-    // ser tocado e consome o toque, e a linha nunca fica sabendo. O sintoma é
-    // exatamente o pior possível para quem mexe nisso: o interruptor vira, parece
-    // que funcionou, e a preferência não é gravada.
+    // O Switch é só a figura: o alvo é a linha inteira. Clicável, ele consumiria
+    // o toque e ligaria sozinho, e a preferência não seria gravada.
     interruptor.setClickable(false);
     interruptor.setFocusable(false);
     row.setOnClickListener(v -> {
@@ -201,9 +187,8 @@ public final class SettingsActivity extends AppCompatActivity {
     return row;
   }
 
-  // ---------------------------------------------------------- construcao
+  // ---------------------------------------------------------- construção
 
-  /** Linha de opcao: titulo e valor atual, ambos para a esquerda. */
   private View option(String title, String valueLabel, @NonNull Runnable onClick) {
     LinearLayout row = new LinearLayout(this);
     row.setOrientation(LinearLayout.VERTICAL);
@@ -227,9 +212,8 @@ public final class SettingsActivity extends AppCompatActivity {
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(sizeRes));
-        // Estas linhas nascem depois de ThemeHelper.paint(), que só alcança a
-        // árvore que já existia. A cor entra aqui, senão herdariam o
-        // textColorPrimary do tema e sumiriam sobre um combo escuro.
+        // Nascem depois de ThemeHelper.paint(), que só alcança a árvore que já
+        // existia: sem esta cor sumiriam sobre um combo escuro.
         view.setTextColor(ThemeHelper.getHomeForegroundColor(this));
         view.setTypeface(FontCombo.getInterfaceFont(this));
         if (secondary) {
@@ -239,7 +223,7 @@ public final class SettingsActivity extends AppCompatActivity {
         return view;
     }
 
-  /** selectableItemBackground resolvido pelo tema - nao existe como recurso. */
+  /** selectableItemBackground é resolvido pelo tema; não existe como recurso. */
   @Nullable
   private android.graphics.drawable.Drawable ripple() {
     TypedValue value = new TypedValue();
@@ -249,7 +233,7 @@ public final class SettingsActivity extends AppCompatActivity {
         : null;
   }
 
-  // -------------------------------------------------------------- dialogo
+  // -------------------------------------------------------------- diálogo
 
   private interface OnPicked {
     void onPicked(int index);
@@ -267,7 +251,7 @@ public final class SettingsActivity extends AppCompatActivity {
         .show();
   }
 
-  // -------------------------------------------------------------- rotulos
+  // -------------------------------------------------------------- rótulos
 
   private String[] colorComboLabels() {
     return new String[] {

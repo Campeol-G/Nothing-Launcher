@@ -24,21 +24,9 @@ import com.minimal.launcher.apps.AppRepository;
 import java.util.List;
 
 /**
- * Busca por qualquer app instalado, com um unico resultado por vez.
- *
- * <p>Conforme o usuario digita, a tela mostra so o app que melhor responde ao
- * texto, e quantos outros ficaram de fora. O resultado mostrado e o mesmo que o
- * enter abre: a tela e o enter usam o mesmo ranqueamento, que esta em
- * {@link com.minimal.launcher.apps.AppSearch}. E por isso que o enter funciona
- * com o texto pela metade: "tk" encontra TikTok.
- *
- * <p>Como so um app aparece, a linha "+N outros" conta quantos ficaram de fora.
- * Sem ela a busca pareceria quebrada quando o primeiro resultado não é o que a
- * pessoa procurava.
- *
- * <p>O teclado nao e um detalhe desta tela, e precondicao dela: nao existe
- * busca sem teclado. Por isso ele e pedido na abertura, repetido enquanto a
- * janela nao ganhar foco, e a tela fecha se ele sumir.
+ * Busca por qualquer app instalado, com um único resultado por vez: o app que
+ * melhor responde ao texto, mais a contagem dos que ficaram de fora. O
+ * ranqueamento é o do enter, por isso "tk" acha TikTok.
  */
 public final class SearchActivity extends AppCompatActivity implements AppMenu.Listener {
 
@@ -56,18 +44,16 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     private AppEntry match;
 
     /**
-     * Qual consulta o resultado na tela responde.
-     *
-     * <p>A busca e assincrona, entao a resposta de "tk" pode chegar depois da
-     * de "tikt". O numero da consulta separa as duas: uma resposta velha e
-     * descartada em vez de sobrescrever o que o usuario esta vendo agora.
+     * Qual consulta o resultado na tela responde. A busca é assíncrona: a
+     * resposta de "tk" pode chegar depois da de "tikt", e o número descarta a
+     * velha em vez de sobrescrever o que o usuário vê agora.
      */
     private int queryToken;
 
-    /** A activity esta em primeiro plano? So interessa quando o teclado some. */
+    /** A activity está em primeiro plano? Só interessa quando o teclado some. */
     private boolean resumed;
 
-    /** O teclado ja esteve visivel nesta tela? Antes disso, ele nao "sumiu". */
+    /** O teclado já esteve visível nesta tela? Antes disso, ele não "sumiu". */
     private boolean keyboardSeen;
     /** A tela já está saindo. Dois caminhos podem pedir a saída quase juntos. */
     private boolean saindo;
@@ -87,8 +73,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         emptyHint = findViewById(R.id.search_empty_hint);
         footer = findViewById(R.id.search_footer);
 
-        // O teclado e precondicao da tela, entao a tela precisa saber quando ele
-        // vai embora.
+        // O teclado é precondição da tela: ela precisa saber quando ele sai.
         aplicarInsets();
         ThemeHelper.applySystemBars(this);
 
@@ -97,9 +82,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
 
         ThemeHelper.paint(this, root, true);
 
-        // A tela sobe de baixo, como quem puxa uma gaveta. Sem isto, ela aparecia de
-        // repente no meio de um gesto: o dedo subia e a tela simplesmente estava la.
-        // Rotação não repete a animação — a tela já estava lá antes.
+        // A tela sobe de baixo, como uma gaveta; sem isto aparecia no meio do gesto. A rotação não repete a animação.
         if (savedInstanceState == null) {
             SlideAnimation.entrarDeBaixo(root);
         }
@@ -120,7 +103,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         footer.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.settings_summary_size) * scale);
 
-        // A barra tem cores proprias: as pintadas pela arvore nao valem aqui.
+        // A barra tem cores próprias: as pintadas pela árvore não valem aqui.
         search.setTextColor(foreground);
         search.setHintTextColor(subdued);
         search.setTypeface(FontCombo.getSearchFont(this));
@@ -129,23 +112,15 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         more.setTypeface(FontCombo.getInterfaceFont(this));
         footer.setTypeface(FontCombo.getInterfaceFont(this));
 
-        // O contador e o rodape sao informacao secundaria: recuam sem sumir.
+        // O contador e o rodapé são informação secundária: recuam sem sumir.
         more.setTextColor(subdued);
         footer.setTextColor(subdued);
         footer.setAlpha(0.55f);
 
-        // Deslizar para baixo fecha a busca.
-        //
-        // Este gesto e seguro com a navegacao por gestos: a puxada do sistema
-        // para abrir a gaveta de notificacoes comeca na borda superior, e o
-        // arrasto do app e decidido aqui, no meio da tela. A faixa reservada ao
-        // gesto do sistema nao entra aqui — ela existe para o arrasto para cima,
-        // que disputa o home. Quem preferir nao usar gesto algum tem o botao
-        // voltar do sistema e o Enter do teclado.
+        // Para baixo fecha a busca: a gaveta de notificações abre pela borda superior; a faixa do sistema é do arrasto para cima, que disputa o home.
         root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, null, this::fecharDeslizando);
 
-        // O botão voltar do sistema fecha a activity na hora, sem passar pela
-        // animação. Aqui ele passa pelo mesmo caminho dos outros dois.
+        // O voltar do sistema passa pelo mesmo caminho, com a animação.
         getOnBackPressedDispatcher().addCallback(this,
                 new androidx.activity.OnBackPressedCallback(true) {
                     @Override
@@ -154,9 +129,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
                     }
                 });
 
-        // Na busca o gesto horizontal abre a tela de apps recentes. O custo: o
-        // arrasto que fecharia a busca indo para tras vira "abrir recentes". Fechar
-        // continua pelo botao voltar e pelo gesto de descer, que ja existem.
+        // Aqui o horizontal abre os recentes: o arrasto para trás, que fecharia a busca, vira abrir. Fechar fica com o voltar e o gesto de descer.
         LauncherUtils.bindRecentAppsGesture(root);
 
         search.addTextChangedListener(new TextWatcher() {
@@ -200,15 +173,11 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
 
     /**
      * Os insets da tela, incluindo o espaço do teclado quando a paisagem pede.
-     *
-     * <p>Esta tela não é recriada ao girar, e é justamente por isso que ela não
-     * pode passar a ser: ver o comentário do manifesto. Então quem refaz o
-     * cálculo com a orientação nova é ela, em {@link #onConfigurationChanged}.
+     * Não é recriada ao girar: o recálculo com a orientação nova fica no
+     * onConfigurationChanged.
      */
     private void aplicarInsets() {
-        // Na paisagem o teclado cobre quase a tela inteira, e o resultado — que
-        // fica no meio do espaço que sobra — cairia atrás dele. No vertical sobra
-        // sala entre os dois, e o desenho de hoje é o que se quer manter.
+        // Na paisagem o teclado cobre quase a tela e o resultado cairia atrás dele. No vertical sobra sala, e o desenho atual é o que se quer.
         boolean paisagem = getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE;
         ThemeHelper.applyInsets(this, root, 26, 22, 10,
@@ -218,8 +187,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        // Só os insets dependem da orientação aqui. A tipografia não: ela mede a
-        // borda mais longa, que é a mesma nos dois sentidos.
+        // Só os insets dependem da orientação aqui. A tipografia não: ela mede a borda mais longa, igual nos dois sentidos.
         aplicarInsets();
     }
 
@@ -233,10 +201,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     @Override
     protected void onPause() {
         resumed = false;
-        // A tela de apps recentes pode ter sido aberta pelo arrasto horizontal, e a
-        // busca continua viva atrás dela. Sem fechar o teclado aqui, ele aparece por
-        // cima da tela nova — e é a pior coisa que pode acontecer num launcher, cujo
-        // fundo é sólido e sem nada por cima.
+        // Sem fechar o teclado, os recentes aparecem por cima da tela nova — o pior num launcher, de fundo sólido.
         hideKeyboard();
         super.onPause();
     }
@@ -244,21 +209,16 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        // A janela nem sempre tem foco no primeiro onResume, e um showSoftInput
-        // pedido antes disso e descartado. Repetir aqui e o que faz o teclado
-        // abrir junto com a tela.
+        // A janela nem sempre tem foco no primeiro onResume, e o showSoftInput pedido antes é descartado: repetir aqui faz o teclado abrir.
         if (hasFocus) {
             focusSearchAndShowKeyboard();
         }
     }
 
     /**
-     * Busca focada e teclado aberto, sem delay artificial.
-     *
-     * <p>Aqui já houve um {@code postDelayed} de 200ms "para a janela assentar",
-     * e ele custava 200ms de latência toda vez que alguém queria trocar de app.
-     * O teclado é pedido de imediato e repetido no primeiro desenho da tela, que
-     * é quando a janela já está pronta: assim cobre os dois casos sem esperar.
+     * Busca focada e teclado aberto. O postDelayed de 200ms "para a janela
+     * assentar" custava 200ms a cada troca de app; o teclado é pedido de
+     * imediato e repetido no primeiro desenho, quando a janela já está pronta.
      */
     private void focusSearchAndShowKeyboard() {
         search.requestFocus();
@@ -281,14 +241,9 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * Pede o teclado, sempre.
-     *
-     * <p>Aqui estava a causa do teclado não subir junto com a tela: o pedido era
-     * guardado por {@code imm.isActive(view)}, e essa resposta é {@code true}
-     * quando a activity já é servida pela IME — mesmo com o teclado escondido.
-     * O pedido era descartado antes de sair. Como nesta tela o teclado é
-     * precondição, não há o que guardar: {@code showSoftInput} não faz nada se o
-     * teclado já estiver aberto.
+     * Pede o teclado, sempre. Causa do teclado não subir junto: o pedido era
+     * guardado por imm.isActive(view), que responde true quando a activity já
+     * é servida pela IME, mesmo com o teclado escondido.
      */
     private void showKeyboard() {
         if (isFinishing() || isDestroyed()) {
@@ -301,11 +256,8 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * Fecha o teclado.
-     *
-     * <p>Separado de {@code showKeyboard} porque os dois lados precisam andar
-     * juntos: a tela abre com o teclado e, qualquer que seja o caminho de saída —
-     * arrasto lateral, arrasto para baixo, botão voltar — ela fecha sem ele.
+     * Fecha o teclado. Separado de showKeyboard porque os dois lados andam
+     * juntos: a tela abre com o teclado e fecha sem ele, por qualquer saída.
      */
     private void hideKeyboard() {
         InputMethodManager imm = getSystemService(InputMethodManager.class);
@@ -317,17 +269,9 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     // ------------------------------------------------------------- teclado
 
     /**
-     * O teclado sumiu: a tela vai embora junto.
-     *
-     * <p>Sem teclado esta tela nao tem funcao — quem abriu a busca queria
-     * escrever. Vale tanto para o gesto de descer no teclado, que o proprio
-     * sistema reconhece, quanto para o botao voltar, que primeiro esconde o
-     * teclado antes de chegar aqui.
-     *
-     * <p>Duas condicoes impedem que isso vire uma corrida: o teclado precisa ter
-     * estado visivel (antes disso ele so ainda nao chegou), e a activity precisa
-     * estar em primeiro plano com foco (assim abrir um app, que tambem fecha o
-     * teclado, nao fecha a busca junto).
+     * O teclado sumiu: a tela vai embora junto, seja no gesto de descer, seja
+     * no botão voltar. Só fecha se o teclado já esteve visível e a activity tem
+     * foco, senão abrir um app fecharia a busca.
      */
     private void onKeyboardVisibilityChanged(boolean visible) {
         if (visible) {
@@ -341,15 +285,9 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * Fecha a tela descendo, e só então fechando de verdade.
-     *
-     * <p>Todos os caminhos de saída passam por aqui: o botão voltar, o arrasto para
-     * baixo e o teclado sumindo. A animação tem que ser a última coisa a acontecer
-     * antes do {@code finish}, senão o Android corta a tela no meio do deslize.
-     *
-     * <p>A guarda existe porque dois caminhos podem pedir a saída quase juntos — o
-     * botão voltar primeiro esconde o teclado, e o sumiço do teclado também pede
-     * para fechar. Sem ela, a tela animationava duas vezes.
+     * Fecha a tela descendo, e só então fechando de verdade: a animação tem
+     * que ser a última coisa antes do finish, senão o Android corta a tela. A
+     * guarda existe porque voltar e o sumiço do teclado pedem a saída juntos.
      */
     private void fecharDeslizando() {
         if (saindo) {
@@ -362,12 +300,9 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     // -------------------------------------------------------------- resultado
 
     /**
-     * Pede o resultado para o texto atual.
-     *
-     * <p>A busca acontece fora da main thread: ler todos os apps instalados
-     * custa meio segundo, e foi justamente na main thread que a primeira tecla
-     * ficava esperando. A resposta vem para a main thread e so vale se ainda for
-     * a consulta que o usuario esta digitando.
+     * Pede o resultado para o texto atual. A busca é assíncrona: ler todos os
+     * apps instalados custa meio segundo, e na main thread a primeira tecla
+     * ficava esperando. A resposta só vale se ainda for a consulta atual.
      */
     private void update(@NonNull String query) {
         int token = ++queryToken;
@@ -400,6 +335,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         if (others == 0) {
             more.setVisibility(View.GONE);
         } else {
+            // A linha "+N outros" conta o resto; sem ela a busca pareceria quebrada.
             more.setVisibility(View.VISIBLE);
             more.setText(others == 1
                     ? getString(R.string.search_more_one)
@@ -407,7 +343,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         }
     }
 
-    /** Abre o app que a tela esta mostrando. */
+    /** Abre o app que a tela está mostrando. */
     private void launchMatch() {
         if (match != null) {
             match.launch(this);
@@ -418,7 +354,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
 
     @Override
     public void onFavoritesChanged() {
-        // O resultado exibido continua valendo; so muda o que o menu mostra.
+        // O resultado exibido continua valendo; só muda o que o menu mostra.
     }
 
     @Override

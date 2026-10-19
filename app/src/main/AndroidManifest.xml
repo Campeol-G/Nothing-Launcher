@@ -7,21 +7,13 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <!--
-      Acesso à API do Shizuku, em nível normal. É o app que pede permissão ao
-      Shizuku, não o servidor.
-
-      Esta permissão NÃO é a que protege o provider abaixo: ela é a que o nosso
-      app precisa ter para poder pedir consentimento.
-    -->
+    <!-- Acesso à API do Shizuku, em nível normal: é o app que pede permissão
+         ao Shizuku, não o servidor. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
-    <!--
-      Para pintar o wallpaper do aparelho na cor do app. É permissão normal, sem
-      diálogo, e o app só age quando a pessoa liga o item das configurações.
-      Serve para os vãos que não são nossos: o bloqueio, o recents do sistema e a
-      transição entre apps, onde aparecia a imagem do aparelho.
-    -->
+    <!-- Pintar o wallpaper do aparelho na cor do app, só quando a pessoa liga
+         o item das configurações. Serve para os vãos que não são nossos: o
+         bloqueio, o recents do sistema e a transição entre apps. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <queries>
@@ -38,9 +30,8 @@
     </queries>
 
     <!--
-      Sem serviços e sem permissões especiais. O launcher não lê notificações:
-      elas continuam sendo tratadas pelo sistema e aparecem quando o usuário
-      puxa a barra. Nada de acesso a notificações, nada de acessibilidade.
+      Sem serviços e sem permissões especiais: o launcher não lê notificações,
+      elas continuam sendo tratadas pelo sistema.
     -->
     <application
         android:name=".LauncherApp"
@@ -50,43 +41,17 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.MinimalLauncher">
 
-        <!--
-          Quem se recria ao girar, e quem não.
+        <!-- Teclado fica no configChanges das quatro: abrir o teclado não é
+             mudança de desenho, a janela é adjustNothing e a tela precisa só
+             do aviso de insets. -->
 
-          Só a tela inicial fica sem orientation|screenLayout|screenSize|
-          smallestScreenSize no configChanges. Declarados, eles dizem ao Android
-          que o app cuida da rotação sozinho — e nada no app cuida: não existe um
-          onConfigurationChanged em lugar nenhum. O desenho fica assado na caixa
-          errada. A tela inicial é a única que mede a tela: a altura do bloco de
-          hora e data, o teto do autoSize do relógio, a margem da lista e o número
-          de favoritos saem de LauncherUtils, que lê a altura atual. Fora do
-          configChanges, o Android recria a activity e o onCreate refaz cada
-          medida a partir da caixa nova — um lugar só, e o lugar que já existia.
+        <!-- A tela inicial mede a tela (altura do relógio, margens e número de
+             favoritos saem de LauncherUtils) e não existe
+             onConfigurationChanged: sem recriar, o desenho ficaria assado na
+             caixa errada. Só ela deixa orientation|screenLayout|screenSize|
+             smallestScreenSize de fora. -->
 
-          As outras três ficam com o configChanges completo, e a razão delas é
-          esta: desde que getFontFactor mede a borda mais longa em vez da altura,
-          nada do que elas assam no onCreate depende da orientação. A tipografia é
-          a mesma nos dois sentidos, e o resto é peso, margem e insets — que o
-          Android refaz sozinho quando a activity não é recriada.
-
-          A busca em particular não pode ser recriada: o contrato dela é o
-          teclado. "Sem teclado esta tela não tem função" é lido por insets, e na
-          rotação o teclado pisca — some e volta em ~50ms antes de a janela
-          perder o foco. Numa tela recriada esse piscar chega com tudo verdadeiro
-          (o teclado já foi visto, a activity está em primeiro plano, a janela
-          tem foco) e a busca se fecha sozinha enquanto a pessoa só queria girar.
-          Medido no aparelho: o insets reportou teclado ausente às 12.161 e de
-          volta às 12.211, e o finish saiu às 12.329.
-
-          Teclado fica no configChanges das quatro porque abrir o teclado não é
-          mudança de desenho: a janela é adjustNothing e a tela precisa apenas do
-          aviso de insets.
-        -->
-
-        <!-- ============================================================
-             Launcher: HOME + DEFAULT + LAUNCHER + singleTask.
-             Trocar o launcher padrão funciona pelo filtro HOME.
-             ============================================================ -->
+        <!-- Trocar o launcher padrão funciona pelo filtro HOME. -->
         <activity
             android:name=".HomeActivity"
             android:clearTaskOnLaunch="true"
@@ -105,6 +70,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Busca, configurações e recentes aceitam o configChanges completo:
+             getFontFactor mede a borda mais longa, então nada do que assam
+             depende da orientação. A busca não pode ser recriada: na rotação o
+             teclado pisca e a tela se fecharia sozinha. -->
         <activity
             android:name=".SearchActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
@@ -126,18 +95,13 @@
             </intent-filter>
         </activity>
 
-        <!-- ============================================================
-             Tela de apps recentes.
-
-             Sem CATEGORY_LAUNCHER, de propósito: é isso que a mantém fora da
-             lista de apps do launcher e da busca, já que as duas listam o que
-             tem essa categoria. O atalho do sistema a alcança por intent
-             explícito, que não depende de filtro.
-
-             Não está com excludeFromRecents como as outras telas porque ela é
-             justamente a tela que substitui o recents na prática do usuário —
-             escondê-la de lá tiraria do gesto de voltar.
-             ============================================================ -->
+        <!--
+          Sem CATEGORY_LAUNCHER, de propósito: é o que a mantém fora da lista de
+          apps e da busca, que listam o que tem essa categoria. O atalho do
+          sistema a alcança por intent explícito.
+          Sem excludeFromRecents porque ela substitui o recents na prática do
+          usuário: escondê-la tiraria o gesto de voltar.
+        -->
         <activity
             android:name=".recents.RecentAppsActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
@@ -146,17 +110,11 @@
             android:theme="@style/Theme.MinimalLauncher"
             android:windowSoftInputMode="adjustNothing" />
 
-        <!--
-          Shizuku: o provider é o que adquire o binder. Declarado à mão porque o
-          artefato dev.rikka.shizuku:provider não o declara no manifesto dele.
-
-          A permissão deste provider NÃO é a API_V23. Tem que ser
-          INTERACT_ACROSS_USERS_FULL, e a diferença não é decorativa: é o próprio
-          shizuku_server, que roda com identidade de shell, que precisa abrir este
-          provider para falar com o gerenciador e mostrar o diálogo de consentimento.
-          Com API_V23 aqui, o shell não tem a permissão e a abertura é negada com
-          "Permission Denial", e o consentimento nunca chega a aparecer.
-        -->
+        <!-- O provider do Shizuku é quem adquire o binder; declarado à mão porque
+             o artefato dev.rikka.shizuku:provider não o declara no manifesto dele.
+             A permissão não pode ser a API_V23: é o shizuku_server, com identidade
+             de shell, que precisa abrir este provider para mostrar o consentimento;
+             com a API_V23 a abertura é negada com "Permission Denial". -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

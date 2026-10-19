@@ -14,17 +14,7 @@ import moe.shizuku.server.IRemoteProcess;
 import moe.shizuku.server.IShizukuService;
 import rikka.shizuku.Shizuku;
 
-/**
- * Lê a lista de tasks pelo shell do Shizuku.
- *
- * <p>{@code dumpsys activity recents} é impresso pela própria
- * {@code ActivityTaskManager}: é o mesmo dado que enche a tela de recents do
- * sistema. Rodar um comando e ler a saída evita qualquer API escondida, que seria
- * frágil e fora do espírito deste app.
- *
- * <p>Nada aqui lança. Shizuku parado e binder morto são estados esperados: quem
- * chama trata null como "não deu para ler" e a tela avisa.
- */
+/** Lê os tasks pelo shell do Shizuku; null significa "não deu para ler". */
 final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
 
     private static final String COMMAND = "dumpsys activity recents";
@@ -46,7 +36,8 @@ final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
             process = service.newProcess(new String[]{"dumpsys", "activity", "recents"}, null, null);
             return drain(process);
         } catch (Throwable ignored) {
-            // Binder morto, permissão negada, ROM sem `dumpsys`: estado esperado.
+            // Binder morto, permissão negada, ROM sem `dumpsys`: estado
+            // esperado.
             return null;
         } finally {
             closeQuietly(process);
@@ -75,7 +66,8 @@ final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
             }
             return new String(buffer.toByteArray(), StandardCharsets.UTF_8);
         } catch (Throwable ignored) {
-            // Saída truncada ou ilegível: o parser devolve vazio e a tela avisa.
+            // Saída truncada ou ilegível: o parser devolve vazio e a tela
+            // avisa.
             return null;
         } finally {
             closeDescriptorQuietly(stdout);

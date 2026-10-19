@@ -2,36 +2,17 @@ package com.minimal.launcher;
 
 import android.graphics.Color;
 
-/**
- * Combinacoes de cores do app (fundo + texto), conforme colors.md.
- *
- * <p>Cada uma das combinacoes define um visual completo para a tela inicial: um
- * fundo confortavel e um texto sobre ele.
- *
- * <p>São dois tipos de combinação:
- *
- * <ul>
- *   <li><b>Claras</b> (1 a 10): valem como escritas de dia. A versao noturna é
- *       a inversao dos canais RGB — fundo claro vira escuro, texto escuro
- *       vira claro.</li>
- *   <li><b>Escura</b> (11, Preto OLED): vale como escrita a noite, que é quando
- *       o preto puro importa num painel OLED. De dia ela tem uma variante clara
- *       propria, porque preto sob luz do dia não é discomfortavel — é escuro
- *       demais para a tela.</li>
- * </ul>
- *
- * <p><b>Configuração manual para testes:</b> mude
- * {@link #CURRENT_COLOR_COMBO_INDEX}. Pelo app, em Configuracoes > Cor de fundo.
- */
+/** Combinações de cores (fundo + texto), conforme colors.md. À noite, inversão dos
+ *  canais RGB; o Preto OLED tem variante diurna porque preto sob luz do dia é escuro
+ *  demais. */
 public final class ColorCombo {
 
-    /** Indice da combinacao ativa: 10 = Preto OLED (padrao). */
+    /** Índice da combinação ativa: 10 = Preto OLED (padrão). */
     public static final int CURRENT_COLOR_COMBO_INDEX = 10;
 
-    /** Quantas combinacoes existem. */
     public static final int COUNT = 11;
 
-    /** Combinacoes noturnas: cada entrada = [fundo, texto]. */
+    /** Combinações noturnas: cada entrada = [fundo, texto]. */
     private static final int[][] HOMES = {
         {Color.parseColor("#F4EFE3"), Color.parseColor("#2F2A22")}, // 1. Creme + Marrom
         {Color.parseColor("#E8DDC8"), Color.parseColor("#342C24")}, // 2. Bege + Marrom Escuro
@@ -46,16 +27,14 @@ public final class ColorCombo {
         {Color.parseColor("#000000"), Color.parseColor("#F2F0E9")}, // 11. Preto OLED
     };
 
-    /**
-     * Variante diurna dos combos escuros por natureza. Vazio para os claros, que
-     * de dia já valem como escritos.
-     */
+    /** Variante diurna dos combos escuros por natureza; vazia para os claros, que de
+     *  dia já valem como escritos. */
     private static final int[][] HOMES_DAY = {
         null, null, null, null, null, null, null, null, null, null,
         {Color.parseColor("#F2F0E9"), Color.parseColor("#1E1E1C")}, // 11 de dia
     };
 
-    /** Combinacoes noturnas da busca: [fundo, texto, placeholder, borda]. */
+    /** Combinações noturnas da busca: [fundo, texto, placeholder, borda]. */
     private static final int[][] SEARCH_BARS = {
         {Color.parseColor("#E8E1D3"), Color.parseColor("#3A342B"), Color.parseColor("#71695D"), Color.parseColor("#D8CFBE")},
         {Color.parseColor("#DCD0BA"), Color.parseColor("#40362B"), Color.parseColor("#736859"), Color.parseColor("#CCBDA5")},
@@ -79,7 +58,7 @@ public final class ColorCombo {
     private ColorCombo() {
     }
 
-    /** Este combo é escuro por natureza, e por isso tem variante diurna? */
+    /** Este combo é escuro por natureza, e por isso tem variante diurna. */
     public static boolean isDarkNative(int index) {
         return index >= 0 && index < HOMES_DAY.length && HOMES_DAY[index] != null;
     }

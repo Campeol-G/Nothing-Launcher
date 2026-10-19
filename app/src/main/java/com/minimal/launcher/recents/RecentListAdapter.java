@@ -26,15 +26,9 @@ import java.util.List;
 /**
  * A linha da tela de recentes: o nome do app e o X que tira ele de lá.
  *
- * <p>Este adapter é separado do {@code AppListAdapter} de propósito. Lá a linha é
- * um nome só, e esta tem duas coisas: mudar o comportamento de duas telas que já
- * funcionam por causa de uma que é nova seria a troca errada.
- *
- * <p>A linha espelha a mão dominante. Com a mão direita, que é o padrão, o nome
- * encosta na margem direita e os Xs formam uma coluna alinhada à esquerda; com a
- * mão esquerda, o inverso. Deixar o X sempre à direita pareceria mais simples, mas
- * com os nomes à direita ele ficaria colado no nome num caso e solto no meio da
- * tela no outro — quebrando o alinhamento em metade das configurações.
+ * Adapter à parte do AppListAdapter porque lá a linha é um nome só, e esta tem
+ * duas. Espelha a mão dominante: X sempre à direita pareceria mais simples,
+ * mas ficaria colado no nome num caso e solto no meio da tela no outro.
  */
 public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdapter.ViewHolder> {
 
@@ -68,12 +62,10 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
         items.addAll(source);
 
         Prefs prefs = new Prefs(context);
-        // Mão direita: nomes encostam na esquerda e o X fica na ponta direita.
-        // São opostos de propósito — juntos, o dedo tinha que acertar o nome
-        // exato para abrir e o X para fechar; separados, a área entre eles toda
-        // abre o app e o X vira um alvo fixo.
+        // Opostos de propósito: separados, a área entre nome e X toda abre o
+        // app e o X vira um alvo fixo; juntos, o dedo tinha que acertar dois
+        // alvos.
         this.dismissOnEnd = Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand());
-        // O nome encosta na ponta OPOSTA ao X.
         this.textGravity = dismissOnEnd ? Gravity.START : Gravity.END;
         this.fontScale = LauncherUtils.getFontScale(context);
         this.paddingPx = context.getResources().getDimensionPixelSize(R.dimen.recent_row_padding);
@@ -92,12 +84,8 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
 
     /**
      * Tira a linha da posição dada, depois que o X foi apertado ou que o dedo a
-     * arrastou para fora.
-     *
-     * <p>{@code notifyItemRemoved} e não {@code notifyDataSetChanged}: quem chama
-     * está no meio de uma animação de saída — a do X é o sumiço da linha, a do
-     * arrasto é o deslize para fora — e avisar "a lista inteira mudou" cancela
-     * ambas e mostra a lista repiscando.
+     * arrastou para fora. `notifyItemRemoved` e não `notifyDataSetChanged`:
+     * avisar "a lista inteira mudou" cancela a animação de saída.
      */
     public void removeAt(int position) {
         if (position < 0 || position >= items.size()) {
@@ -130,13 +118,13 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
 
         {
             dismiss.setVisibility(View.VISIBLE);
-            // O X é informação secundária: recua sem sumir, o mesmo 0.7 que as
-            // configurações usam para o valor atual de uma opção.
+            // O X é informação secundária: recua sem sumir, o mesmo 0.7 das
+            // configurações.
             dismiss.setTextSize(TypedValue.COMPLEX_UNIT_PX, dismissTextSizePx * fontScale);
             dismiss.setTextColor(textColor);
             dismiss.setTypeface(FontCombo.getInterfaceFont(dismiss.getContext()));
             dismiss.setAlpha(0.7f);
-            // Sem isto o leitor de tela anuncia o glifo pelo nome: "multiplicação".
+            // Sem isto o leitor de tela anuncia o glifo pelo nome.
             dismiss.setContentDescription(
                     dismiss.getContext().getString(R.string.recent_dismiss_description));
             applyDismissSide(holder);
@@ -150,10 +138,8 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
             });
         }
 
-        // O clique é na LINHA, não no nome: com uma mão só, exigir que o dedo
-        // acerte o texto e não o espaço vazio ao lado seria exigir precisão que
-        // o polegar não tem. O X consome o toque dele porque é clicável e fica
-        // por cima do listener da linha.
+        // O clique é na LINHA, não no nome: exigir do polegar que acerte o
+        // texto, e não o espaço vazio ao lado, seria precisão que ele não tem.
         holder.row.setOnClickListener(v -> {
             if (callback != null) {
                 callback.onAppClick(entry);
@@ -162,12 +148,9 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
     }
 
     /**
-     * Coloca o X na ponta oposta da mão dominante.
-     *
-     * <p>A ordem dos filhos num LinearLayout é fixa no XML, então inverter o lado do
-     * X significa reordenar os dois filhos. Reordenar por posição de adapter
-     * deixaria o par nome/X misturado numa lista rolável — o par se separa assim que
-     * um item é reciclado.
+     * Coloca o X na ponta oposta da mão dominante. A ordem dos filhos num
+     * LinearLayout é fixa no XML, então inverter o lado do X é reordenar os
+     * dois filhos; reordenar por posição de adapter misturaria o par nome/X.
      */
     private void applyDismissSide(@NonNull ViewHolder holder) {
         LinearLayout row = holder.row;

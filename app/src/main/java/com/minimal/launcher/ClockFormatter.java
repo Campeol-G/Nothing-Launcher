@@ -9,15 +9,9 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Hora e data no formato do proprio celular.
- *
- * <p>{@link DateFormat#getTimeFormat} ja vem com a preferencia de 12h/24h do
- * sistema. As datas usam o melhor padrao disponivel para o locale (skeleton),
- * que respeita a ordem de dia/mes do pais em vez de fixar "M/d".
- *
- * <p>{@link #hours} e {@link #minutes} separam a hora porque o relogio empilhado
- * precisa das duas partes em linhas diferentes. A quebra fica a cargo do locale:
- * o mesmo codigo serve para 18:02, 6:02 PM e outros formatos.
+ * Hora e data no formato do celular: DateFormat.getTimeFormat já traz a
+ * preferência 12h/24h do sistema, e o skeleton do locale respeita a ordem
+ * dia/mês do país. hours e minutes separam a hora para o relógio empilhado.
  */
 public final class ClockFormatter {
 
@@ -36,10 +30,9 @@ public final class ClockFormatter {
     }
 
     /**
-     * Data por extenso, como "6 de outubro de 2026" ou "October 6, 2026".
-     *
-     * <p>Serve a quem quer a tela preenchida: o texto longo ocupa bem mais espaço
-     * do que o numérico, sem precisar de um relógio maior.
+     * Data por extenso, como "6 de outubro de 2026" ou "October 6, 2026". Serve
+     * a quem quer a tela preenchida: o texto longo ocupa mais espaço sem um
+     * relógio maior.
      */
     public static String dateExtended(@NonNull Context context, long millis) {
         Locale locale = Locale.getDefault();
@@ -60,11 +53,9 @@ public final class ClockFormatter {
     }
 
     /**
-     * Separa a hora em grupos numéricos, na ordem em que aparecem.
-     *
-     * <p>Funciona para qualquer formato do aparelho sem enumerate casos: o que
-     * importa são os dígitos, não os separadores. "18:02" dá [18, 02]; "6:02 PM"
-     * dá [6, 02].
+     * Separa a hora em grupos numéricos, na ordem em que aparecem, sem
+     * enumerar casos: o que importa são os dígitos, não os separadores.
+     * "18:02" dá [18, 02]; "6:02 PM" dá [6, 02].
      */
     @NonNull
     private static String[] timeParts(@NonNull Context context, long millis) {

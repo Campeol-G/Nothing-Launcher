@@ -29,14 +29,9 @@ import com.minimal.launcher.settings.SettingsActivity;
 import java.util.List;
 
 /**
- * Tela unica do launcher: hora e data no topo, depois os apps escolhidos pelo
- * usuario, escritos sem icone e ancorados perto do polegar da ma dominante.
- *
- * <p>A lista nunca rola. O que sobra do limite vai para a busca, que e o
- * destino do gesto de deslizar para cima.
- *
- * <p>O relogio e a data ficam fora do RecyclerView, fixos no topo: nenhum
- * container rolavel os envolve, entao eles nao rolam de jeito nenhum.
+ * Tela única do launcher: hora e data no topo, apps escolhidos sem ícone e
+ * perto do polegar da mão dominante. A lista nunca rola — o excedente do
+ * limite vai para a busca, e relógio e data ficam fora do RecyclerView.
  */
 public final class HomeActivity extends AppCompatActivity
         implements AppListCallback, AppMenu.Listener, SystemTimeWatcher.Listener {
@@ -55,7 +50,7 @@ public final class HomeActivity extends AppCompatActivity
     private int maxFavorites;
     private int headerHeightPx;
 
-    /** Preferencias lidas na construcao. Quando mudam, a tela e recriada. */
+    /** Preferências em uso. Quando mudam, a tela é recriada. */
     private String appliedPrefs = "";
 
     @Override
@@ -86,9 +81,7 @@ public final class HomeActivity extends AppCompatActivity
         favoritesList.setLayoutManager(new LinearLayoutManager(this));
         favoritesList.setAdapter(favoritesAdapter);
 
-        // Logo abaixo do relógio, na lateral da ma dominante: onde o polegar
-        // alcanca e com o horario em vista. A margem superior e a altura do
-        // cabecalho mais uma folga curta, e o gravity top faz o resto.
+        // Lateral da mão dominante: onde o polegar alcança e vê o horário.
         int horizontal = Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand())
                 ? Gravity.END : Gravity.START;
         ViewGroup.LayoutParams raw = favoritesList.getLayoutParams();
@@ -102,13 +95,7 @@ public final class HomeActivity extends AppCompatActivity
         favoritesList.setLayoutParams(params);
         favoritesList.setPadding(0, 0, 0, 0);
 
-        // Na paisagem a tela é larga demais para um canto: os favoritos iam
-        // encostar na borda da mão dominante e deixar metade da tela vazia. Ali
-        // eles vão para o meio. No vertical continua do lado da mão, que é onde
-        // o polegar chega, e é o desenho que já estava feito.
-        //
-        // A lista é match_parent, então o gravity do container não centraliza
-        // nada aqui — quem decide é o alinhamento de cada linha.
+        // Na paisagem um canto deixa meia tela vazia: a lista é match_parent e cada linha se centraliza.
         if (getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE) {
             favoritesAdapter.setTextGravity(Gravity.CENTER);
@@ -116,25 +103,14 @@ public final class HomeActivity extends AppCompatActivity
 
         maxFavorites = LauncherUtils.getMaxFavorites(this);
 
-        // Abrir a busca: arrasto para cima que comece ACIMA da faixa de gesto do
-        // sistema, ou toque longo na área vazia.
-        //
-        // O arrasto é recusado quando nasce na faixa do sistema: o dedo sai da
-        // borda inferior para trocar de app, e se o launcher respondesse ali os
-        // dois gestos seriam o mesmo. Acima da faixa não há disputa — o drawer só
-        // existe a partir da borda.
+        // Arrasto para cima abre a busca; toque longo também. A faixa do sistema é recusada: buscar e trocar de app seria o mesmo gesto.
         root.setEdgeGesture(EdgeGestureLayout.DIRECTION_UP, favoritesList,
                 () -> startActivity(new Intent(this, SearchActivity.class)));
 
-        // O gesto horizontal abre a tela de apps recentes, na direcao dos apps: com
-        // a mao direita o arrasto corre da esquerda para a direita. Ele corre
-        // contra o gesto de voltar do sistema, que mora na mesma borda — aqui o
-        // lancador pode tomar a decisao, e voltar a partir da tela inicial nao
-        // perde nada.
+        // Abre os recentes na direção da mão dominante, contra o voltar do sistema: na tela inicial voltar não perde nada.
         LauncherUtils.bindRecentAppsGesture(root);
 
-        // Toque longo na area vazia tambem abre a busca: e o caminho que nao
-        // depende de acertar o comeco do arrasto.
+        // Toque longo na área vazia: não depende do começo do arrasto.
         root.setOnLongClickListener(v -> {
             startActivity(new Intent(this, SearchActivity.class));
             return true;
@@ -146,7 +122,7 @@ public final class HomeActivity extends AppCompatActivity
             return true;
         });
 
-        // Na tela inicial o voltar nao faz nada: e a ultima activity do app.
+        // Na tela inicial o voltar não faz nada: é a última activity do app.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -168,9 +144,7 @@ public final class HomeActivity extends AppCompatActivity
     protected void onResume() {
         super.onResume();
 
-        // Alinhamento, fonte, cor e o proprio limite de favoritos mudam o desenho
-        // da tela. Recriar e mais barato do que um mecanismo de "atualize-se" em
-        // uma tela so, e a transicao esta desligada por estilo.
+        // Recriar é mais barato que um "atualize-se" em tela só, e a transição está desligada por estilo.
         String current = prefsSignature();
         if (!current.equals(appliedPrefs)) {
             appliedPrefs = current;
@@ -178,9 +152,7 @@ public final class HomeActivity extends AppCompatActivity
             return;
         }
 
-        // O wallpaper do aparelho, se a pessoa mandou seguir a cor. Aqui, e não na
-        // inicialização do processo: o item pode ter sido ligado a qualquer momento,
-        // e a cor pode ter mudado desde a última vez que a tela ficou à frente.
+        // Wallpaper do aparelho, se a pessoa mandou seguir a cor: aqui, e não no início do processo — a cor pode ter mudado.
         WallpaperHelper.aplicarSePrecisar(this);
 
         ThemeHelper.applySystemBars(this);
@@ -196,17 +168,9 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * Preferências e medidas que mudam o desenho da tela inicial.
-     *
-     * <p>Entra a escala efetiva, e não só a preferência, porque é ela que aparece
-     * em cada {@code setTextSize}.
-     *
-     * <p>A orientação não entra, e antes entrava. Girar o aparelho mudava a
-     * altura útil, que mudava o ajuste automático da tipografia, que fazia a
-     * assinatura mudar na volta — e a tela se recreava com as medidas da
-     * orientação anterior. Agora o ajuste automático mede a borda mais longa, que
-     * não muda ao girar, e a rotação não passa por aqui: o manifesto tira esta
-     * tela do configChanges de orientação, e o Android refaz o onCreate inteiro.
+     * Preferências que mudam o desenho, com a escala efetiva — é ela que
+     * aparece em cada setTextSize. A orientação não entra: o manifesto tira
+     * esta tela do configChanges, e o ajuste automático mede a borda mais longa.
      */
     private String prefsSignature() {
         return prefs.getDominantHand() + '|'
@@ -218,7 +182,7 @@ public final class HomeActivity extends AppCompatActivity
                 + prefs.getDateFormat();
     }
 
-    // ------------------------------------------------------------- relogio
+    // ------------------------------------------------------------- relógio
 
     @Override
     public void onSystemTimeChanged() {
@@ -239,7 +203,6 @@ public final class HomeActivity extends AppCompatActivity
                 : ClockFormatter.dateExtended(this, now));
     }
 
-    /** Folga entre o fim do relógio e o começo da lista de apps. */
     private int clockListGapPx() {
         return getResources().getDimensionPixelSize(R.dimen.clock_list_gap);
     }
@@ -247,16 +210,9 @@ public final class HomeActivity extends AppCompatActivity
     // ------------------------------------------------- bloco de hora e data
 
     /**
-     * O bloco de cima ocupa uma fração fixa da tela.
-     *
-     * <p>Precisa ser em pixels e não em {@code wrap_content}: o relógio usa
-     * autoSize dentro do espaço que sobra no bloco, e o autoSize só funciona se a
-     * altura for conhecida.
-     *
-     * <p>Os LayoutParams são de {@link FrameLayout} porque é o pai — o
-     * EdgeGestureLayout — que decide essa classe, e não o header, que por acaso
-     * é um LinearLayout. Passar LinearLayout.LayoutParams aqui estoura com
-     * ClassCastException dentro de {@code FrameLayout.onMeasure}.
+     * Altura fixa em px, nunca wrap_content: o autoSize do relógio só funciona
+     * com a altura conhecida. São FrameLayout.LayoutParams porque quem decide a
+     * classe é o pai; LinearLayout.LayoutParams estoura com ClassCastException.
      */
     private void applyHeaderHeight() {
         headerHeightPx = LauncherUtils.getHeaderHeightPx(this);
@@ -270,12 +226,9 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * Data e relógio: fonte de cada um, e o desenho conforme o formato escolhido.
-     *
-     * <p>Empilhado mostra as horas em {@code clock} e os minutos em
-     * {@code clock_minutes}; linha única esconde os minutos e põe o horário
-     * inteiro em {@code clock}. Esconder devolve o peso ao relógio de cima, então
-     * ele passa a ocupar a faixa toda sozinho.
+     * Fonte de cada campo, conforme o formato escolhido. Empilhado põe as
+     * horas em clock e os minutos em clock_minutes; linha única esconde os
+     * minutos e devolve o peso ao relógio de cima.
      */
     private void applyTypography() {
         float scale = LauncherUtils.getFontScale(this);
@@ -294,16 +247,8 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * O relógio preenche a faixa que sobra no bloco.
-     *
-     * <p>Os dois campos, no formato empilhado, dividem o espaço por igual: cada
-     * um recebe metade do que sobraria de um horário inteiro, e como só tem dois
-     * dígitos cada um esbarra muito menos na largura. Na linha única, o limite
-     * continua sendo a largura — por isso a fonte condensada — e o autoSize
-     * reduz para nunca cortar o texto.
-     *
-     * <p>O teto é a altura disponível abaixo da data, e o piso é pequeno de
-     * propósito: com dois dígitos na tela é impossível o texto ficar ilegível.
+     * Empilhado divide a faixa ao meio: dois dígitos esbarram menos na largura.
+     * Teto é a altura abaixo da data; piso é pequeno de propósito.
      */
     private void applyClockAutosize() {
         float dateHeight = getResources().getDimension(R.dimen.date_size)
@@ -325,8 +270,8 @@ public final class HomeActivity extends AppCompatActivity
     // -------------------------------------------------------- favoritos
 
     /**
-     * Os favoritos que cabem na tela. O que exceder o limite nao e apagado: fica
-     * guardado e continua alcancavel pela busca.
+     * Os favoritos que cabem na tela. O que exceder o limite não é apagado:
+     * fica guardado e continua alcançável pela busca.
      */
     @NonNull
     private List<AppEntry> visibleFavorites() {

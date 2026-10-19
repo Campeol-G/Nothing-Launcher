@@ -10,13 +10,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Ordem dos favoritos.
- *
- * <p>Guarda tudo em uma única string separada por {@code \n} dentro do
- * {@link SharedPreferences}: {@code StringSet} é um conjunto sem ordem, e ordem
- * é requisito aqui.
- */
+/** Ordem dos favoritos, numa única string separada por \n dentro do SharedPreferences:
+ *  StringSet é um conjunto sem ordem, e ordem é requisito aqui. */
 public final class FavoritesStore {
 
     private static final String KEY_FAVORITES = "favorites";
@@ -33,10 +28,8 @@ public final class FavoritesStore {
         this.repository = AppRepository.get(this.appContext);
     }
 
-    /**
-     * Favoritos legíveis, na ordem salva. Componentes que não existem mais são
-     * removidos da persistência na leitura, para a lista não crecer sozinha.
-     */
+    /** Favoritos legíveis, na ordem salva. Componentes que não existem mais são removidos
+     *  da persistência na leitura, para a lista não crescer sozinha. */
     public List<AppEntry> getFavorites() {
         List<String> raw = readRaw();
         List<AppEntry> result = new ArrayList<>(raw.size());
@@ -98,7 +91,7 @@ public final class FavoritesStore {
         writeRaw(raw);
     }
 
-    /** Some com todos os favoritos de um pacote. Usado quando ele e desinstalado. */
+    /** Some com todos os favoritos de um pacote. Usado quando ele é desinstalado. */
     public void removePackage(String packageName) {
         String prefix = packageName + "/";
         List<String> raw = readRaw();
