@@ -61,6 +61,10 @@
               Sobreposta à lista em vez de abaixo dela: é a lista que some quando não
               há o que mostrar, e assim a frase fica no lugar sem a tela precisar
               recontar o espaço quando uma coisa aparece e a outra some.
+
+              Sem fundo de toque, sem clique e sem foco: a frase que é só
+              informação não pode parecer botão. Quem tem ação (o aviso do
+              Shizuku) recebe os três no RecentAppsActivity.showHint().
             -->
             <TextView
                 android:id="@+id/recent_hint"
@@ -68,6 +72,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:background="@null"
+                android:clickable="false"
+                android:focusable="false"
                 android:gravity="center"
                 android:paddingTop="@dimen/app_row_padding"
                 android:paddingBottom="@dimen/app_row_padding"

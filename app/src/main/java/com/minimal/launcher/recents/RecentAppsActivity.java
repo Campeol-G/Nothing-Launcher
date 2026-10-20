@@ -263,18 +263,36 @@ public final class RecentAppsActivity extends AppCompatActivity
      *               informativa não pode abrir a tela errada.
      */
     private void showHint(int text, @Nullable Runnable action) {
+        boolean link = action != null;
         hint.setText(text);
-        hint.setClickable(action != null);
-        hint.setOnClickListener(action == null ? null : v -> action.run());
+        // O listener vem antes do setClickable: setOnClickListener(null) liga o
+        // flag CLICKABLE de novo, e a frase voltaria a ser clicável.
+        hint.setOnClickListener(link ? v -> action.run() : null);
+        hint.setClickable(link);
+        hint.setFocusable(link);
+        // O fundo de toque só no que é link: informação que acende quando se
+        // toca nela é botão com nome de frase.
+        hint.setBackground(link ? ripple() : null);
         // Esmaecida só quando é informação; com ação, é a única instrução da
         // tela.
-        hint.setAlpha(action != null ? 1f : 0.7f);
+        hint.setAlpha(link ? 1f : 0.7f);
         hint.setVisibility(View.VISIBLE);
+    }
+
+    /** selectableItemBackground é resolvido pelo tema; não existe como recurso. */
+    @Nullable
+    private android.graphics.drawable.Drawable ripple() {
+        TypedValue value = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
+        return value.resourceId != 0
+                ? androidx.core.content.ContextCompat.getDrawable(this, value.resourceId)
+                : null;
     }
 
     private void hideHint() {
         hint.setVisibility(View.GONE);
         hint.setOnClickListener(null);
+        hint.setBackground(null);
         list.setVisibility(View.VISIBLE);
     }
 
