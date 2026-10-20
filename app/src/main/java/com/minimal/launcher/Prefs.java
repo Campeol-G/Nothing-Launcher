@@ -11,6 +11,7 @@ public final class Prefs {
     // Valores válidos.
     public static final String ALIGN_RIGHT = "right";   // dominante: direita
     public static final String ALIGN_LEFT = "left";     // dominante: esquerda
+    public static final String ALIGN_CENTER = "center"; // lista no meio da tela
 
     public static final String VPOS_CENTER = "center";
     public static final String VPOS_BOTTOM = "bottom";
@@ -35,7 +36,7 @@ public final class Prefs {
     private static final String KEY_WALLPAPER_APLICADA = "wallpaper_aplicada";
 
     /** Escalas de fonte oferecidas nas configurações, do menor ao maior. */
-    public static final float[] FONT_SCALES = {0.85f, 1.0f, 1.2f, 1.45f};
+    public static final float[] FONT_SCALES = {1.0f, 1.2f, 1.45f, 1.75f, 2.1f};
 
     private final SharedPreferences prefs;
 

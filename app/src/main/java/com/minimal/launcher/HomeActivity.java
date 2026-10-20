@@ -82,8 +82,7 @@ public final class HomeActivity extends AppCompatActivity
         favoritesList.setAdapter(favoritesAdapter);
 
         // Lateral da mão dominante: onde o polegar alcança e vê o horário.
-        int horizontal = Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand())
-                ? Gravity.END : Gravity.START;
+        int horizontal = horizontalDaLista(prefs.getDominantHand());
         ViewGroup.LayoutParams raw = favoritesList.getLayoutParams();
         FrameLayout.LayoutParams params = (raw instanceof FrameLayout.LayoutParams)
                 ? (FrameLayout.LayoutParams) raw
@@ -205,6 +204,19 @@ public final class HomeActivity extends AppCompatActivity
 
     private int clockListGapPx() {
         return getResources().getDimensionPixelSize(R.dimen.clock_list_gap);
+    }
+
+    /**
+     * Onde a lista fica: na lateral da mão dominante, ou no meio da tela.
+     *
+     * O meio é para quem usa as duas mãos: a lista deixa de ser um canto e
+     * vira o meio da tela, que é onde o olho já está, no relógio.
+     */
+    private static int horizontalDaLista(String dominantHand) {
+        if (Prefs.ALIGN_CENTER.equals(dominantHand)) {
+            return Gravity.CENTER_HORIZONTAL;
+        }
+        return Prefs.ALIGN_RIGHT.equals(dominantHand) ? Gravity.END : Gravity.START;
     }
 
     // ------------------------------------------------- bloco de hora e data

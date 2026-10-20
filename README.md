@@ -51,6 +51,16 @@ jeitos: pelo X, ou arrastando o dedo para o lado em cima dela.
 
 ![Apps recentes](images/activitScreen11.png)
 
+### A posição da lista
+
+A lista de favoritos fica na lateral da mão dominante, à esquerda ou à direita —
+ou no meio da tela, para quem usa as duas mãos. Trocar é em *Configurações →
+Posição da lista*.
+
+O tamanho do texto tem cinco degraus, de *Mínimo* a *Muito grande*, em
+*Configurações → Tamanho da fonte*. Ele muda o relógio, a data e os nomes da
+lista; quantos favoritos cabem na tela é recalculado junto.
+
 ### As cores
 
 São 11 combinações de fundo e texto, definidas em [`colors.md`](colors.md) e

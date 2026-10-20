@@ -18,8 +18,8 @@
     <string name="settings_title">Configurações</string>
     <string name="settings_color_combo_title">Cor de fundo</string>
     <string name="settings_color_combo_summary">Uma das 10 combinações</string>
-    <string name="settings_dominant_hand_title">Dominante</string>
-    <string name="settings_dominant_hand_summary">Esquerda ou direita</string>
+    <string name="settings_dominant_hand_title">Posição da lista</string>
+    <string name="settings_dominant_hand_summary">Esquerda, direita ou no meio</string>
     <string name="settings_clock_format_title">Relógio</string>
     <string name="settings_clock_format_summary">Duas linhas ou uma linha condensada</string>
     <string name="settings_date_format_title">Data</string>
@@ -33,6 +33,7 @@
     <string name="settings_font_size_title">Tamanho da fonte</string>
     <string name="hand_right">Direita</string>
     <string name="hand_left">Esquerda</string>
+    <string name="hand_center">No meio</string>
 
     <!-- Combinações de cor (colors.md) -->
     <string name="color_combo_1">1. Creme + Marrom</string>
@@ -58,10 +59,11 @@
     <string name="font_combo_8">8. Nunito + Lora</string>
 
     <!-- Opções de fonte -->
-    <string name="font_size_small">Pequeno</string>
-    <string name="font_size_medium">Médio</string>
-    <string name="font_size_large">Grande</string>
-    <string name="font_size_huge">Muito grande</string>
+    <string name="font_size_small">Mínimo</string>
+    <string name="font_size_medium">Pequeno</string>
+    <string name="font_size_large">Médio</string>
+    <string name="font_size_huge">Grande</string>
+    <string name="font_size_giant">Muito grande</string>
 
     <!-- Favoritos -->
     <string name="favorites_limit_reached">Máximo de favoritos atingido</string>

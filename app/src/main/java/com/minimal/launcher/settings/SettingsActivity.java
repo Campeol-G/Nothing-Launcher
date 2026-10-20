@@ -103,11 +103,12 @@ public final class SettingsActivity extends AppCompatActivity {
                 () -> chooseSingle(
                         getString(R.string.settings_dominant_hand_title),
                         new String[]{getString(R.string.hand_left),
-                                getString(R.string.hand_right)},
-                        Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand()) ? 1 : 0,
+                                getString(R.string.hand_right),
+                                getString(R.string.hand_center)},
+                        handIndex(prefs.getDominantHand()),
                         index -> {
-                            prefs.setDominantHand(index == 1
-                                    ? Prefs.ALIGN_RIGHT : Prefs.ALIGN_LEFT);
+                            prefs.setDominantHand(index == 0 ? Prefs.ALIGN_LEFT
+                                    : index == 1 ? Prefs.ALIGN_RIGHT : Prefs.ALIGN_CENTER);
                             recreate();
                         })));
 
@@ -355,23 +356,38 @@ public final class SettingsActivity extends AppCompatActivity {
   }
 
   private String handLabel(String dominantHand) {
+    if (Prefs.ALIGN_CENTER.equals(dominantHand)) {
+      return getString(R.string.hand_center);
+    }
     return Prefs.ALIGN_RIGHT.equals(dominantHand)
         ? getString(R.string.hand_right)
         : getString(R.string.hand_left);
   }
 
+  private int handIndex(String dominantHand) {
+    if (Prefs.ALIGN_CENTER.equals(dominantHand)) {
+      return 2;
+    }
+    return Prefs.ALIGN_RIGHT.equals(dominantHand) ? 1 : 0;
+  }
+
+  /**
+   * Rótulos dos tamanhos de fonte, na mesma ordem de Prefs.FONT_SCALES.
+   *
+   * A lista é o que amarra as duas: um tamanho novo sem rótulo, ou um rótulo
+   * sem tamanho, mostra um item sem nome no seletor.
+   */
+  private static final int[] FONT_SIZE_LABELS = {
+      R.string.font_size_small,   // Mínimo
+      R.string.font_size_medium,  // Pequeno
+      R.string.font_size_large,   // Médio
+      R.string.font_size_huge,    // Grande
+      R.string.font_size_giant,   // Muito grande
+  };
+
   private String fontSizeLabel(float scale) {
     int best = closestFontScaleIndex(scale);
-    switch (best) {
-      case 0:
-        return getString(R.string.font_size_small);
-      case 2:
-        return getString(R.string.font_size_large);
-      case 3:
-        return getString(R.string.font_size_huge);
-      default:
-        return getString(R.string.font_size_medium);
-    }
+    return getString(FONT_SIZE_LABELS[Math.max(0, Math.min(FONT_SIZE_LABELS.length - 1, best))]);
   }
 
   private int closestFontScaleIndex(float scale) {

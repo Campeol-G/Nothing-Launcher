@@ -65,8 +65,10 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
         // Opostos de propósito: separados, a área entre nome e X toda abre o
         // app e o X vira um alvo fixo; juntos, o dedo tinha que acertar dois
         // alvos.
-        this.dismissOnEnd = Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand());
-        this.textGravity = dismissOnEnd ? Gravity.START : Gravity.END;
+        boolean centro = Prefs.ALIGN_CENTER.equals(prefs.getDominantHand());
+        // Com a lista no meio, o X fica na ponta direita: é onde a mão o acha.
+        this.dismissOnEnd = centro || Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand());
+        this.textGravity = centro ? Gravity.CENTER : (dismissOnEnd ? Gravity.START : Gravity.END);
         this.fontScale = LauncherUtils.getFontScale(context);
         this.paddingPx = context.getResources().getDimensionPixelSize(R.dimen.recent_row_padding);
         this.dismissTextSizePx = context.getResources().getDimension(R.dimen.recent_dismiss_size);

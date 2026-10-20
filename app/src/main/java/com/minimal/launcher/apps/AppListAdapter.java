@@ -49,6 +49,9 @@ public final class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.Vi
     }
 
     private static int gravityFor(String dominantHand) {
+        if (Prefs.ALIGN_CENTER.equals(dominantHand)) {
+            return Gravity.CENTER;
+        }
         return Prefs.ALIGN_RIGHT.equals(dominantHand) ? Gravity.END : Gravity.START;
     }
 

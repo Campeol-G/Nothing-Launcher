@@ -302,10 +302,14 @@ public final class ThemeHelper {
             int teclado = reservarParaTeclado
                     ? windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom
                     : 0;
+            // O recorte da tela fica de um lado só na paisagem, e o conteúdo
+            // centralizado na caixa com padding não sairia no meio da tela. O
+            // maior dos dois lados nos dois lados resolve, e em pé não muda nada.
+            int lateral = Math.max(bars.left, bars.right) + side;
             view.setPadding(
-                    bars.left + side,
+                    lateral,
                     bars.top + top,
-                    bars.right + side,
+                    lateral,
                     bars.bottom + bottom + teclado);
 
             // A faixa de gesto do sistema não é a barra: por gesto a barra é uma alça fininha e a área sensível é bem maior.
