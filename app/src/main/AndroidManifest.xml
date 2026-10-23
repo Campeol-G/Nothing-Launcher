@@ -95,6 +95,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".settings.GestureSettingsActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
         <!--
           Sem CATEGORY_LAUNCHER, de propósito: é o que a mantém fora da lista de
           apps e da busca, que listam o que tem essa categoria. O atalho do

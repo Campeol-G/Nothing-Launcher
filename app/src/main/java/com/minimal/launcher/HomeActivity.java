@@ -49,6 +49,8 @@ public final class HomeActivity extends AppCompatActivity
     private SystemTimeWatcher timeWatcher;
     private int maxFavorites;
     private int headerHeightPx;
+    private RecentsGesture recentsGesture;
+    private SearchGesture searchGesture;
 
     /** Preferências em uso. Quando mudam, a tela é recriada. */
     private String appliedPrefs = "";
@@ -102,24 +104,24 @@ public final class HomeActivity extends AppCompatActivity
 
         maxFavorites = LauncherUtils.getMaxFavorites(this);
 
-        // Arrasto para cima abre a busca; toque longo também. A faixa do sistema é recusada: buscar e trocar de app seria o mesmo gesto.
-        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_UP, favoritesList,
-                () -> startActivity(new Intent(this, SearchActivity.class)));
-
-        // Abre os recentes na direção da mão dominante, contra o voltar do sistema: na tela inicial voltar não perde nada.
-        LauncherUtils.bindRecentAppsGesture(root);
-
         // Toque longo na área vazia: não depende do começo do arrasto.
         root.setOnLongClickListener(v -> {
             startActivity(new Intent(this, SearchActivity.class));
             return true;
         });
 
-        View header = findViewById(R.id.header);
         header.setOnLongClickListener(v -> {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         });
+
+        // Os previews vêm depois de todos os findViewById: eles inflam as
+        // mesmas telas e têm ids repetidos.
+        ViewGroup previewHost = findViewById(R.id.preview_host);
+        searchGesture = new SearchGesture(this, root, favoritesList, previewHost);
+        searchGesture.bind();
+        recentsGesture = new RecentsGesture(this, root, previewHost);
+        recentsGesture.bind();
 
         // Na tela inicial o voltar não faz nada: é a última activity do app.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -151,6 +153,15 @@ public final class HomeActivity extends AppCompatActivity
             return;
         }
 
+        // O gesto pode ter deixado a raiz deslocada e o preview visível. A
+        // transição nunca mexe em alpha, mas o alpha volta a 1 por segurança:
+        // era ele que deixava a Home invisível na tentativa anterior.
+        searchGesture.bind();
+        searchGesture.reset();
+        recentsGesture.bind();
+        recentsGesture.reset();
+        root.setAlpha(1f);
+
         // Wallpaper do aparelho, se a pessoa mandou seguir a cor: aqui, e não no início do processo — a cor pode ter mudado.
         WallpaperHelper.aplicarSePrecisar(this);
 
@@ -178,7 +189,9 @@ public final class HomeActivity extends AppCompatActivity
                 + prefs.getColorCombo() + '|'
                 + prefs.getFontCombo() + '|'
                 + prefs.getClockFormat() + '|'
-                + prefs.getDateFormat();
+                + prefs.getDateFormat() + '|'
+                + prefs.getGestureRecents().key() + '|'
+                + prefs.getGestureSearch().key();
     }
 
     // ------------------------------------------------------------- relógio

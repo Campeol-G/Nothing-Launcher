@@ -70,6 +70,19 @@ public final class SideGesturePolicy {
     }
 
     /**
+     * O dedo voltou até o ponto de partida ou passou dele? Cruzar a origem é o
+     * que cancela o gesto: a pessoa pediu para voltar, não para abrir o outro
+     * lado no mesmo toque.
+     *
+     * @param delta deslocamento desde o ponto em que o gesto assumiu.
+     * @param sentidoPositivo true quando a direção escolhida foi para a direita
+     *                        ou para baixo.
+     */
+    public static boolean inverteu(float delta, boolean sentidoPositivo) {
+        return sentidoPositivo ? delta < 0f : delta > 0f;
+    }
+
+    /**
      * O arrasto lateral fecha a tela, ou é de uma linha que nasceu debaixo dele?
      * Nos recentes o mesmo arrasto significa duas coisas: sobre um app ele
      * tira o app da lista, fora dos apps ele fecha a tela.

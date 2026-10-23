@@ -15,10 +15,21 @@
   Nada de layout_weight: o EdgeGestureLayout é um FrameLayout, e o atributo seria
   ignorado — foi o que deixou a lista invisível numa versão anterior.
 -->
-<com.minimal.launcher.EdgeGestureLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+
+    <!-- A tela de destino é desenhada atrás; a raiz atual cobre tudo até o dedo movê-la. -->
+    <FrameLayout
+        android:id="@+id/preview_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="noHideDescendants" />
+
+    <com.minimal.launcher.EdgeGestureLayout
+        android:id="@+id/root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
     <LinearLayout
         android:id="@+id/header"
@@ -89,3 +100,4 @@
         android:scrollbars="none" />
 
 </com.minimal.launcher.EdgeGestureLayout>
+</FrameLayout>

@@ -86,4 +86,25 @@ public class SideGesturePolicyTest {
         // fechasse também, apagar nem usaria o limiar de 8%.
         assertFalse(SideGesturePolicy.oGestoDaTelaVale(true));
     }
+
+    @Test public void voltarAoPontoDePartidaCancelaOgesto() {
+        // Arrastou para a direita e passou para a esquerda da origem: cancela.
+        assertFalse(SideGesturePolicy.inverteu(0f, true));
+        assertTrue(SideGesturePolicy.inverteu(-1f, true));
+        assertFalse(SideGesturePolicy.inverteu(1f, true));
+
+        // O mesmo para a esquerda e para as direções verticais.
+        assertFalse(SideGesturePolicy.inverteu(0f, false));
+        assertTrue(SideGesturePolicy.inverteu(1f, false));
+        assertFalse(SideGesturePolicy.inverteu(-1f, false));
+    }
+
+    @Test public void oDeslocamentoAtualMandaNoDisparo() {
+        // O percurso máximo já passou do limiar, mas o dedo voltou: soltar ali
+        // não pode abrir a tela.
+        float minimo = SideGesturePolicy.percursoMinimo(LARGURA, DENSIDADE);
+        float atual = minimo * 0.4f;
+        assertFalse(SideGesturePolicy.dispara(atual, minimo));
+        assertTrue(SideGesturePolicy.dispara(minimo, minimo));
+    }
 }

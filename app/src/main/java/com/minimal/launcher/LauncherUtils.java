@@ -1,12 +1,9 @@
 package com.minimal.launcher;
 
 import android.content.Context;
-import android.content.Intent;
 import android.util.DisplayMetrics;
 
 import androidx.annotation.NonNull;
-
-import com.minimal.launcher.recents.RecentAppsActivity;
 
 /**
  * Medidas da tela que o launcher se adapta: quantos favoritos cabem e o quanto
@@ -105,17 +102,5 @@ public final class LauncherUtils {
     float usable = usableHeightPx(context) - headerHeight - gap
         - BOTTOM_CHROME_DP * density;
     return Math.max(MIN, Math.min(MAX, (int) (usable / rowHeight)));
-  }
-
-  /**
-   * Liga o arrasto horizontal que abre a tela de apps recentes. Fica aqui
-   * porque as quatro telas precisam do mesmo gesto: se cada uma decidisse por
-   * si, uma esqueceria faria o gesto parar de funcionar nela sem ninguém ver.
-   */
-  public static void bindRecentAppsGesture(@NonNull EdgeGestureLayout root) {
-    // A direção do dedo é repassada para a activity: a mão dominante deixou de contar.
-    root.setSideGesture(dragDirection -> root.getContext().startActivity(
-        RecentAppsActivity.intentEnteringFrom(root.getContext(), dragDirection)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
   }
 }

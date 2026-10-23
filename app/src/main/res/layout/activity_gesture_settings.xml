@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tela filha de Configurações → Gestos. Mesma estrutura da tela pai, com o
+  host de preview atrás para o arrasto lateral abrir os recentes do mesmo jeito
+  que nas outras telas.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/preview_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="noHideDescendants" />
+
+    <com.minimal.launcher.EdgeGestureLayout
+        android:id="@+id/root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/gesture_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:paddingBottom="@dimen/settings_section_padding"
+                android:text="@string/settings_gestures_title"
+                android:textSize="@dimen/settings_title_size" />
+
+            <ScrollView
+                android:id="@+id/gesture_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/gesture_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <TextView
+                android:id="@+id/gesture_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:alpha="0.55"
+                android:includeFontPadding="false"
+                android:paddingTop="18dp"
+                android:text="@string/gesture_settings_hint"
+                android:textSize="@dimen/settings_summary_size" />
+        </LinearLayout>
+    </com.minimal.launcher.EdgeGestureLayout>
+</FrameLayout>

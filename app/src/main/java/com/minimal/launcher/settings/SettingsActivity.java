@@ -4,8 +4,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -15,16 +13,15 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.minimal.launcher.ColorCombo;
 import com.minimal.launcher.EdgeGestureLayout;
 import com.minimal.launcher.FontCombo;
-import com.minimal.launcher.LauncherUtils;
+import com.minimal.launcher.GestureSettings;
 import com.minimal.launcher.Prefs;
 import com.minimal.launcher.PrefsBackup;
 import com.minimal.launcher.R;
+import com.minimal.launcher.RecentsGesture;
 import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.WallpaperHelper;
 
@@ -50,6 +47,9 @@ public final class SettingsActivity extends AppCompatActivity {
       registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::ler);
 
   private Prefs prefs;
+  private SettingsUi ui;
+  private RecentsGesture recentsGesture;
+  private LinearLayout rows;
 
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -58,27 +58,43 @@ public final class SettingsActivity extends AppCompatActivity {
     setContentView(R.layout.activity_settings);
 
     prefs = new Prefs(this);
+    ui = new SettingsUi(this);
 
-    View root = findViewById(R.id.root);
+    EdgeGestureLayout root = findViewById(R.id.root);
+    ViewGroup previewHost = findViewById(R.id.preview_host);
+    rows = findViewById(R.id.settings_rows);
     ThemeHelper.applyInsets(this, root, 26, 30, 18);
     ThemeHelper.applySystemBars(this);
     ThemeHelper.paint(this, root, false);
-
-    // Mesmo arrasto das outras telas: quem aplica o gesto é a tela de destino.
-    LauncherUtils.bindRecentAppsGesture((EdgeGestureLayout) root);
 
     TextView title = findViewById(R.id.settings_title);
     title.setTypeface(FontCombo.getTitleFont(this));
     title.setTextSize(TypedValue.COMPLEX_UNIT_PX,
         getResources().getDimension(R.dimen.settings_title_size));
 
-    buildRows(findViewById(R.id.settings_rows));
+    // Depois de todos os findViewById: o preview infla uma árvore com ids
+    // repetidos e não pode roubar a raiz desta tela.
+    recentsGesture = new RecentsGesture(this, root, previewHost);
+    recentsGesture.bind();
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    // Voltar dos recentes deixa a raiz deslocada; a direção pode ter mudado
+    // por um backup importado enquanto esta tela estava parada.
+    recentsGesture.bind();
+    recentsGesture.reset();
+    // Reconstruir é o jeito mais curto de refletir o resumo novo dos gestos e
+    // qualquer preferência restaurada.
+    rows.removeAllViews();
+    buildRows(rows);
   }
 
   private void buildRows(@NonNull LinearLayout rows) {
-    rows.addView(option(getString(R.string.settings_color_combo_title),
+    rows.addView(ui.option(getString(R.string.settings_color_combo_title),
         colorComboLabel(prefs.getColorCombo()),
-        () -> chooseSingle(
+        () -> ui.chooseSingle(
             getString(R.string.settings_color_combo_title),
             colorComboLabels(),
             prefs.getColorCombo(),
@@ -87,9 +103,9 @@ public final class SettingsActivity extends AppCompatActivity {
               recreate();
             })));
 
-    rows.addView(option(getString(R.string.settings_font_combo_title),
+    rows.addView(ui.option(getString(R.string.settings_font_combo_title),
         fontComboLabel(prefs.getFontCombo()),
-        () -> chooseSingle(
+        () -> ui.chooseSingle(
             getString(R.string.settings_font_combo_title),
             fontComboLabels(),
             prefs.getFontCombo(),
@@ -98,9 +114,9 @@ public final class SettingsActivity extends AppCompatActivity {
               recreate();
             })));
 
-        rows.addView(option(getString(R.string.settings_dominant_hand_title),
+        rows.addView(ui.option(getString(R.string.settings_dominant_hand_title),
                 handLabel(prefs.getDominantHand()),
-                () -> chooseSingle(
+                () -> ui.chooseSingle(
                         getString(R.string.settings_dominant_hand_title),
                         new String[]{getString(R.string.hand_left),
                                 getString(R.string.hand_right),
@@ -112,11 +128,11 @@ public final class SettingsActivity extends AppCompatActivity {
                             recreate();
                         })));
 
-        rows.addView(option(getString(R.string.settings_clock_format_title),
+        rows.addView(ui.option(getString(R.string.settings_clock_format_title),
                 Prefs.CLOCK_STACKED.equals(prefs.getClockFormat())
                         ? getString(R.string.clock_format_stacked)
                         : getString(R.string.clock_format_line),
-                () -> chooseSingle(
+                () -> ui.chooseSingle(
                         getString(R.string.settings_clock_format_title),
                         new String[]{getString(R.string.clock_format_stacked),
                                 getString(R.string.clock_format_line)},
@@ -127,11 +143,11 @@ public final class SettingsActivity extends AppCompatActivity {
                             recreate();
                         })));
 
-        rows.addView(option(getString(R.string.settings_date_format_title),
+        rows.addView(ui.option(getString(R.string.settings_date_format_title),
                 Prefs.DATE_NUMERIC.equals(prefs.getDateFormat())
                         ? getString(R.string.date_format_numeric)
                         : getString(R.string.date_format_extended),
-                () -> chooseSingle(
+                () -> ui.chooseSingle(
                         getString(R.string.settings_date_format_title),
                         new String[]{getString(R.string.date_format_extended),
                                 getString(R.string.date_format_numeric)},
@@ -143,7 +159,7 @@ public final class SettingsActivity extends AppCompatActivity {
                         })));
 
 
-    rows.addView(option(getString(R.string.settings_font_size_title),
+    rows.addView(ui.option(getString(R.string.settings_font_size_title),
         fontSizeLabel(prefs.getFontScale()),
         () -> {
           String[] labels = new String[Prefs.FONT_SCALES.length];
@@ -152,7 +168,7 @@ public final class SettingsActivity extends AppCompatActivity {
             labels[index] = fontSizeLabel(Prefs.FONT_SCALES[index]);
             keys[index] = String.valueOf(Prefs.FONT_SCALES[index]);
           }
-          chooseSingle(getString(R.string.settings_font_size_title), labels,
+          ui.chooseSingle(getString(R.string.settings_font_size_title), labels,
               closestFontScaleIndex(prefs.getFontScale()),
               index -> {
                 prefs.setFontScale(Float.parseFloat(keys[index]));
@@ -160,7 +176,11 @@ public final class SettingsActivity extends AppCompatActivity {
               });
         }));
 
-    rows.addView(toggle(getString(R.string.settings_wallpaper_title),
+    rows.addView(ui.option(getString(R.string.settings_gestures_title),
+        gesturesSummary(),
+        () -> startActivity(new Intent(this, GestureSettingsActivity.class))));
+
+    rows.addView(ui.toggle(getString(R.string.settings_wallpaper_title),
         getString(R.string.settings_wallpaper_summary),
         prefs.isWallpaperSolidario(),
         ligado -> {
@@ -170,11 +190,11 @@ public final class SettingsActivity extends AppCompatActivity {
           recreate();
         }));
 
-    rows.addView(option(getString(R.string.settings_export_title),
+    rows.addView(ui.option(getString(R.string.settings_export_title),
         getString(R.string.settings_export_summary),
         () -> exportar.launch("nothing-launcher.txt")));
 
-    rows.addView(option(getString(R.string.settings_import_title),
+    rows.addView(ui.option(getString(R.string.settings_import_title),
         getString(R.string.settings_import_summary),
         () -> importar.launch(new String[] {"text/plain", "application/octet-stream", "*/*"})));
   }
@@ -224,106 +244,42 @@ public final class SettingsActivity extends AppCompatActivity {
     Toast.makeText(this, mensagem, Toast.LENGTH_SHORT).show();
   }
 
-  /**
-   * Linha de liga e desliga: a pergunta aqui é de estado, não de escolha.
-   */
-  private View toggle(String title, String summary, boolean ligado,
-      @NonNull java.util.function.Consumer<Boolean> onChange) {
-    LinearLayout row = new LinearLayout(this);
-    row.setOrientation(LinearLayout.HORIZONTAL);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-    row.setBackground(ripple());
-    row.setClickable(true);
-    row.setFocusable(true);
-
-    LinearLayout textos = new LinearLayout(this);
-    textos.setOrientation(LinearLayout.VERTICAL);
-    textos.addView(label(title, R.dimen.settings_row_size, false));
-    textos.addView(label(summary, R.dimen.settings_summary_size, true));
-    row.addView(textos, new LinearLayout.LayoutParams(0,
-        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-    android.widget.Switch interruptor = new android.widget.Switch(this);
-    interruptor.setChecked(ligado);
-    interruptor.setTextColor(ThemeHelper.getHomeForegroundColor(this));
-    // O Switch é só a figura: o alvo é a linha inteira. Clicável, ele consumiria
-    // o toque e ligaria sozinho, e a preferência não seria gravada.
-    interruptor.setClickable(false);
-    interruptor.setFocusable(false);
-    row.setOnClickListener(v -> {
-      interruptor.setChecked(!interruptor.isChecked());
-      onChange.accept(interruptor.isChecked());
-    });
-    row.addView(interruptor);
-
-    return row;
-  }
-
-  // ---------------------------------------------------------- construção
-
-  private View option(String title, String valueLabel, @NonNull Runnable onClick) {
-    LinearLayout row = new LinearLayout(this);
-    row.setOrientation(LinearLayout.VERTICAL);
-    row.setGravity(Gravity.START);
-    row.setBackground(ripple());
-    row.setClickable(true);
-    row.setFocusable(true);
-
-    row.addView(label(title, R.dimen.settings_row_size, false));
-
-    TextView value = label(valueLabel, R.dimen.settings_summary_size, true);
-    row.addView(value, new LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-    row.setOnClickListener(v -> onClick.run());
-    return row;
-  }
-
-    private TextView label(String text, int sizeRes, boolean secondary) {
-        TextView view = new TextView(this);
-        view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                getResources().getDimension(sizeRes));
-        // Nascem depois de ThemeHelper.paint(), que só alcança a árvore que já
-        // existia: sem esta cor sumiriam sobre um combo escuro.
-        view.setTextColor(ThemeHelper.getHomeForegroundColor(this));
-        view.setTypeface(FontCombo.getInterfaceFont(this));
-        if (secondary) {
-            // Recuado, mas ainda legível: o valor atual é informação, não enfeite.
-            view.setAlpha(0.7f);
-        }
-        return view;
-    }
-
-  /** selectableItemBackground é resolvido pelo tema; não existe como recurso. */
-  @Nullable
-  private android.graphics.drawable.Drawable ripple() {
-    TypedValue value = new TypedValue();
-    getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
-    return value.resourceId != 0
-        ? androidx.core.content.ContextCompat.getDrawable(this, value.resourceId)
-        : null;
-  }
-
-  // -------------------------------------------------------------- diálogo
-
-  private interface OnPicked {
-    void onPicked(int index);
-  }
-
-  private void chooseSingle(String title, String[] labels, int selectedIndex,
-      @NonNull OnPicked onPicked) {
-    new AlertDialog.Builder(this)
-        .setTitle(title)
-        .setSingleChoiceItems(labels, selectedIndex, (dialog, which) -> {
-          onPicked.onPicked(which);
-          dialog.dismiss();
-        })
-        .setNegativeButton(R.string.action_cancel, null)
-        .show();
-  }
-
   // -------------------------------------------------------------- rótulos
+
+  private String gesturesSummary() {
+    // O resumo é uma frase; os rótulos do diálogo é que começam com maiúscula.
+    return getString(R.string.settings_gestures_summary,
+        minuscula(recentsLabel(prefs.getGestureRecents())),
+        minuscula(searchLabel(prefs.getGestureSearch())));
+  }
+
+  private String minuscula(String texto) {
+    return texto.isEmpty()
+        ? texto
+        : Character.toLowerCase(texto.charAt(0)) + texto.substring(1);
+  }
+
+  private String recentsLabel(@NonNull GestureSettings.Horizontal value) {
+    switch (value) {
+      case LEFT:
+        return getString(R.string.gesture_left);
+      case RIGHT:
+        return getString(R.string.gesture_right);
+      default:
+        return getString(R.string.gesture_both_short);
+    }
+  }
+
+  private String searchLabel(@NonNull GestureSettings.Vertical value) {
+    switch (value) {
+      case UP:
+        return getString(R.string.gesture_up);
+      case DOWN:
+        return getString(R.string.gesture_down);
+      default:
+        return getString(R.string.gesture_both_short);
+    }
+  }
 
   private String[] colorComboLabels() {
     return new String[] {

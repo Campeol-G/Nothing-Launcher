@@ -1,13 +1,15 @@
 package com.minimal.launcher;
 
+import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -30,14 +32,18 @@ import java.util.List;
  */
 public final class SearchActivity extends AppCompatActivity implements AppMenu.Listener {
 
+    /** A Home já mostrou o preview e a tela não deve entrar de baixo de novo. */
+    private static final String EXTRA_JA_ANIMADO = "minimal.launcher/SEARCH_JA_ANIMADO";
+
     private EdgeGestureLayout root;
-    private View searchBar;
     private EditText search;
     private View resultBlock;
     private TextView result;
     private TextView more;
     private TextView emptyHint;
     private TextView footer;
+    private RecentsGesture recentsGesture;
+    private boolean primeiraEntrada = true;
 
     /** O app que o resultado atual representa. Fonte de verdade do clique. */
     @Nullable
@@ -58,6 +64,12 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     /** A tela já está saindo. Dois caminhos podem pedir a saída quase juntos. */
     private boolean saindo;
 
+    /** A tela já está no lugar: o preview da Home fez a animação de entrada. */
+    @NonNull
+    public static Intent intentAfterPreview(@NonNull Context context) {
+        return new Intent(context, SearchActivity.class).putExtra(EXTRA_JA_ANIMADO, true);
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         ThemeHelper.applyNightMode(this);
@@ -65,7 +77,6 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         setContentView(R.layout.activity_search);
 
         root = findViewById(R.id.root);
-        searchBar = findViewById(R.id.search_bar_container);
         search = findViewById(R.id.search);
         resultBlock = findViewById(R.id.search_result_block);
         result = findViewById(R.id.search_result);
@@ -77,48 +88,20 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         aplicarInsets();
         ThemeHelper.applySystemBars(this);
 
-        int foreground = ThemeHelper.getSearchForegroundColor(this);
-        int subdued = ThemeHelper.getSearchPlaceholderColor(this);
-
         ThemeHelper.paint(this, root, true);
+        SearchScreenStyle.apply(this, root);
 
-        // A tela sobe de baixo, como uma gaveta; sem isto aparecia no meio do gesto. A rotação não repete a animação.
-        if (savedInstanceState == null) {
+        // A tela sobe de baixo, como uma gaveta; sem isto aparecia no meio do
+        // gesto. O preview da Home já fez a entrada, então ele pula a animação.
+        boolean jaAnimado = getIntent().getBooleanExtra(EXTRA_JA_ANIMADO, false);
+        if (savedInstanceState == null && !jaAnimado) {
             SlideAnimation.entrarDeBaixo(root);
         }
 
-        searchBar.setBackground(ThemeHelper.createRoundedRectDrawable(this,
-                ThemeHelper.getSearchBackgroundColor(this),
-                ThemeHelper.getSearchBarBorderColor(this)));
-
-        float scale = LauncherUtils.getFontScale(this);
-        search.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                getResources().getDimension(R.dimen.search_size) * scale);
-        result.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                getResources().getDimension(R.dimen.search_result_size) * scale);
-        emptyHint.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                getResources().getDimension(R.dimen.search_size) * scale);
-        more.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                getResources().getDimension(R.dimen.settings_summary_size) * scale);
-        footer.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                getResources().getDimension(R.dimen.settings_summary_size) * scale);
-
-        // A barra tem cores próprias: as pintadas pela árvore não valem aqui.
-        search.setTextColor(foreground);
-        search.setHintTextColor(subdued);
-        search.setTypeface(FontCombo.getSearchFont(this));
-        result.setTypeface(FontCombo.getTitleFont(this));
-        emptyHint.setTypeface(FontCombo.getInterfaceFont(this));
-        more.setTypeface(FontCombo.getInterfaceFont(this));
-        footer.setTypeface(FontCombo.getInterfaceFont(this));
-
-        // O contador e o rodapé são informação secundária: recuam sem sumir.
-        more.setTextColor(subdued);
-        footer.setTextColor(subdued);
-        footer.setAlpha(0.55f);
-
-        // Para baixo fecha a busca: a gaveta de notificações abre pela borda superior; a faixa do sistema é do arrasto para cima, que disputa o home.
-        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, null, this::fecharDeslizando);
+        // Para baixo fecha a busca: a gaveta de notificações abre pela borda
+        // superior; a faixa do sistema é do arrasto para cima, que disputa o home.
+        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, null,
+                EdgeGestureLayout.OnGestureListener.simple(this::fecharDeslizando));
 
         // O voltar do sistema passa pelo mesmo caminho, com a animação.
         getOnBackPressedDispatcher().addCallback(this,
@@ -129,8 +112,11 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
                     }
                 });
 
-        // Aqui o horizontal abre os recentes: o arrasto para trás, que fecharia a busca, vira abrir. Fechar fica com o voltar e o gesto de descer.
-        LauncherUtils.bindRecentAppsGesture(root);
+        // Aqui o horizontal abre os recentes: o arrasto para trás, que fecharia
+        // a busca, vira abrir. Fechar fica com o voltar e o gesto de descer.
+        ViewGroup previewHost = findViewById(R.id.preview_host);
+        recentsGesture = new RecentsGesture(this, root, previewHost);
+        recentsGesture.bind();
 
         search.addTextChangedListener(new TextWatcher() {
             @Override
@@ -195,6 +181,15 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     protected void onResume() {
         super.onResume();
         resumed = true;
+        if (primeiraEntrada) {
+            // A primeira entrada pode estar animando (gaveta) ou já ter sido
+            // feita pelo preview da Home. Limpar agora cortaria a animação.
+            primeiraEntrada = false;
+        } else {
+            recentsGesture.bind();
+            recentsGesture.reset();
+            root.setAlpha(1f);
+        }
         focusSearchAndShowKeyboard();
     }
 
@@ -294,6 +289,9 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
             return;
         }
         saindo = true;
+        // O voltar pode chegar no meio de um arrasto lateral: sem limpar, a
+        // saída vertical misturaria com o deslocamento horizontal e o preview.
+        recentsGesture.reset();
         SlideAnimation.sairParaBaixo(root, this::finish);
     }
 

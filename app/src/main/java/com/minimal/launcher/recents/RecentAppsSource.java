@@ -41,8 +41,51 @@ public final class RecentAppsSource {
     private RecentAppsSource() {
     }
 
+    /**
+     * Último resultado conhecido. O preview dos recentes nasce antes de a
+     * leitura nova terminar; sem isto ele entraria vazio e a lista apareceria
+     * depois da troca de tela.
+     *
+     * A escrita é sempre na main thread (o callback do loadAsync), então não
+     * precisa de sincronização.
+     */
+    @NonNull
+    private static List<AppEntry> cachedEntries = Collections.emptyList();
+    private static boolean cachedShizukuMissing;
+    private static boolean cachedLoaded;
+
+    /** Cópia da última lista; nunca devolve a lista interna. */
+    @NonNull
+    public static List<AppEntry> cachedEntries() {
+        return new ArrayList<>(cachedEntries);
+    }
+
+    /** true quando a última leitura falhou por falta de Shizuku. */
+    public static boolean cachedShizukuMissing() {
+        return cachedLoaded && cachedShizukuMissing;
+    }
+
+    public static void removeFromCache(@NonNull String packageName) {
+        List<AppEntry> next = new ArrayList<>(cachedEntries.size());
+        for (AppEntry entry : cachedEntries) {
+            if (!entry.packageName.equals(packageName)) {
+                next.add(entry);
+            }
+        }
+        cachedEntries = next;
+    }
+
+    public static void clearCache() {
+        cachedEntries = Collections.emptyList();
+    }
+
     public static void loadAsync(@NonNull Context context, @NonNull Callback callback) {
         Context appContext = context.getApplicationContext();
+        // O preview e a tela real mostram a mesma lista desde o primeiro
+        // quadro; a leitura nova chega depois e atualiza as duas.
+        if (cachedLoaded) {
+            callback.onLoaded(cachedEntries(), cachedShizukuMissing);
+        }
         // O resultado atravessa os dois pelo holder, porque a assinatura não
         // leva dado de um Runnable para o outro.
         final Result[] holder = new Result[1];
@@ -53,9 +96,15 @@ public final class RecentAppsSource {
                     if (result == null) {
                         // A fila falhou antes de read() devolver: sem isto a
                         // tela ficaria sem lista e sem nenhuma explicação.
+                        cachedEntries = Collections.emptyList();
+                        cachedShizukuMissing = true;
+                        cachedLoaded = true;
                         callback.onLoaded(Collections.emptyList(), true);
                         return;
                     }
+                    cachedEntries = new ArrayList<>(result.entries);
+                    cachedShizukuMissing = result.shizukuMissing;
+                    cachedLoaded = true;
                     callback.onLoaded(result.entries, result.shizukuMissing);
                 });
     }

@@ -3,6 +3,8 @@ package com.minimal.launcher;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import androidx.annotation.NonNull;
+
 /** Preferências em um lugar só. Nada mais toca em SharedPreferences. */
 public final class Prefs {
 
@@ -34,6 +36,8 @@ public final class Prefs {
     private static final String KEY_DATE_FORMAT = "date_format";
     private static final String KEY_WALLPAPER_SOLIDARIO = "wallpaper_solidario";
     private static final String KEY_WALLPAPER_APLICADA = "wallpaper_aplicada";
+    private static final String KEY_GESTURE_RECENTS = "gesture_recents";
+    private static final String KEY_GESTURE_SEARCH = "gesture_search";
 
     /** Escalas de fonte oferecidas nas configurações, do menor ao maior. */
     public static final float[] FONT_SCALES = {1.0f, 1.2f, 1.45f, 1.75f, 2.1f};
@@ -132,5 +136,29 @@ public final class Prefs {
 
     public void setDateFormat(String value) {
         prefs.edit().putString(KEY_DATE_FORMAT, value).apply();
+    }
+
+    // -------------------------------------------------- gestos
+
+    /** Direção do gesto lateral que abre os recentes. */
+    @NonNull
+    public GestureSettings.Horizontal getGestureRecents() {
+        return GestureSettings.Horizontal.fromKey(prefs.getString(
+                KEY_GESTURE_RECENTS, GestureSettings.Horizontal.BOTH.key()));
+    }
+
+    public void setGestureRecents(@NonNull GestureSettings.Horizontal value) {
+        prefs.edit().putString(KEY_GESTURE_RECENTS, value.key()).apply();
+    }
+
+    /** Direção do gesto vertical que abre a busca na Home. */
+    @NonNull
+    public GestureSettings.Vertical getGestureSearch() {
+        return GestureSettings.Vertical.fromKey(prefs.getString(
+                KEY_GESTURE_SEARCH, GestureSettings.Vertical.UP.key()));
+    }
+
+    public void setGestureSearch(@NonNull GestureSettings.Vertical value) {
+        prefs.edit().putString(KEY_GESTURE_SEARCH, value.key()).apply();
     }
 }

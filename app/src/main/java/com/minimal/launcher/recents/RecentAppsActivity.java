@@ -62,6 +62,9 @@ public final class RecentAppsActivity extends AppCompatActivity
     private static final int LADO_DA_ESQUERDA = 1;
     private static final int LADO_DA_DIREITA = 2;
 
+    /** O preview da tela de origem já fez a entrada; não repetir a animação. */
+    private static final String EXTRA_JA_ANIMADO = "minimal.launcher/RECENTS_JA_ANIMADO";
+
     /**
      * @param dragDirecao EdgeGestureLayout.DIRECTION_RIGHT para o dedo ter ido
      *                    para a direita; a tela entra pela esquerda.
@@ -71,6 +74,12 @@ public final class RecentAppsActivity extends AppCompatActivity
         return new Intent(context, RecentAppsActivity.class)
                 .putExtra(EXTRA_LADO, dragDirecao == EdgeGestureLayout.DIRECTION_RIGHT
                         ? LADO_DA_ESQUERDA : LADO_DA_DIREITA);
+    }
+
+    /** O preview já mostrou a tela; a activity real entra sem animação própria. */
+    @NonNull
+    public static Intent intentAfterPreview(@NonNull Context context, int dragDirecao) {
+        return intentEnteringFrom(context, dragDirecao).putExtra(EXTRA_JA_ANIMADO, true);
     }
 
     /**
@@ -100,6 +109,9 @@ public final class RecentAppsActivity extends AppCompatActivity
      * mesmo sem animação: atalho do sistema também precisa saber o lado.
      */
     private int ladoDeEntrada = LADO_NENHUM;
+
+    /** A primeira volta pode estar no meio da animação de entrada. */
+    private boolean primeiraEntrada = true;
 
     /**
      * Os apps que a tela mostra, para o "limpar tudo" saber o que encerrar. Não
@@ -133,12 +145,19 @@ public final class RecentAppsActivity extends AppCompatActivity
         ThemeHelper.applySystemBars(this);
         ThemeHelper.paint(this, root, false);
 
-        // Deslizar para baixo fecha, como na busca.
-        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, null, this::finish);
+        // Deslizar para baixo fecha, como na busca. A lista rola primeiro: sem
+        // isso um arrasto para ver os apps antigos fecharia a tela.
+        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, list,
+                EdgeGestureLayout.OnGestureListener.simple(this::sairParaBaixo));
 
         // Arrasto horizontal fecha, para os dois lados: o inverso exato do
-        // gesto que abriu a tela.
-        root.setSideGesture(this::sairParaO);
+        // gesto que abriu a tela. Fechar não depende da preferência de abrir.
+        root.setSideGesture(true, true, new EdgeGestureLayout.OnGestureListener() {
+            @Override
+            public void onGestureComplete(int direction) {
+                sairParaO(direction);
+            }
+        });
 
         // ...mas só onde não há app. Decidido no DOWN, e não a cada MOVE: o
         // dono do gesto é de onde o dedo partiu.
@@ -158,9 +177,10 @@ public final class RecentAppsActivity extends AppCompatActivity
         });
 
         // Se veio por arrasto, a tela entra deslizando pelo lado oposto ao
-        // dedo. Aberta por atalho do sistema, não há animação nenhuma.
+        // dedo. Quando veio do preview, ele já fez essa entrada.
         ladoDeEntrada = getIntent().getIntExtra(EXTRA_LADO, LADO_NENHUM);
-        if (savedInstanceState == null) {
+        boolean jaAnimado = getIntent().getBooleanExtra(EXTRA_JA_ANIMADO, false);
+        if (savedInstanceState == null && !jaAnimado) {
             animarEntrada(getIntent());
         }
 
@@ -196,6 +216,15 @@ public final class RecentAppsActivity extends AppCompatActivity
     @Override
     protected void onResume() {
         super.onResume();
+        if (primeiraEntrada) {
+            // A primeira volta pode estar no meio da animação de entrada; o
+            // preview já deixou a tela no lugar quando veio do gesto.
+            primeiraEntrada = false;
+        } else {
+            root.setTranslationX(0f);
+            root.setTranslationY(0f);
+            root.setAlpha(1f);
+        }
         // Reler a cada volta: a lista é do sistema, e o uso dos últimos minutos
         // é justamente o que muda enquanto a tela está fechada.
         final int token = ++loadToken;
@@ -326,6 +355,7 @@ public final class RecentAppsActivity extends AppCompatActivity
         // reaberto tem task mais nova e volta sozinho.
         dismissedStore.dismiss(entry.packageName, android.os.SystemClock.elapsedRealtime());
         shown.remove(entry);
+        RecentAppsSource.removeFromCache(entry.packageName);
         adapter.removeAt(position);
         atualizarPe();
         killOffMainThread(() -> killer.kill(entry.packageName));
@@ -398,6 +428,11 @@ public final class RecentAppsActivity extends AppCompatActivity
         SlideAnimation.sairParaOLado(root, direcao, this::finish);
     }
 
+    /** Desce para fechar, com a mesma animação que a busca usa. */
+    private void sairParaBaixo() {
+        SlideAnimation.sairParaBaixo(root, this::finish);
+    }
+
     /** O pé da tela chama isto. Não vem do adapter: o botão saiu da lista. */
     public void onClearAll() {
         List<String> packages = new ArrayList<>(shown.size());
@@ -406,6 +441,7 @@ public final class RecentAppsActivity extends AppCompatActivity
         }
         dismissedStore.clear();
         shown.clear();
+        RecentAppsSource.clearCache();
         publish();
         killOffMainThread(() -> killer.killAll(packages));
     }

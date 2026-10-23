@@ -7,6 +7,7 @@ import android.util.AttributeSet;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
@@ -15,7 +16,11 @@ import androidx.annotation.Nullable;
 /**
  * Resolve o conflito entre rolar uma lista e abrir outra tela com o mesmo gesto:
  * a lista cabe → vale em qualquer lugar; rola → dentro dela só rola, e na
- * beirada assume. O portão é reavaliado a cada MOVE, não no onFling do detector.
+ * beirada assume. O portão é reavaliado a cada MOVE.
+ *
+ * O deslocamento é o atual, não o maior já percorrido: voltar o dedo tem que
+ * voltar a tela. Cruzar a origem cancela e trava o eixo até soltar, para o
+ * gesto não rearmar sozinho no meio do toque.
  */
 public class EdgeGestureLayout extends FrameLayout {
 
@@ -24,17 +29,30 @@ public class EdgeGestureLayout extends FrameLayout {
     public static final int DIRECTION_LEFT = 2;
     public static final int DIRECTION_RIGHT = -2;
 
-    public interface OnEdgeGestureListener {
-        void onEdgeGesture();
-    }
+    /** O que a tela faz com o arrasto. Distância em px, já sem sinal. */
+    public interface OnGestureListener {
+        default void onGestureStart(int direction) {
+        }
 
-    /** O arrasto horizontal: para a direita, a tela entra pela esquerda. */
-    public interface OnSideGestureListener {
-        /**
-         * @param direction DIRECTION_RIGHT quando o dedo foi para a direita,
-         *                  DIRECTION_LEFT para a esquerda.
-         */
-        void onSideGesture(int direction);
+        default void onGestureProgress(float distance, int direction) {
+        }
+
+        default void onGestureCancel(int direction) {
+        }
+
+        default void onGestureComplete(int direction) {
+        }
+
+        /** Para quem só quer agir no fim, sem acompanhar o dedo. */
+        @NonNull
+        static OnGestureListener simple(@NonNull Runnable action) {
+            return new OnGestureListener() {
+                @Override
+                public void onGestureComplete(int direction) {
+                    action.run();
+                }
+            };
+        }
     }
 
     /**
@@ -50,67 +68,61 @@ public class EdgeGestureLayout extends FrameLayout {
         boolean temAppEm(float rawX, float rawY);
     }
 
-    private int direction = DIRECTION_UP;
+    private enum Axis {NONE, HORIZONTAL, VERTICAL}
+
+    // Configuração vertical.
+    private boolean verticalEnabled;
+    private boolean allowUp;
+    private boolean allowDown;
     @Nullable
     private View scrollChild;
     @Nullable
-    private OnEdgeGestureListener edgeListener;
+    private OnGestureListener verticalListener;
 
-    /**
-     * O arrasto horizontal: em qualquer lugar da tela e para os dois lados.
-     * Ambidestro por escolha — a faixa de 48dp na borda servia só a mão
-     * configurada. O vertical exige |dy| > |dx| e o horizontal o contrário.
-     */
+    // Configuração horizontal.
+    private boolean sideEnabled;
+    private boolean allowLeft;
+    private boolean allowRight;
     @Nullable
-    private OnSideGestureListener sideListener;
-
-    /**
-     * Quem diz se um ponto da tela pertence a um app: sem isto os recentes não
-     * podem recusar o arrasto só nas linhas, onde ele apaga o app em vez de
-     * fechar a tela.
-     */
+    private OnGestureListener sideListener;
     @Nullable
     private SideGestureBlocker sideBlocker;
 
-    /**
-     * O toque nasceu em cima de uma linha? Então o arrasto é da linha. Decidido
-     * no DOWN e guardado até o fim, porque o dono vem de onde o dedo partiu;
-     * reavaliar no MOVE faria a linha sumir assim que ele sai dela.
-     */
+    /** O toque nasceu em cima de uma linha? Decidido no DOWN e vale até soltar. */
     private boolean sideBlocked;
 
-    // Estado do gesto horizontal em andamento.
-    private boolean sideTracking;
-    private float sideTravel;
-    private float sideStartX;
-    private float sideStartY;
-    /** Para que lado o dedo foi. É o que manda na animação de entrada e de saída. */
-    private int sideDragDirection = DIRECTION_RIGHT;
+    /**
+     * O eixo do toque. Uma vez escolhido, o outro não assume mais até o UP:
+     * sem isso um arrasto horizontal cancelado virava vertical no mesmo toque.
+     */
+    private Axis axis = Axis.NONE;
+    private boolean tracking;
+    private boolean ownsTouch;
+    private boolean cancelled;
+    private int gestureDirection;
+    private float gestureDistance;
+    private float gestureMinTravelPx;
+    private float anchorX;
+    private float anchorY;
+    private boolean verticalGateWasClosed;
+
+    private boolean shouldIntercept;
+    private float downX;
+    private float downY;
+    private boolean inChildAtDown;
+    private boolean startedInSystemGestureZone;
+
     @Nullable
     private Runnable doubleTapListener;
-
-    /**
-     * Faixa da borda inferior onde o gesto deste layout não vale: para cima, ela
-     * pertence ao sistema, e buscar e trocar de app seriam o mesmo gesto. Para
-     * descer não há disputa. O valor vem do inset: o gesto ou a barra.
-     */
-    private int bottomGestureExclusionPx;
-
     private final float touchSlop;
     private final Rect childBounds = new Rect();
     private GestureDetector doubleTapDetector;
 
-    // Estado do gesto em andamento.
-    private boolean tracking;
-    private boolean shouldIntercept;
-    private boolean inChildAtDown;
-    private boolean startedInSystemGestureZone;
-    private float downX;
-    private float downY;
-    private float travel;
-    private float lastSignedTravel;
-    private float gateOpenedAtTravel;
-    private float minTravelPx;
+    /**
+     * Faixa da borda inferior onde o gesto para cima pertence ao sistema. Para
+     * descer não há disputa: a faixa só bloqueia a direção de subida.
+     */
+    private int bottomGestureExclusionPx;
 
     public EdgeGestureLayout(@NonNull Context context) {
         this(context, null);
@@ -118,34 +130,48 @@ public class EdgeGestureLayout extends FrameLayout {
 
     public EdgeGestureLayout(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        touchSlop = android.view.ViewConfiguration.get(context).getScaledTouchSlop();
-        reset();
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        resetState();
     }
 
     /**
-     * @param direction DIRECTION_UP abre a busca, DIRECTION_DOWN fecha a tela.
+     * Liga o gesto vertical. As duas direções podem ser permitidas ao mesmo
+     * tempo; a que o dedo tomar primeiro manda no toque.
+     *
      * @param scrollChild a lista que disputa o gesto, ou null se não houver.
-     * @param listener o que fazer quando o gesto for aceito.
+     * @param listener    o que fazer durante e no fim do gesto; null desliga.
+     */
+    public void setVerticalGesture(boolean allowUp, boolean allowDown,
+                                   @Nullable View scrollChild,
+                                   @Nullable OnGestureListener listener) {
+        this.allowUp = allowUp;
+        this.allowDown = allowDown;
+        this.verticalEnabled = allowUp || allowDown;
+        this.scrollChild = scrollChild;
+        this.verticalListener = listener;
+    }
+
+    /**
+     * Compatibilidade com as telas que só fecham numa direção. A busca e os
+     * recentes seguem usando isto para descer.
      */
     public void setEdgeGesture(int direction,
-                              @Nullable View scrollChild,
-                              @NonNull OnEdgeGestureListener listener) {
-        this.direction = direction;
-        this.scrollChild = scrollChild;
-        this.edgeListener = listener;
+                               @Nullable View scrollChild,
+                               @NonNull OnGestureListener listener) {
+        setVerticalGesture(direction == DIRECTION_UP, direction == DIRECTION_DOWN,
+                scrollChild, listener);
     }
 
     /**
-     * Liga (ou desliga) o arrasto horizontal. Não recebe direção porque não é
-     * preciso para decidir: vale nos dois sentidos.
-     *
-     * @param listener o que fazer quando o gesto é aceito; null desliga.
+     * Liga o arrasto horizontal. As direções são independentes: a preferência
+     * das configurações escolhe esquerda, direita ou as duas.
      */
-    public void setSideGesture(@Nullable OnSideGestureListener listener) {
+    public void setSideGesture(boolean allowLeft, boolean allowRight,
+                               @Nullable OnGestureListener listener) {
+        this.allowLeft = allowLeft;
+        this.allowRight = allowRight;
+        this.sideEnabled = listener != null && (allowLeft || allowRight);
         this.sideListener = listener;
-        if (listener == null) {
-            resetSide();
-        }
     }
 
     /** Só os recentes ligam isto; nas outras, null, e vale em todo lugar. */
@@ -153,7 +179,7 @@ public class EdgeGestureLayout extends FrameLayout {
         this.sideBlocker = blocker;
     }
 
-    /** Altura da faixa inferior onde o gesto não vale, em px. */
+    /** Altura da faixa inferior onde o gesto para cima não vale, em px. */
     public void setBottomGestureExclusion(int pixels) {
         bottomGestureExclusionPx = Math.max(0, pixels);
     }
@@ -176,24 +202,10 @@ public class EdgeGestureLayout extends FrameLayout {
                 });
     }
 
-    private void resetSide() {
-        sideTracking = false;
-        sideBlocked = false;
-        sideTravel = 0f;
-        sideStartX = 0f;
-        sideStartY = 0f;
-    }
-
-    private void reset() {
-        resetSide();
-        tracking = false;
+    /** Limpa o estado de um toque sem disparar callback. Usado no onResume. */
+    public void resetGesture() {
+        resetState();
         shouldIntercept = false;
-        inChildAtDown = false;
-        startedInSystemGestureZone = false;
-        travel = 0f;
-        lastSignedTravel = 0f;
-        gateOpenedAtTravel = -1f;
-        minTravelPx = 0f;
     }
 
     @Override
@@ -213,188 +225,253 @@ public class EdgeGestureLayout extends FrameLayout {
     @Override
     @SuppressLint("ClickableViewAccessibility")
     public boolean onTouchEvent(MotionEvent event) {
-        if (tracking) {
+        // Depois de assumir, o evento é nosso até o UP, mesmo que o gesto tenha
+        // sido cancelado: devolver false no meio entregaria o resto à lista.
+        if (ownsTouch || shouldIntercept) {
             return true;
         }
         boolean handled = super.onTouchEvent(event);
-        // Sem isso o gesto para baixo nunca começa: o DOWN sai não tratado e o sistema para de entregar os eventos. Para cima, a lista o segura.
+        // Sem isto o gesto para baixo nunca começa: o DOWN sai não tratado e o
+        // sistema para de entregar os eventos. Para cima, a lista o segura.
         if (handled || event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             return true;
         }
-        // Sem tracking, devolve o default: permite o toque longo na área vazia. performClick não é chamado: clique simples ali não faz nada.
         return false;
     }
 
-    /**
-     * Máquina de estados: devolve se este evento deve assumir o gesto. O braço
-     * horizontal é consultado antes do vertical em todo MOVE.
-     */
+    /** Máquina de estados: devolve se este evento deve assumir o toque. */
     private boolean observe(MotionEvent event) {
-        if (sideListener != null) {
-            boolean taken = observeSide(event);
-            if (taken) {
-                return true;
-            }
-        }
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                downX = event.getRawX();
-                downY = event.getRawY();
-                travel = 0f;
-                lastSignedTravel = 0f;
-                tracking = false;
-                inChildAtDown = isInsideScrollChild(downX, downY);
-                startedInSystemGestureZone = startsInBottomGestureExclusion(downY);
-                minTravelPx = computeMinTravel();
-                gateOpenedAtTravel = gateIsOpen() ? 0f : -1f;
+                resetState();
+                initDown(event);
                 return false;
-            case MotionEvent.ACTION_MOVE: {
-                float dx = event.getRawX() - downX;
-                float dy = event.getRawY() - downY;
-                // Positivo significa "a favor" do gesto escolhido.
-                float signed = direction == DIRECTION_UP ? -dy : dy;
-                float previousTravel = lastSignedTravel;
-                lastSignedTravel = signed;
 
-                if (!tracking) {
-                    // Gesto claramente horizontal pertence à lista, não a nós.
-                    if (Math.abs(dy) < Math.abs(dx) * 1.2f) {
-                        return false;
-                    }
-                    if (signed > touchSlop && gateIsOpen()) {
-                        // O portão abriu agora: o trabalho extra é medido daqui.
-                        gateOpenedAtTravel = Math.max(previousTravel, 0f);
-                        tracking = true;
-                        travel = signed;
-                        return true;
-                    }
-                    return false;
-                }
-
-                travel = Math.max(travel, signed);
-                return true;
-            }
+            case MotionEvent.ACTION_MOVE:
+                return observeMove(event);
 
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
-                boolean fire = tracking
-                        && gateIsOpen()
-                        && travel - Math.max(gateOpenedAtTravel, 0f) >= minTravelPx;
-                reset();
-                if (fire && edgeListener != null) {
-                    edgeListener.onEdgeGesture();
-                }
-                return false;
+                boolean owned = ownsTouch;
+                finishGesture(event.getActionMasked() == MotionEvent.ACTION_UP);
+                // O UP ainda precisa ser consumido por quem já era o dono.
+                return owned;
             }
 
             case MotionEvent.ACTION_POINTER_DOWN:
-                // Segunda unha: cancela, para não ter de tratar pinça.
-                reset();
-                return false;
-
-            default:
-                return tracking;
-        }
-    }
-
-    /**
-     * O braço horizontal. Devolve true quando este evento pertence a ele. As
-     * decisões vivem em SideGesturePolicy, pura e testada; aqui só entra ler o
-     * evento, e no meio da tela o gesto não disputa com o voltar do sistema.
-     */
-    private boolean observeSide(MotionEvent event) {
-        float width = getWidth() > 0 ? getWidth()
-                : getResources().getDisplayMetrics().widthPixels;
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                sideTracking = false;
-                sideTravel = 0f;
-                sideStartX = event.getRawX();
-                sideStartY = event.getRawY();
-                // Quem é o dono do arrasto se decide aqui, e vale até o dedo soltar.
-                boolean haLinhaEmCima = sideBlocker != null
-                        && sideBlocker.temAppEm(sideStartX, sideStartY);
-                sideBlocked = !SideGesturePolicy.oGestoDaTelaVale(haLinhaEmCima);
-                return false;
-
-            case MotionEvent.ACTION_MOVE: {
-                if (sideBlocked) {
-                    // A linha ficou com o gesto. Devolver false deixa o arrasto chegar nela intacto, com o ACTION_DOWN já repassado por super.
-                    return false;
-                }
-                float dx = event.getRawX() - sideStartX;
-                if (sideTracking) {
-                    // O percurso é o maior |dx| já percorrido: é o que torna o gesto ambidestro, pois arrastar para trás também conta.
-                    float andado = SideGesturePolicy.percorreu(dx);
-                    if (andado > sideTravel) {
-                        sideTravel = andado;
-                    }
+                // Segunda unha: cancela, para não ter de tratar pinça. O eixo
+                // fica travado até o UP para o gesto não recomeçar.
+                if (tracking) {
+                    cancelCurrent();
                     return true;
                 }
-                float dy = event.getRawY() - sideStartY;
-                if (!SideGesturePolicy.assume(dx, dy, touchSlop)) {
-                    return false;
-                }
-                sideTracking = true;
-                sideDragDirection = dx >= 0f ? DIRECTION_RIGHT : DIRECTION_LEFT;
-                sideTravel = SideGesturePolicy.percorreu(dx);
-                return true;
-            }
-
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL: {
-                boolean fire = sideTracking
-                        && SideGesturePolicy.dispara(sideTravel, sideMinTravel(width));
-                int arrastouPara = sideDragDirection;
-                resetSide();
-                if (fire) {
-                    sideListener.onSideGesture(arrastouPara);
-                }
-                return false;
-            }
-
-            case MotionEvent.ACTION_POINTER_DOWN:
-                // Segunda unha cancela o gesto, como no vertical.
-                resetSide();
-                return false;
+                return ownsTouch;
 
             default:
-                return sideTracking;
+                return ownsTouch;
         }
     }
 
-    /** Percurso mínimo do gesto horizontal, em px. Quem decide é a política. */
-    private float sideMinTravel(float width) {
-        return SideGesturePolicy.percursoMinimo(
-                width, getResources().getDisplayMetrics().density);
+    private void initDown(@NonNull MotionEvent event) {
+        downX = event.getRawX();
+        downY = event.getRawY();
+        lastRawX = downX;
+        lastRawY = downY;
+        inChildAtDown = isInsideScrollChild(downX, downY);
+        startedInSystemGestureZone = startsInBottomGestureExclusion(downY);
+        sideBlocked = sideBlocker != null && sideBlocker.temAppEm(downX, downY);
+        verticalGateWasClosed = false;
     }
 
-    private boolean isInsideScrollChild(float rawX, float rawY) {
-        if (scrollChild == null) {
+    private boolean observeMove(@NonNull MotionEvent event) {
+        lastRawX = event.getRawX();
+        lastRawY = event.getRawY();
+        if (axis == Axis.HORIZONTAL) {
+            if (!tracking) {
+                return false;
+            }
+            updateHorizontal(event);
+            return true;
+        }
+        if (axis == Axis.VERTICAL) {
+            if (!tracking) {
+                return false;
+            }
+            updateVertical(event);
+            return true;
+        }
+
+        float dx = lastRawX - downX;
+        float dy = lastRawY - downY;
+
+        if (sideEnabled && SideGesturePolicy.assume(dx, dy, touchSlop)) {
+            axis = Axis.HORIZONTAL;
+            cancelLongPress();
+            if (sideBlocked) {
+                // A linha ficou com o gesto; o eixo trava para o vertical não
+                // roubar o mesmo arrasto no meio.
+                return false;
+            }
+            int direction = dx > 0f ? DIRECTION_RIGHT : DIRECTION_LEFT;
+            if (!(direction == DIRECTION_RIGHT ? allowRight : allowLeft)) {
+                return false;
+            }
+            beginGesture(Axis.HORIZONTAL, direction, dx, dy, false, sideMinTravel());
+            return true;
+        }
+
+        if (!verticalEnabled) {
             return false;
         }
-        if (!scrollChild.getGlobalVisibleRect(childBounds)) {
+        // Diagonal não diz de que lado ir. O horizontal já tentou antes.
+        if (Math.abs(dy) < Math.abs(dx) * SideGesturePolicy.AXIS_LOCK) {
             return false;
         }
-        return childBounds.contains((int) rawX, (int) rawY);
-    }
-
-    /** O toque começou na faixa inferior que pertence ao sistema? */
-    private boolean startsInBottomGestureExclusion(float rawY) {
-        if (direction != DIRECTION_UP || bottomGestureExclusionPx <= 0) {
-            // Quem fecha a tela arrasta para baixo, e para baixo a borda inferior pertence apenas ao app.
+        if (Math.abs(dy) <= touchSlop) {
             return false;
         }
-        float height = getHeight() > 0
-                ? getHeight()
-                : getResources().getDisplayMetrics().heightPixels;
-        // A faixa é medida a partir da borda de baixo: a janela é edge-to-edge, então a própria tela é a referência.
-        return rawY > height - bottomGestureExclusionPx;
+
+        int direction = dy < 0f ? DIRECTION_UP : DIRECTION_DOWN;
+        if (!(direction == DIRECTION_UP ? allowUp : allowDown)) {
+            // Direção desligada: trava o eixo e deixa a lista rolar. Sem isto
+            // o dedo podia inverter e abrir a tela que a pessoa desativou.
+            axis = Axis.VERTICAL;
+            cancelLongPress();
+            return false;
+        }
+        if (!gateIsOpen(direction)) {
+            // A lista está rolando. Não trava: numa MOVE seguinte ela chega na
+            // beirada e o gesto assume dali em diante, sem pular a tela.
+            verticalGateWasClosed = true;
+            return false;
+        }
+
+        // O toque pode ter começado na raiz (área vazia): o toque longo dela
+        // não pode disparar no meio do gesto.
+        cancelLongPress();
+        beginGesture(Axis.VERTICAL, direction, dx, dy, verticalGateWasClosed,
+                verticalMinTravel(direction));
+        return true;
     }
 
-    /** O portão. Fechado significa "a lista precisa do gesto agora". */
-    private boolean gateIsOpen() {
-        if (startedInSystemGestureZone) {
+    /**
+     * @param anchorAtCurrent true quando o gesto começou depois de a lista
+     *                        rolar: a tela não pode pular o percurso já gasto.
+     */
+    private void beginGesture(@NonNull Axis newAxis, int direction,
+                              float dx, float dy, boolean anchorAtCurrent,
+                              float minTravelPx) {
+        axis = newAxis;
+        gestureDirection = direction;
+        tracking = true;
+        cancelled = false;
+        ownsTouch = true;
+        gestureMinTravelPx = minTravelPx;
+        anchorX = anchorAtCurrent ? downX + dx : downX;
+        anchorY = anchorAtCurrent ? downY + dy : downY;
+        gestureDistance = 0f;
+
+        OnGestureListener listener = listenerFor(newAxis);
+        if (listener != null) {
+            listener.onGestureStart(direction);
+        }
+        if (newAxis == Axis.HORIZONTAL) {
+            updateHorizontal(null);
+        } else {
+            updateVertical(null);
+        }
+    }
+
+    @Nullable
+    private OnGestureListener listenerFor(@NonNull Axis forAxis) {
+        return forAxis == Axis.HORIZONTAL ? sideListener : verticalListener;
+    }
+
+    /**
+     * @param event null no MOVE que assumiu o gesto: os campos downX/anchor já
+     *              dizem onde o dedo está.
+     */
+    private void updateHorizontal(@Nullable MotionEvent event) {
+        float rawX = event != null ? event.getRawX() : lastRawX;
+        float dx = rawX - anchorX;
+        if (SideGesturePolicy.inverteu(dx, gestureDirection == DIRECTION_RIGHT)) {
+            cancelCurrent();
+            return;
+        }
+        gestureDistance = Math.abs(dx);
+        notifyProgress();
+    }
+
+    private void updateVertical(@Nullable MotionEvent event) {
+        float rawY = event != null ? event.getRawY() : lastRawY;
+        float dy = rawY - anchorY;
+        // Para cima o sentido é negativo; para baixo, positivo.
+        boolean sentidoPositivo = gestureDirection == DIRECTION_DOWN;
+        if (SideGesturePolicy.inverteu(dy, sentidoPositivo)) {
+            cancelCurrent();
+            return;
+        }
+        gestureDistance = Math.abs(dy);
+        notifyProgress();
+    }
+
+    private void notifyProgress() {
+        OnGestureListener listener = listenerFor(axis);
+        if (listener != null) {
+            listener.onGestureProgress(gestureDistance, gestureDirection);
+        }
+    }
+
+    private void cancelCurrent() {
+        if (!tracking) {
+            return;
+        }
+        tracking = false;
+        cancelled = true;
+        OnGestureListener listener = listenerFor(axis);
+        if (listener != null) {
+            listener.onGestureCancel(gestureDirection);
+        }
+    }
+
+    private void finishGesture(boolean allowComplete) {
+        boolean fire = allowComplete && tracking && !cancelled
+                && gestureDistance >= gestureMinTravelPx;
+        int direction = gestureDirection;
+        Axis finishedAxis = axis;
+        OnGestureListener listener = listenerFor(finishedAxis);
+
+        if (fire) {
+            if (listener != null) {
+                listener.onGestureComplete(direction);
+            }
+        } else if (tracking) {
+            if (listener != null) {
+                listener.onGestureCancel(direction);
+            }
+        }
+        resetState();
+    }
+
+    private void resetState() {
+        axis = Axis.NONE;
+        tracking = false;
+        ownsTouch = false;
+        cancelled = false;
+        gestureDirection = 0;
+        gestureDistance = 0f;
+        gestureMinTravelPx = 0f;
+        anchorX = 0f;
+        anchorY = 0f;
+        verticalGateWasClosed = false;
+        inChildAtDown = false;
+        startedInSystemGestureZone = false;
+        sideBlocked = false;
+        shouldIntercept = false;
+    }
+
+    private boolean gateIsOpen(int direction) {
+        if (direction == DIRECTION_UP && startedInSystemGestureZone) {
             // Nasceu na faixa do sistema: o app não disputa aquele gesto.
             return false;
         }
@@ -411,8 +488,38 @@ public class EdgeGestureLayout extends FrameLayout {
         if (!inChildAtDown) {
             return true;
         }
-        // Dentro de uma lista rolável: só na beirada.
+        // Dentro de uma lista rolável: só na beirada da direção do dedo.
         return direction == DIRECTION_UP ? !canScrollDown : !canScrollUp;
+    }
+
+    private boolean isInsideScrollChild(float rawX, float rawY) {
+        if (scrollChild == null) {
+            return false;
+        }
+        if (!scrollChild.getGlobalVisibleRect(childBounds)) {
+            return false;
+        }
+        return childBounds.contains((int) rawX, (int) rawY);
+    }
+
+    /** O toque começou na faixa inferior que pertence ao sistema? */
+    private boolean startsInBottomGestureExclusion(float rawY) {
+        if (bottomGestureExclusionPx <= 0) {
+            return false;
+        }
+        float height = getHeight() > 0
+                ? getHeight()
+                : getResources().getDisplayMetrics().heightPixels;
+        // A faixa é medida a partir da borda de baixo: a janela é edge-to-edge,
+        // então a própria tela é a referência.
+        return rawY > height - bottomGestureExclusionPx;
+    }
+
+    private float sideMinTravel() {
+        float width = getWidth() > 0 ? getWidth()
+                : getResources().getDisplayMetrics().widthPixels;
+        return SideGesturePolicy.percursoMinimo(
+                width, getResources().getDisplayMetrics().density);
     }
 
     /**
@@ -420,7 +527,7 @@ public class EdgeGestureLayout extends FrameLayout {
      * dedo já indo embora; abrir a busca compete com o polegar rolando a lista.
      * Daí a assimetria: 48dp e 5% para descer, 96dp e 8% para subir.
      */
-    private float computeMinTravel() {
+    private float verticalMinTravel(int direction) {
         float height = getHeight() > 0
                 ? getHeight()
                 : getResources().getDisplayMetrics().heightPixels;
@@ -430,4 +537,8 @@ public class EdgeGestureLayout extends FrameLayout {
         float floorDp = up ? 96f : 48f;
         return Math.max(floorDp * density, fromHeight);
     }
+
+    /** A posição crua mais recente, usada no MOVE que assume o gesto. */
+    private float lastRawX;
+    private float lastRawY;
 }
