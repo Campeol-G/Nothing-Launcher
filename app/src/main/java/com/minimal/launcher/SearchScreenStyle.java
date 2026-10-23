@@ -14,6 +14,9 @@ import androidx.appcompat.app.AppCompatActivity;
  */
 final class SearchScreenStyle {
 
+    /** Piso do resultado: nomes longos encolhem até aqui antes de cortar. */
+    private static final int RESULT_FLOOR_SP = 18;
+
     private SearchScreenStyle() {
     }
 
@@ -23,7 +26,6 @@ final class SearchScreenStyle {
         TextView result = root.findViewById(R.id.search_result);
         TextView more = root.findViewById(R.id.search_more);
         TextView emptyHint = root.findViewById(R.id.search_empty_hint);
-        TextView footer = root.findViewById(R.id.search_footer);
 
         int foreground = ThemeHelper.getSearchForegroundColor(activity);
         int subdued = ThemeHelper.getSearchPlaceholderColor(activity);
@@ -35,13 +37,9 @@ final class SearchScreenStyle {
 
         search.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 activity.getResources().getDimension(R.dimen.search_size) * scale);
-        result.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                activity.getResources().getDimension(R.dimen.search_result_size) * scale);
         emptyHint.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 activity.getResources().getDimension(R.dimen.search_size) * scale);
         more.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                activity.getResources().getDimension(R.dimen.settings_summary_size) * scale);
-        footer.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 activity.getResources().getDimension(R.dimen.settings_summary_size) * scale);
 
         // A barra tem cores próprias: as pintadas pela árvore não valem aqui.
@@ -51,11 +49,19 @@ final class SearchScreenStyle {
         result.setTypeface(FontCombo.getTitleFont(activity));
         emptyHint.setTypeface(FontCombo.getInterfaceFont(activity));
         more.setTypeface(FontCombo.getInterfaceFont(activity));
-        footer.setTypeface(FontCombo.getInterfaceFont(activity));
 
-        // O contador e o rodapé são informação secundária: recuam sem sumir.
+        // O resultado é medido com a fonte já aplicada: o autoSize depende da
+        // métrica dela para achar o maior tamanho que cabe em duas linhas.
+        int minResultPx = Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, RESULT_FLOOR_SP,
+                activity.getResources().getDisplayMetrics()));
+        int maxResultPx = Math.max(minResultPx, Math.round(
+                activity.getResources().getDimension(R.dimen.search_result_size) * scale));
+        result.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxResultPx);
+        result.setAutoSizeTextTypeUniformWithConfiguration(
+                minResultPx, maxResultPx, 1, TypedValue.COMPLEX_UNIT_PX);
+
+        // O contador é informação secundária: recua sem sumir.
         more.setTextColor(subdued);
-        footer.setTextColor(subdued);
-        footer.setAlpha(0.55f);
     }
 }

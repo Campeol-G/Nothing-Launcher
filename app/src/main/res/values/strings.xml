@@ -12,7 +12,6 @@
     <string name="search_no_results">Nenhum app encontrado</string>
     <string name="search_more_one">+1 outro app</string>
     <string name="search_more_many">+%1$d outros apps</string>
-    <string name="search_footer">Enter abre · descer fecha</string>
 
     <!-- Configurações -->
     <string name="settings_title">Configurações</string>

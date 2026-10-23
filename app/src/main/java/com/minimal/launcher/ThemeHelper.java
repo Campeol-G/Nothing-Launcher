@@ -280,8 +280,9 @@ public final class ThemeHelper {
 
     /**
      * Mesma coisa, e ainda reservando o espaço do teclado. Só a busca reserva:
-     * lá o teclado é requisito da tela e, na paisagem, cobre quase tudo. No
-     * vertical sobra sala, e mexer nisso empurraria o resultado do lugar.
+     * lá o teclado é requisito da tela e cobre a tela nos dois sentidos. A área
+     * reservada é a maior entre barra e teclado, não a soma: o teclado já cobre
+     * a barra de navegação.
      */
     public static void applyInsets(@NonNull AppCompatActivity activity,
                                    @NonNull View root,
@@ -310,7 +311,7 @@ public final class ThemeHelper {
                     lateral,
                     bars.top + top,
                     lateral,
-                    bars.bottom + bottom + teclado);
+                    LauncherUtils.bottomInsetPx(bars.bottom, teclado, bottom));
 
             // A faixa de gesto do sistema não é a barra: por gesto a barra é uma alça fininha e a área sensível é bem maior.
             if (view instanceof EdgeGestureLayout) {

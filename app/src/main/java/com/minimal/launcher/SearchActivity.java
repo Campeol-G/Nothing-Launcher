@@ -13,6 +13,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -41,7 +42,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     private TextView result;
     private TextView more;
     private TextView emptyHint;
-    private TextView footer;
+    private ScrollView resultScroll;
     private RecentsGesture recentsGesture;
     private boolean primeiraEntrada = true;
 
@@ -82,7 +83,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         result = findViewById(R.id.search_result);
         more = findViewById(R.id.search_more);
         emptyHint = findViewById(R.id.search_empty_hint);
-        footer = findViewById(R.id.search_footer);
+        resultScroll = findViewById(R.id.search_result_scroll);
 
         // O teclado é precondição da tela: ela precisa saber quando ele sai.
         aplicarInsets();
@@ -100,7 +101,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
 
         // Para baixo fecha a busca: a gaveta de notificações abre pela borda
         // superior; a faixa do sistema é do arrasto para cima, que disputa o home.
-        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, null,
+        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, resultScroll,
                 EdgeGestureLayout.OnGestureListener.simple(this::fecharDeslizando));
 
         // O voltar do sistema passa pelo mesmo caminho, com a animação.
@@ -158,16 +159,14 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * Os insets da tela, incluindo o espaço do teclado quando a paisagem pede.
-     * Não é recriada ao girar: o recálculo com a orientação nova fica no
-     * onConfigurationChanged.
+     * Os insets da tela, incluindo o espaço do teclado. Não é recriada ao
+     * girar: o recálculo com a orientação nova fica no onConfigurationChanged.
      */
     private void aplicarInsets() {
-        // Na paisagem o teclado cobre quase a tela e o resultado cairia atrás dele. No vertical sobra sala, e o desenho atual é o que se quer.
-        boolean paisagem = getResources().getConfiguration().orientation
-                == Configuration.ORIENTATION_LANDSCAPE;
+        // O teclado cobre a tela nos dois sentidos; reservar só na paisagem
+        // deixava o resultado atrás dele no retrato.
         ThemeHelper.applyInsets(this, root, 26, 22, 10,
-                this::onKeyboardVisibilityChanged, paisagem);
+                this::onKeyboardVisibilityChanged, true);
     }
 
     @Override

@@ -46,7 +46,6 @@
     <dimen name="search_bar_top_margin">10dp</dimen>
     <dimen name="search_bar_inner_padding">14dp</dimen>
     <dimen name="search_more_top_padding">2dp</dimen>
-    <dimen name="search_footer_padding">6dp</dimen>
     <dimen name="settings_row_padding_v">14dp</dimen>
     <dimen name="settings_section_padding">26dp</dimen>
 </resources>
