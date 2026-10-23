@@ -93,6 +93,7 @@ public final class RecentAppsActivity extends AppCompatActivity
 
     private EdgeGestureLayout root;
     private RecyclerView list;
+    private View hintScroll;
     private TextView hint;
     private TextView clearAll;
     private RecentListAdapter adapter;
@@ -135,6 +136,7 @@ public final class RecentAppsActivity extends AppCompatActivity
         EdgeGestureLayout raiz = findViewById(R.id.root);
         root = raiz;
         list = findViewById(R.id.recent_apps_list);
+        hintScroll = findViewById(R.id.recent_hint_scroll);
         hint = findViewById(R.id.recent_hint);
         clearAll = findViewById(R.id.recent_clear_all);
         prefs = new Prefs(this);
@@ -147,8 +149,7 @@ public final class RecentAppsActivity extends AppCompatActivity
 
         // Deslizar para baixo fecha, como na busca. A lista rola primeiro: sem
         // isso um arrasto para ver os apps antigos fecharia a tela.
-        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, list,
-                EdgeGestureLayout.OnGestureListener.simple(this::sairParaBaixo));
+        bindDownGesture(list);
 
         // Arrasto horizontal fecha, para os dois lados: o inverso exato do
         // gesto que abriu a tela. Fechar não depende da preferência de abrir.
@@ -305,7 +306,11 @@ public final class RecentAppsActivity extends AppCompatActivity
         // Esmaecida só quando é informação; com ação, é a única instrução da
         // tela.
         hint.setAlpha(link ? 1f : 0.7f);
+        hintScroll.setVisibility(View.VISIBLE);
         hint.setVisibility(View.VISIBLE);
+        // Sem apps, a dica é o que pode rolar. Com apps, quem manda no gesto
+        // continua sendo a lista.
+        bindDownGesture(shown.isEmpty() ? hintScroll : list);
     }
 
     /** selectableItemBackground é resolvido pelo tema; não existe como recurso. */
@@ -320,9 +325,11 @@ public final class RecentAppsActivity extends AppCompatActivity
 
     private void hideHint() {
         hint.setVisibility(View.GONE);
+        hintScroll.setVisibility(View.GONE);
         hint.setOnClickListener(null);
         hint.setBackground(null);
         list.setVisibility(View.VISIBLE);
+        bindDownGesture(list);
     }
 
     /**
@@ -426,6 +433,12 @@ public final class RecentAppsActivity extends AppCompatActivity
     /** A tela sai na direção do dedo, pelo mesmo caminho do de abrir, ao contrário. */
     private void sairParaO(int direcao) {
         SlideAnimation.sairParaOLado(root, direcao, this::finish);
+    }
+
+    /** O filho de rolagem muda com o que está na tela: lista ou dica. */
+    private void bindDownGesture(@NonNull View scrollChild) {
+        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, scrollChild,
+                EdgeGestureLayout.OnGestureListener.simple(this::sairParaBaixo));
     }
 
     /** Desce para fechar, com a mesma animação que a busca usa. */

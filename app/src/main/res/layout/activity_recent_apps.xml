@@ -62,24 +62,48 @@
               há o que mostrar, e assim a frase fica no lugar sem a tela precisar
               recontar o espaço quando uma coisa aparece e a outra some.
 
+              O ScrollView existe para a frase longa: com fonte grande ou tela baixa
+              ela passa da altura disponível e rola, em vez de ser cortada. Ele também
+              entra como filho de rolagem do gesto de descer, para o gesto não fechar
+              a tela antes de a frase voltar ao topo.
+
               Sem fundo de toque, sem clique e sem foco: a frase que é só
               informação não pode parecer botão. Quem tem ação (o aviso do
               Shizuku) recebe os três no RecentAppsActivity.showHint().
             -->
-            <TextView
-                android:id="@+id/recent_hint"
-                style="@style/AppNameText"
+            <ScrollView
+                android:id="@+id/recent_hint_scroll"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:background="@null"
+                android:layout_height="match_parent"
                 android:clickable="false"
+                android:fillViewport="true"
                 android:focusable="false"
-                android:gravity="center"
-                android:paddingTop="@dimen/app_row_padding"
-                android:paddingBottom="@dimen/app_row_padding"
-                android:textSize="@dimen/recent_hint_size"
-                android:visibility="gone" />
+                android:overScrollMode="never"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="false"
+                    android:focusable="false">
+
+                    <TextView
+                        android:id="@+id/recent_hint"
+                        style="@style/AppNameText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:background="@null"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:gravity="center"
+                        android:paddingTop="@dimen/app_row_padding"
+                        android:paddingBottom="@dimen/app_row_padding"
+                        android:textSize="@dimen/recent_hint_size"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </ScrollView>
 
         </FrameLayout>
 

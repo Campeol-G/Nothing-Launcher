@@ -67,6 +67,7 @@ public final class ScreenPreview {
         ThemeHelper.paint((Context) activity, root, false);
         ThemeHelper.applyInsets(activity, root, 26, 30, 18);
 
+        View hintScroll = root.findViewById(R.id.recent_hint_scroll);
         TextView hint = root.findViewById(R.id.recent_hint);
         TextView clearAll = root.findViewById(R.id.recent_clear_all);
         styleRecentsFooter(activity, hint, clearAll);
@@ -81,7 +82,7 @@ public final class ScreenPreview {
         RecentListAdapter adapter = new RecentListAdapter(activity, new ArrayList<>(), null);
         list.setAdapter(adapter);
 
-        RecentsPreview preview = new RecentsPreview(root, adapter, hint, clearAll);
+        RecentsPreview preview = new RecentsPreview(root, adapter, hintScroll, hint, clearAll);
         preview.refresh();
         makePreview(root);
         return preview;
@@ -115,15 +116,18 @@ public final class ScreenPreview {
 
         private final View root;
         private final RecentListAdapter adapter;
+        private final View hintScroll;
         private final TextView hint;
         private final TextView clearAll;
 
         RecentsPreview(@NonNull View root,
                        @NonNull RecentListAdapter adapter,
+                       @NonNull View hintScroll,
                        @NonNull TextView hint,
                        @NonNull TextView clearAll) {
             this.root = root;
             this.adapter = adapter;
+            this.hintScroll = hintScroll;
             this.hint = hint;
             this.clearAll = clearAll;
         }
@@ -140,6 +144,7 @@ public final class ScreenPreview {
             if (entries.isEmpty()) {
                 boolean missing = RecentAppsSource.cachedShizukuMissing();
                 clearAll.setVisibility(View.GONE);
+                hintScroll.setVisibility(View.VISIBLE);
                 hint.setVisibility(View.VISIBLE);
                 // O aviso do Shizuku é acionável na tela real, e lá não fica
                 // apagado; a dica de lista vazia é secundária.
@@ -149,6 +154,7 @@ public final class ScreenPreview {
                         : R.string.recent_empty);
             } else {
                 clearAll.setVisibility(View.VISIBLE);
+                hintScroll.setVisibility(View.GONE);
                 hint.setVisibility(View.GONE);
             }
         }
