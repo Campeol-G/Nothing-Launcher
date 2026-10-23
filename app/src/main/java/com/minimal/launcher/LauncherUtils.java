@@ -54,15 +54,6 @@ public final class LauncherUtils {
   }
 
   /**
-   * @deprecated a Home calcula a altura com {@link #headerHeightPx(int, int, int)};
-   *             este método só existe até a tela migrar.
-   */
-  @Deprecated
-  public static int getHeaderHeightPx(@NonNull Context context) {
-    return Math.round(usableHeightPx(context) * HEADER_FRACTION);
-  }
-
-  /**
    * Altura do bloco de hora e data: 28% do espaço útil, entre o mínimo que
    * ainda mostra data e relógio e o máximo que não engole a lista. Se o
    * máximo não couber, vence o mínimo — a lista é que rola.

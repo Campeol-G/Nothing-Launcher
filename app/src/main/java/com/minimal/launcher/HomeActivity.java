@@ -2,9 +2,12 @@ package com.minimal.launcher;
 
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Paint;
 import android.os.Bundle;
+import android.text.TextPaint;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -30,11 +33,18 @@ import java.util.List;
 
 /**
  * Tela única do launcher: hora e data no topo, apps escolhidos sem ícone e
- * perto do polegar da mão dominante. A lista nunca rola — o excedente do
- * limite vai para a busca, e relógio e data ficam fora do RecyclerView.
+ * perto do polegar da mão dominante. O desenho parte do espaço útil da janela,
+ * não da tela física: em tela baixa ou com fonte grande, a lista rola em vez
+ * de esconder o que ficou embaixo.
  */
 public final class HomeActivity extends AppCompatActivity
         implements AppListCallback, AppMenu.Listener, SystemTimeWatcher.Listener {
+
+    /** Piso da data, em sp: com fonte do sistema em 2,0×, vale 22dp na tela. */
+    private static final int DATE_FLOOR_SP = 11;
+
+    /** Piso do relógio, em dp. É reduzido se a faixa disponível for menor. */
+    private static final int CLOCK_FLOOR_DP = 24;
 
     private EdgeGestureLayout root;
     private LinearLayout header;
@@ -47,10 +57,21 @@ public final class HomeActivity extends AppCompatActivity
     private FavoritesStore favoritesStore;
     private AppListAdapter favoritesAdapter;
     private SystemTimeWatcher timeWatcher;
+    private int fitFavorites;
+    private boolean favoritesScroll;
     private int maxFavorites;
     private int headerHeightPx;
     private RecentsGesture recentsGesture;
     private SearchGesture searchGesture;
+
+    /** Assinatura do último cálculo: evita reaplicar o mesmo desenho. */
+    private String metricsSignature = "";
+    private float appliedScale;
+
+    /** Cache da altura de uma linha, por largura e escala efetiva. */
+    private int rowCacheWidth = -1;
+    private float rowCacheScale = -1f;
+    private int rowCacheHeight;
 
     /** Preferências em uso. Quando mudam, a tela é recriada. */
     private String appliedPrefs = "";
@@ -75,9 +96,10 @@ public final class HomeActivity extends AppCompatActivity
         ThemeHelper.paint(this, root, false);
         ThemeHelper.applySystemBars(this);
 
-        applyHeaderHeight();
+        // A tipografia vem antes das medidas: o piso do cabeçalho depende da
+        // altura real da linha da data.
         applyTypography();
-        applyClockAutosize();
+        applyHomeMetrics();
 
         favoritesAdapter = new AppListAdapter(this, visibleFavorites(), this);
         favoritesList.setLayoutManager(new LinearLayoutManager(this));
@@ -92,7 +114,6 @@ public final class HomeActivity extends AppCompatActivity
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.TOP | horizontal;
-        params.topMargin = headerHeightPx + clockListGapPx();
         favoritesList.setLayoutParams(params);
         favoritesList.setPadding(0, 0, 0, 0);
 
@@ -101,8 +122,6 @@ public final class HomeActivity extends AppCompatActivity
                 == Configuration.ORIENTATION_LANDSCAPE) {
             favoritesAdapter.setTextGravity(Gravity.CENTER);
         }
-
-        maxFavorites = LauncherUtils.getMaxFavorites(this);
 
         // Toque longo na área vazia: não depende do começo do arrasto.
         root.setOnLongClickListener(v -> {
@@ -122,6 +141,11 @@ public final class HomeActivity extends AppCompatActivity
         searchGesture.bind();
         recentsGesture = new RecentsGesture(this, root, previewHost);
         recentsGesture.bind();
+
+        // A raiz muda de tamanho e de padding com insets, multijanela e dobra.
+        root.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                        oldLeft, oldTop, oldRight, oldBottom) ->
+                applyHomeMetrics());
 
         // Na tela inicial o voltar não faz nada: é a última activity do app.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -166,6 +190,8 @@ public final class HomeActivity extends AppCompatActivity
         WallpaperHelper.aplicarSePrecisar(this);
 
         ThemeHelper.applySystemBars(this);
+        // Insets e tamanho de janela podem ter mudado enquanto a tela estava parada.
+        applyHomeMetrics();
         updateClock();
         // Favoritos podem ter sido adicionados na busca ou removidos no menu.
         favoritesAdapter.setItems(visibleFavorites());
@@ -210,9 +236,13 @@ public final class HomeActivity extends AppCompatActivity
         } else {
             clock.setText(ClockFormatter.time(this, now));
         }
-        date.setText(Prefs.DATE_NUMERIC.equals(prefs.getDateFormat())
+
+        String extended = ClockFormatter.dateExtended(this, now);
+        boolean numeric = Prefs.DATE_NUMERIC.equals(prefs.getDateFormat())
+                || dateTooWide(extended);
+        date.setText(numeric
                 ? ClockFormatter.dateNumeric(this, now)
-                : ClockFormatter.dateExtended(this, now));
+                : extended);
     }
 
     private int clockListGapPx() {
@@ -235,19 +265,170 @@ public final class HomeActivity extends AppCompatActivity
     // ------------------------------------------------- bloco de hora e data
 
     /**
-     * Altura fixa em px, nunca wrap_content: o autoSize do relógio só funciona
-     * com a altura conhecida. São FrameLayout.LayoutParams porque quem decide a
-     * classe é o pai; LinearLayout.LayoutParams estoura com ClassCastException.
+     * Calcula o desenho a partir da janela menos os insets e o padding da raiz.
+     * A assinatura inclui largura, altura, os quatro paddings e a escala: só
+     * reaplica quando um deles muda, o que evita loop de layout.
      */
-    private void applyHeaderHeight() {
-        headerHeightPx = LauncherUtils.getHeaderHeightPx(this);
-        ViewGroup.LayoutParams raw = header.getLayoutParams();
-        FrameLayout.LayoutParams params = (raw instanceof FrameLayout.LayoutParams)
-                ? (FrameLayout.LayoutParams) raw
-                : new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, headerHeightPx);
-        params.height = headerHeightPx;
-        header.setLayoutParams(params);
+    private void applyHomeMetrics() {
+        int width = root.getWidth();
+        int height = root.getHeight();
+        if (width <= 0 || height <= 0) {
+            // Antes do primeiro layout: estimativa para o primeiro frame.
+            width = getResources().getDisplayMetrics().widthPixels;
+            height = getResources().getDisplayMetrics().heightPixels;
+        }
+
+        float scale = LauncherUtils.getFontScale(this);
+        // A quantidade entra na assinatura porque o estado de rolagem depende
+        // dela: adicionar um favorito pode fazer a lista deixar de caber.
+        String signature = width + "|" + height + '|'
+                + root.getPaddingLeft() + '|' + root.getPaddingTop() + '|'
+                + root.getPaddingRight() + '|' + root.getPaddingBottom() + '|'
+                + scale + '|' + favoritesStore.getFavorites().size();
+        if (signature.equals(metricsSignature)) {
+            return;
+        }
+        metricsSignature = signature;
+
+        int usefulWidth = Math.max(1,
+                width - root.getPaddingLeft() - root.getPaddingRight());
+        int usefulHeight = LauncherUtils.contentHeightPx(height,
+                root.getPaddingTop(), root.getPaddingBottom());
+
+        boolean rescale = Math.abs(scale - appliedScale) > 0.0001f;
+        appliedScale = scale;
+        if (rescale) {
+            applyTypography();
+        }
+
+        int rowHeight = rowHeightPx(usefulWidth, scale);
+        int gap = clockListGapPx();
+        int clockFloor = ThemeHelper.dp(this, CLOCK_FLOOR_DP);
+        boolean stacked = Prefs.CLOCK_STACKED.equals(prefs.getClockFormat());
+
+        int minHeader = dateLinePx() + (stacked ? 2 * clockFloor : clockFloor);
+        int maxHeader = usefulHeight - gap - rowHeight;
+        headerHeightPx = LauncherUtils.headerHeightPx(usefulHeight, minHeader, maxHeader);
+
+        ViewGroup.LayoutParams rawHeader = header.getLayoutParams();
+        FrameLayout.LayoutParams headerParams =
+                (rawHeader instanceof FrameLayout.LayoutParams)
+                        ? (FrameLayout.LayoutParams) rawHeader
+                        : new FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, headerHeightPx);
+        headerParams.height = headerHeightPx;
+        header.setLayoutParams(headerParams);
+
+        int listArea = Math.max(0, usefulHeight - headerHeightPx - gap);
+        fitFavorites = rowHeight > 0
+                ? listArea / rowHeight
+                : LauncherUtils.FAVORITES_MIN;
+        maxFavorites = LauncherUtils.favoritesToShow(fitFavorites,
+                LauncherUtils.FAVORITES_MAX,
+                LauncherUtils.FAVORITES_MIN,
+                LauncherUtils.FAVORITES_MAX);
+        favoritesScroll = LauncherUtils.favoritesListScrolls(fitFavorites,
+                favoritesStore.getFavorites().size(),
+                LauncherUtils.FAVORITES_MIN);
+
+        ViewGroup.LayoutParams rawList = favoritesList.getLayoutParams();
+        FrameLayout.LayoutParams listParams =
+                (rawList instanceof FrameLayout.LayoutParams)
+                        ? (FrameLayout.LayoutParams) rawList
+                        : new FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+        listParams.height = favoritesScroll
+                ? Math.max(1, listArea)
+                : ViewGroup.LayoutParams.WRAP_CONTENT;
+        listParams.topMargin = headerHeightPx + gap;
+        favoritesList.setLayoutParams(listParams);
+
+        applyClockAutosize();
+
+        if (favoritesAdapter != null) {
+            if (rescale) {
+                favoritesAdapter = new AppListAdapter(this, visibleFavorites(), this);
+                favoritesList.setAdapter(favoritesAdapter);
+                if (getResources().getConfiguration().orientation
+                        == Configuration.ORIENTATION_LANDSCAPE) {
+                    favoritesAdapter.setTextGravity(Gravity.CENTER);
+                }
+            } else {
+                favoritesAdapter.setItems(visibleFavorites());
+            }
+        }
+
+        updateClock();
+    }
+
+    /**
+     * Altura real de uma linha, com a fonte e o padding do adapter. Medir em
+     * vez de estimar é o que impede a lista de passar da área visível.
+     */
+    private int rowHeightPx(int widthPx, float scale) {
+        if (widthPx == rowCacheWidth
+                && Math.abs(scale - rowCacheScale) < 0.0001f
+                && rowCacheHeight > 0) {
+            return rowCacheHeight;
+        }
+
+        TextView row = (TextView) LayoutInflater.from(this)
+                .inflate(R.layout.item_app_name, null, false);
+        row.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.app_name_size) * scale);
+        row.setTypeface(FontCombo.getInterfaceFont(this));
+        row.setSingleLine(true);
+        row.setElegantTextHeight(true);
+        row.measure(
+                View.MeasureSpec.makeMeasureSpec(Math.max(1, widthPx),
+                        View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+
+        rowCacheWidth = widthPx;
+        rowCacheScale = scale;
+        rowCacheHeight = row.getMeasuredHeight();
+        return rowCacheHeight;
+    }
+
+    /** Altura da linha da data no tamanho máximo, não no tamanho do autoSize. */
+    private int dateLinePx() {
+        TextPaint paint = new TextPaint(date.getPaint());
+        paint.setTextSize(maxDateSizePx());
+        Paint.FontMetrics metrics = paint.getFontMetrics();
+        return (int) Math.ceil(metrics.descent - metrics.ascent);
+    }
+
+    private float maxDateSizePx() {
+        return getResources().getDimension(R.dimen.date_size)
+                * LauncherUtils.getFontScale(this);
+    }
+
+    private float minDateSizePx() {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, DATE_FLOOR_SP,
+                getResources().getDisplayMetrics());
+    }
+
+    /**
+     * Data por extenso não cabe na largura nem no piso? Usa a numérica neste
+     * desenho; a preferência por extenso continua gravada.
+     */
+    private boolean dateTooWide(String text) {
+        int available = date.getWidth()
+                - date.getPaddingLeft() - date.getPaddingRight();
+        if (available <= 0) {
+            available = root.getWidth()
+                    - root.getPaddingLeft() - root.getPaddingRight()
+                    - date.getPaddingLeft() - date.getPaddingRight();
+        }
+        if (available <= 0) {
+            return false;
+        }
+
+        TextPaint paint = new TextPaint(date.getPaint());
+        paint.setTextSize(minDateSizePx());
+        paint.setLetterSpacing(date.getLetterSpacing());
+        return LauncherUtils.useNumericDate(false, paint.measureText(text), available);
     }
 
     /**
@@ -262,8 +443,14 @@ public final class HomeActivity extends AppCompatActivity
 
         clockMinutes.setVisibility(stacked ? View.VISIBLE : View.GONE);
 
+        date.setMaxLines(1);
         date.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.date_size) * scale);
+        date.setAutoSizeTextTypeUniformWithConfiguration(
+                Math.round(minDateSizePx()),
+                Math.round(maxDateSizePx()),
+                1,
+                TypedValue.COMPLEX_UNIT_PX);
         clock.setTypeface(condensed
                 ? FontCombo.getClockFontCondensed(this)
                 : FontCombo.getClockFont(this));
@@ -273,23 +460,23 @@ public final class HomeActivity extends AppCompatActivity
 
     /**
      * Empilhado divide a faixa ao meio: dois dígitos esbarram menos na largura.
-     * Teto é a altura abaixo da data; piso é pequeno de propósito.
+     * O piso de 24dp cede se a faixa disponível for menor, para o relógio nunca
+     * receber uma faixa negativa.
      */
     private void applyClockAutosize() {
-        float dateHeight = getResources().getDimension(R.dimen.date_size)
-                * LauncherUtils.getFontScale(this);
-        int available = Math.max(1, headerHeightPx - Math.round(dateHeight));
-        int floor = ThemeHelper.dp(this, 24);
+        int available = Math.max(1, headerHeightPx - dateLinePx());
+        int band = Prefs.CLOCK_STACKED.equals(prefs.getClockFormat())
+                ? Math.max(1, available / 2)
+                : available;
 
-        // Empilhado: metade para cada linha. Linha única: a faixa inteira.
-        boolean stacked = Prefs.CLOCK_STACKED.equals(prefs.getClockFormat());
-        int ceiling = stacked ? available / 2 : available;
-        ceiling = Math.max(floor + 2, ceiling);
+        int floor = Math.min(ThemeHelper.dp(this, CLOCK_FLOOR_DP),
+                Math.max(1, band - 2));
+        int ceiling = Math.max(floor, band);
 
         clock.setAutoSizeTextTypeUniformWithConfiguration(
-                floor, ceiling, 2, TypedValue.COMPLEX_UNIT_PX);
+                floor, ceiling, 1, TypedValue.COMPLEX_UNIT_PX);
         clockMinutes.setAutoSizeTextTypeUniformWithConfiguration(
-                floor, ceiling, 2, TypedValue.COMPLEX_UNIT_PX);
+                floor, ceiling, 1, TypedValue.COMPLEX_UNIT_PX);
     }
 
     // -------------------------------------------------------- favoritos
@@ -301,9 +488,9 @@ public final class HomeActivity extends AppCompatActivity
     @NonNull
     private List<AppEntry> visibleFavorites() {
         List<AppEntry> all = favoritesStore.getFavorites();
-        return all.size() <= maxFavorites
-                ? all
-                : all.subList(0, maxFavorites);
+        int count = LauncherUtils.favoritesToShow(fitFavorites, all.size(),
+                LauncherUtils.FAVORITES_MIN, LauncherUtils.FAVORITES_MAX);
+        return all.size() <= count ? all : all.subList(0, count);
     }
 
     @Override
@@ -319,6 +506,9 @@ public final class HomeActivity extends AppCompatActivity
 
     @Override
     public void onFavoritesChanged() {
+        // A altura da lista muda quando o número de favoritos cruza o espaço
+        // disponível; recalcular antes de trocar os itens evita lista cortada.
+        applyHomeMetrics();
         favoritesAdapter.setItems(visibleFavorites());
     }
 

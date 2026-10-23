@@ -1,16 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Bloco de hora e data no topo, com altura fixa em fração da tela (ver
-  LauncherUtils.getHeaderHeightPx) — o relógio é o elemento principal e ocupa a
-  faixa de cima de ponta a ponta.
+  Bloco de hora e data no topo, com altura calculada a partir do espaço útil da
+  janela (ver HomeActivity.applyHomeMetrics) — o relógio é o elemento principal
+  e ocupa a faixa de cima de ponta a ponta.
 
   O relógio usa autoSize dentro do espaço que sobra no bloco, então preenche a
   faixa qualquer que seja o formato: 24h, 12h com AM/PM, ou um idioma que estoure
   a largura.
 
-  A lista de favoritos é centralizada no espaço ABAIXO do bloco, e não na tela
-  inteira: o deslocamento é um translationY de meia altura do cabeçalho, que é a
-  correção exata para o centro.
+  A lista de favoritos fica ancorada logo abaixo do bloco, no espaço que sobra:
+  o topo da lista é a altura do cabeçalho mais a folga.
 
   Nada de layout_weight: o EdgeGestureLayout é um FrameLayout, e o atributo seria
   ignorado — foi o que deixou a lista invisível numa versão anterior.
@@ -41,9 +40,11 @@
             android:id="@+id/date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="none"
             android:gravity="center_horizontal"
             android:includeFontPadding="false"
             android:letterSpacing="0.22"
+            android:maxLines="1"
             android:textSize="@dimen/date_size" />
 
         <!--
