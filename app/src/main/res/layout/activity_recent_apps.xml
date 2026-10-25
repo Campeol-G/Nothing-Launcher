@@ -13,127 +13,141 @@
   telas de consulta; esta é uma lista, como a tela inicial, e a tela inicial não
   tem. O padding superior é o mesmo respiro que separa o relógio da lista lá em
   cima, então a primeira linha não gruda no status bar.
+
+  O preview da busca fica atrás da raiz: quando a raiz sobe no gesto, é ele que
+  aparece, e a activity real só entra quando o preview já ocupou a tela.
 -->
-<com.minimal.launcher.EdgeGestureLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/preview_host"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:importantForAccessibility="noHideDescendants" />
 
-        <!--
-          A lista cresce para cima a partir do pé, e não para baixo a partir do topo.
+    <com.minimal.launcher.EdgeGestureLayout
+        android:id="@+id/root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
-          O botão fica embaixo, e é ele o chão da tela. Com o primeiro app colado
-          nele, a lista vira uma pilha que se levanta do botão para cima — o que
-          também põe o app mais recente junto da mão, e não no topo, longe dela.
-
-          O ancoramento é `setStackFromEnd` no LayoutManager, em RecentAppsActivity:
-          o atributo XML é privado da biblioteca.
-        -->
-        <FrameLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recent_apps_list"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:contentDescription="@string/recent_list_description"
-                android:overScrollMode="never"
-                android:paddingTop="@dimen/clock_list_gap"
-                android:paddingBottom="@dimen/recent_list_bottom_padding"
-                android:scrollbars="none" />
+            android:layout_height="match_parent"
+            android:orientation="vertical">
 
             <!--
-              A frase mora no MEIO da área da lista, e não no pé.
+              A lista cresce para cima a partir do pé, e não para baixo a partir do topo.
 
-              Ela aparece quando a lista está vazia — e, com a lista vazia, o "Limpar
-              tudo" some. A tela fica com uma frase sozinha no meio, que é onde ela
-              é lida; grudada no rodapé ela pareceria ser o rótulo do botão que
-              acabou de desaparecer.
+              O botão fica embaixo, e é ele o chão da tela. Com o primeiro app colado
+              nele, a lista vira uma pilha que se levanta do botão para cima — o que
+              também põe o app mais recente junto da mão, e não no topo, longe dela.
 
-              Sobreposta à lista em vez de abaixo dela: é a lista que some quando não
-              há o que mostrar, e assim a frase fica no lugar sem a tela precisar
-              recontar o espaço quando uma coisa aparece e a outra some.
-
-              O ScrollView existe para a frase longa: com fonte grande ou tela baixa
-              ela passa da altura disponível e rola, em vez de ser cortada. Ele também
-              entra como filho de rolagem do gesto de descer, para o gesto não fechar
-              a tela antes de a frase voltar ao topo.
-
-              Sem fundo de toque, sem clique e sem foco: a frase que é só
-              informação não pode parecer botão. Quem tem ação (o aviso do
-              Shizuku) recebe os três no RecentAppsActivity.showHint().
+              O ancoramento é `setStackFromEnd` no LayoutManager, em RecentAppsActivity:
+              o atributo XML é privado da biblioteca.
             -->
-            <ScrollView
-                android:id="@+id/recent_hint_scroll"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clickable="false"
-                android:fillViewport="true"
-                android:focusable="false"
-                android:overScrollMode="never"
-                android:scrollbars="none"
-                android:visibility="gone">
+                android:layout_height="0dp"
+                android:layout_weight="1">
 
-                <FrameLayout
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recent_apps_list"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clickable="false"
-                    android:focusable="false">
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:contentDescription="@string/recent_list_description"
+                    android:overScrollMode="never"
+                    android:paddingTop="@dimen/clock_list_gap"
+                    android:paddingBottom="@dimen/recent_list_bottom_padding"
+                    android:scrollbars="none" />
 
-                    <TextView
-                        android:id="@+id/recent_hint"
-                        style="@style/AppNameText"
+                <!--
+                  A frase mora no MEIO da área da lista, e não no pé.
+
+                  Ela aparece quando a lista está vazia — e, com a lista vazia, o "Limpar
+                  tudo" some. A tela fica com uma frase sozinha no meio, que é onde ela
+                  é lida; grudada no rodapé ela pareceria ser o rótulo do botão que
+                  acabou de desaparecer.
+
+                  Sobreposta à lista em vez de abaixo dela: é a lista que some quando não
+                  há o que mostrar, e assim a frase fica no lugar sem a tela precisar
+                  recontar o espaço quando uma coisa aparece e a outra some.
+
+                  O ScrollView existe para a frase longa: com fonte grande ou tela baixa
+                  ela passa da altura disponível e rola, em vez de ser cortada. Ele também
+                  entra como filho de rolagem do gesto de descer, para o gesto não fechar
+                  a tela antes de a frase voltar ao topo.
+
+                  Sem fundo de toque, sem clique e sem foco: a frase que é só
+                  informação não pode parecer botão. Quem tem ação (o aviso do
+                  Shizuku) recebe os três no RecentAppsActivity.showHint().
+                -->
+                <ScrollView
+                    android:id="@+id/recent_hint_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clickable="false"
+                    android:fillViewport="true"
+                    android:focusable="false"
+                    android:overScrollMode="never"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:background="@null"
                         android:clickable="false"
-                        android:focusable="false"
-                        android:gravity="center"
-                        android:paddingTop="@dimen/app_row_padding"
-                        android:paddingBottom="@dimen/app_row_padding"
-                        android:textSize="@dimen/recent_hint_size"
-                        android:visibility="gone" />
-                </FrameLayout>
-            </ScrollView>
+                        android:focusable="false">
 
-        </FrameLayout>
+                        <TextView
+                            android:id="@+id/recent_hint"
+                            style="@style/AppNameText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:background="@null"
+                            android:clickable="false"
+                            android:focusable="false"
+                            android:gravity="center"
+                            android:paddingTop="@dimen/app_row_padding"
+                            android:paddingBottom="@dimen/app_row_padding"
+                            android:textSize="@dimen/recent_hint_size"
+                            android:visibility="gone" />
+                    </FrameLayout>
+                </ScrollView>
 
-        <!--
-          Centralizado, e não alinhado com os nomes.
+            </FrameLayout>
 
-          As linhas seguem a mao dominante, e o botao nao: se ficasse na mesma
-          ponta dos nomes, o dedo teria de mudar de lado para acertar a lista e o
-          botao. No meio ele fica a mesma distancia das duas pontas.
+            <!--
+              Centralizado, e não alinhado com os nomes.
 
-          Nasce gone, e o RecentAppsActivity.atualizarPe() é quem o mostra. Ele só
-          pode aparecer depois que a lista foi lida — e enquanto ela não foi, não há
-          o que limpar, e um botão de "Limpar tudo" sobre uma lista que ainda não
-          existe é um botão que mente. A leitura passa pelo binder do Shizuku, e a
-          tela entra deslizando justo antes dela: com o botão visível desde o
-          XML, ele aparecia por uma fração de segundo junto com a entrada da tela,
-          batendo no dedo de quem só estava passando.
-        -->
-        <TextView
-            android:id="@+id/recent_clear_all"
-            style="@style/AppNameText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:paddingTop="@dimen/recent_clear_all_top_padding"
-            android:paddingBottom="@dimen/recent_footer_padding"
-            android:text="@string/recent_clear_all"
-            android:textSize="@dimen/recent_clear_all_size"
-            android:visibility="gone" />
+              As linhas seguem a mao dominante, e o botao nao: se ficasse na mesma
+              ponta dos nomes, o dedo teria de mudar de lado para acertar a lista e o
+              botao. No meio ele fica a mesma distancia das duas pontas.
 
-    </LinearLayout>
+              Nasce gone, e o RecentAppsActivity.atualizarPe() é quem o mostra. Ele só
+              pode aparecer depois que a lista foi lida — e enquanto ela não foi, não há
+              o que limpar, e um botão de "Limpar tudo" sobre uma lista que ainda não
+              existe é um botão que mente. A leitura passa pelo binder do Shizuku, e a
+              tela entra deslizando justo antes dela: com o botão visível desde o
+              XML, ele aparecia por uma fração de segundo junto com a entrada da tela,
+              batendo no dedo de quem só estava passando.
+            -->
+            <TextView
+                android:id="@+id/recent_clear_all"
+                style="@style/AppNameText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:paddingTop="@dimen/recent_clear_all_top_padding"
+                android:paddingBottom="@dimen/recent_footer_padding"
+                android:text="@string/recent_clear_all"
+                android:textSize="@dimen/recent_clear_all_size"
+                android:visibility="gone" />
 
-</com.minimal.launcher.EdgeGestureLayout>
+        </LinearLayout>
+
+    </com.minimal.launcher.EdgeGestureLayout>
+</FrameLayout>

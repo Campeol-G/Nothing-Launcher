@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.util.TypedValue;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -20,6 +21,7 @@ import com.minimal.launcher.FontCombo;
 import com.minimal.launcher.LauncherUtils;
 import com.minimal.launcher.Prefs;
 import com.minimal.launcher.R;
+import com.minimal.launcher.RecentsVerticalGesture;
 import com.minimal.launcher.SlideAnimation;
 import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.apps.AppEntry;
@@ -97,6 +99,7 @@ public final class RecentAppsActivity extends AppCompatActivity
     private TextView hint;
     private TextView clearAll;
     private RecentListAdapter adapter;
+    private RecentsVerticalGesture verticalGesture;
 
     /**
      * Qual leitura a tela está mostrando: cada onResume enfileira uma leitura,
@@ -147,9 +150,12 @@ public final class RecentAppsActivity extends AppCompatActivity
         ThemeHelper.applySystemBars(this);
         ThemeHelper.paint(this, root, false);
 
-        // Deslizar para baixo fecha, como na busca. A lista rola primeiro: sem
-        // isso um arrasto para ver os apps antigos fecharia a tela.
-        bindDownGesture(list);
+        // Para cima abre a busca; para baixo fecha. No centro, a lista rola
+        // primeiro; nas beiradas, subir abre a busca mesmo com a lista cheia.
+        ViewGroup previewHost = findViewById(R.id.preview_host);
+        verticalGesture = new RecentsVerticalGesture(this, root, previewHost,
+                this::sairParaBaixo);
+        verticalGesture.bind(list);
 
         // Arrasto horizontal fecha, para os dois lados: o inverso exato do
         // gesto que abriu a tela. Fechar não depende da preferência de abrir.
@@ -222,8 +228,7 @@ public final class RecentAppsActivity extends AppCompatActivity
             // preview já deixou a tela no lugar quando veio do gesto.
             primeiraEntrada = false;
         } else {
-            root.setTranslationX(0f);
-            root.setTranslationY(0f);
+            verticalGesture.reset();
             root.setAlpha(1f);
         }
         // Reler a cada volta: a lista é do sistema, e o uso dos últimos minutos
@@ -310,7 +315,7 @@ public final class RecentAppsActivity extends AppCompatActivity
         hint.setVisibility(View.VISIBLE);
         // Sem apps, a dica é o que pode rolar. Com apps, quem manda no gesto
         // continua sendo a lista.
-        bindDownGesture(shown.isEmpty() ? hintScroll : list);
+        verticalGesture.bind(shown.isEmpty() ? hintScroll : list);
     }
 
     /** selectableItemBackground é resolvido pelo tema; não existe como recurso. */
@@ -329,7 +334,7 @@ public final class RecentAppsActivity extends AppCompatActivity
         hint.setOnClickListener(null);
         hint.setBackground(null);
         list.setVisibility(View.VISIBLE);
-        bindDownGesture(list);
+        verticalGesture.bind(list);
     }
 
     /**
@@ -433,12 +438,6 @@ public final class RecentAppsActivity extends AppCompatActivity
     /** A tela sai na direção do dedo, pelo mesmo caminho do de abrir, ao contrário. */
     private void sairParaO(int direcao) {
         SlideAnimation.sairParaOLado(root, direcao, this::finish);
-    }
-
-    /** O filho de rolagem muda com o que está na tela: lista ou dica. */
-    private void bindDownGesture(@NonNull View scrollChild) {
-        root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, scrollChild,
-                EdgeGestureLayout.OnGestureListener.simple(this::sairParaBaixo));
     }
 
     /** Desce para fechar, com a mesma animação que a busca usa. */
