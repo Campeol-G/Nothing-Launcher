@@ -64,11 +64,11 @@ public final class SearchGesture {
         }
 
         @Override
-        public void onGestureComplete(int direction) {
+        public void onGestureComplete(int direction, float velocity) {
             transition.complete(() -> {
                 activity.startActivity(SearchActivity.intentAfterPreview(activity));
                 activity.overridePendingTransition(0, 0);
-            }, null);
+            }, null, velocity);
         }
     }
 }

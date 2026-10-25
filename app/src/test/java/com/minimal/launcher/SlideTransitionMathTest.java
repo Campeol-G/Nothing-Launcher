@@ -64,4 +64,16 @@ public class SlideTransitionMathTest {
         assertEquals(0f, SlideTransitionMath.previewTranslation(
                 EdgeGestureLayout.DIRECTION_UP, SIZE, SIZE), 0f);
     }
+
+    @Test
+    public void velocidadeDaMolaSegueOSentidoDaTela() {
+        assertEquals(800f, SlideTransitionMath.signedVelocity(
+                EdgeGestureLayout.DIRECTION_RIGHT, 800f), 0f);
+        assertEquals(-800f, SlideTransitionMath.signedVelocity(
+                EdgeGestureLayout.DIRECTION_LEFT, 800f), 0f);
+        assertEquals(-800f, SlideTransitionMath.signedVelocity(
+                EdgeGestureLayout.DIRECTION_UP, 800f), 0f);
+        assertEquals(800f, SlideTransitionMath.signedVelocity(
+                EdgeGestureLayout.DIRECTION_DOWN, 800f), 0f);
+    }
 }

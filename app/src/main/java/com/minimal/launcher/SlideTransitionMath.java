@@ -39,4 +39,22 @@ public final class SlideTransitionMath {
                 return 0f;
         }
     }
+
+    /**
+     * A velocidade de soltura no sinal do eixo da tela, para a mola. A entrada
+     * é sempre positiva, no sentido do gesto; a tela atual e o preview andam
+     * juntos para o mesmo lado.
+     */
+    public static float signedVelocity(int direction, float velocity) {
+        switch (direction) {
+            case EdgeGestureLayout.DIRECTION_RIGHT:
+            case EdgeGestureLayout.DIRECTION_DOWN:
+                return velocity;
+            case EdgeGestureLayout.DIRECTION_LEFT:
+            case EdgeGestureLayout.DIRECTION_UP:
+                return -velocity;
+            default:
+                return 0f;
+        }
+    }
 }

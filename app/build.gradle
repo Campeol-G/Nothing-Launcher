@@ -41,6 +41,10 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.core:core:1.19.1'
 
+    // Mola das transições de tela: a velocidade de soltura do dedo entra como
+    // condição inicial, e não como um tempo fixo de animação.
+    implementation 'androidx.dynamicanimation:dynamicanimation:1.1.0'
+
     // Shizuku: o X tenta encerrar o app por baixo. O provider e o que adquire o
     // binder; a api sozinha nao conecta.
     implementation 'dev.rikka.shizuku:api:13.1.5'

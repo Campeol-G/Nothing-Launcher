@@ -84,13 +84,13 @@ public final class RecentsGesture {
         }
 
         @Override
-        public void onGestureComplete(int direction) {
+        public void onGestureComplete(int direction, float velocity) {
             Runnable swap = () -> {
                 activity.startActivity(RecentAppsActivity.intentAfterPreview(activity, direction));
                 activity.overridePendingTransition(0, 0);
             };
             if (transition != null) {
-                transition.complete(swap, null);
+                transition.complete(swap, null, velocity);
             } else {
                 swap.run();
             }
