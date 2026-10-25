@@ -6,6 +6,7 @@ import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
@@ -41,6 +42,14 @@ public class EdgeGestureLayout extends FrameLayout {
         }
 
         default void onGestureComplete(int direction) {
+        }
+
+        /**
+         * O gesto completou e a tela vai abrir. A velocidade é a de soltura no
+         * sentido do gesto, em px/s; quem não usa a mola pode ignorar.
+         */
+        default void onGestureComplete(int direction, float velocity) {
+            onGestureComplete(direction);
         }
 
         /** Para quem só quer agir no fim, sem acompanhar o dedo. */
@@ -111,18 +120,29 @@ public class EdgeGestureLayout extends FrameLayout {
     private float downY;
     private boolean inChildAtDown;
     private boolean startedInSystemGestureZone;
+    private boolean startedInTopExclusion;
+    private boolean startedInSideZone;
 
     @Nullable
     private Runnable doubleTapListener;
     private final float touchSlop;
+    private final int maxFlingVelocity;
     private final Rect childBounds = new Rect();
     private GestureDetector doubleTapDetector;
+    @Nullable
+    private VelocityTracker velocityTracker;
 
     /**
      * Faixa da borda inferior onde o gesto para cima pertence ao sistema. Para
      * descer não há disputa: a faixa só bloqueia a direção de subida.
      */
     private int bottomGestureExclusionPx;
+
+    /**
+     * Só os recentes ligam isto: subir a partir das beiradas abre a busca mesmo
+     * com a lista rolável. No centro, a lista continua dona do arrasto.
+     */
+    private boolean sideZoneOpensUp;
 
     public EdgeGestureLayout(@NonNull Context context) {
         this(context, null);
@@ -131,6 +151,7 @@ public class EdgeGestureLayout extends FrameLayout {
     public EdgeGestureLayout(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        maxFlingVelocity = ViewConfiguration.get(context).getScaledMaximumFlingVelocity();
         resetState();
     }
 
@@ -152,8 +173,8 @@ public class EdgeGestureLayout extends FrameLayout {
     }
 
     /**
-     * Compatibilidade com as telas que só fecham numa direção. A busca e os
-     * recentes seguem usando isto para descer.
+     * Compatibilidade com as telas que só fecham numa direção. A busca segue
+     * usando isto para descer.
      */
     public void setEdgeGesture(int direction,
                                @Nullable View scrollChild,
@@ -184,6 +205,15 @@ public class EdgeGestureLayout extends FrameLayout {
         bottomGestureExclusionPx = Math.max(0, pixels);
     }
 
+    /**
+     * Liga a faixa lateral de subida. Só os recentes usam: no centro a lista
+     * rola; nas beiradas o arrasto para cima abre a busca mesmo com a lista
+     * rolável. A faixa é a de {@link EdgeGesturePolicy#sideZonePx(int, float)}.
+     */
+    public void setSideZoneOpensUp(boolean enabled) {
+        sideZoneOpensUp = enabled;
+    }
+
     public void setOnDoubleTapListener(@Nullable Runnable listener) {
         doubleTapListener = listener;
         doubleTapDetector = listener == null ? null : new GestureDetector(
@@ -210,6 +240,15 @@ public class EdgeGestureLayout extends FrameLayout {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        VelocityTracker tracker = velocityTracker;
+        if (tracker == null) {
+            tracker = VelocityTracker.obtain();
+            velocityTracker = tracker;
+        }
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            tracker.clear();
+        }
+        tracker.addMovement(event);
         if (doubleTapDetector != null) {
             doubleTapDetector.onTouchEvent(event);
         }
@@ -253,7 +292,8 @@ public class EdgeGestureLayout extends FrameLayout {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
                 boolean owned = ownsTouch;
-                finishGesture(event.getActionMasked() == MotionEvent.ACTION_UP);
+                boolean released = event.getActionMasked() == MotionEvent.ACTION_UP;
+                finishGesture(released, released ? releaseVelocity() : 0f);
                 // O UP ainda precisa ser consumido por quem já era o dono.
                 return owned;
             }
@@ -278,6 +318,15 @@ public class EdgeGestureLayout extends FrameLayout {
         lastRawX = downX;
         lastRawY = downY;
         inChildAtDown = isInsideScrollChild(downX, downY);
+        int width = getWidth() > 0 ? getWidth()
+                : getResources().getDisplayMetrics().widthPixels;
+        int height = getHeight() > 0 ? getHeight()
+                : getResources().getDisplayMetrics().heightPixels;
+        float density = getResources().getDisplayMetrics().density;
+        startedInTopExclusion = EdgeGesturePolicy.startsInTopExclusion(
+                downY, height, density);
+        startedInSideZone = sideZoneOpensUp
+                && EdgeGesturePolicy.startsInSideZone(downX, width, density);
         startedInSystemGestureZone = startsInBottomGestureExclusion(downY);
         sideBlocked = sideBlocker != null && sideBlocker.temAppEm(downX, downY);
         verticalGateWasClosed = false;
@@ -434,7 +483,7 @@ public class EdgeGestureLayout extends FrameLayout {
         }
     }
 
-    private void finishGesture(boolean allowComplete) {
+    private void finishGesture(boolean allowComplete, float velocity) {
         boolean fire = allowComplete && tracking && !cancelled
                 && gestureDistance >= gestureMinTravelPx;
         int direction = gestureDirection;
@@ -443,7 +492,7 @@ public class EdgeGestureLayout extends FrameLayout {
 
         if (fire) {
             if (listener != null) {
-                listener.onGestureComplete(direction);
+                listener.onGestureComplete(direction, velocity);
             }
         } else if (tracking) {
             if (listener != null) {
@@ -466,14 +515,22 @@ public class EdgeGestureLayout extends FrameLayout {
         verticalGateWasClosed = false;
         inChildAtDown = false;
         startedInSystemGestureZone = false;
+        startedInTopExclusion = false;
+        startedInSideZone = false;
         sideBlocked = false;
         shouldIntercept = false;
     }
 
     private boolean gateIsOpen(int direction) {
-        if (direction == DIRECTION_UP && startedInSystemGestureZone) {
-            // Nasceu na faixa do sistema: o app não disputa aquele gesto.
+        if (EdgeGesturePolicy.systemZoneBlocks(
+                direction, startedInTopExclusion, startedInSystemGestureZone)) {
+            // Topo para baixo é da gaveta de notificações; embaixo para cima é
+            // do gesto do sistema. O app não disputa nenhum dos dois.
             return false;
+        }
+        if (direction == DIRECTION_UP && sideZoneOpensUp && startedInSideZone) {
+            // A beirada é o caminho fixo para a busca; o centro continua rolando.
+            return true;
         }
         if (scrollChild == null) {
             return true;
@@ -513,6 +570,28 @@ public class EdgeGestureLayout extends FrameLayout {
         // A faixa é medida a partir da borda de baixo: a janela é edge-to-edge,
         // então a própria tela é a referência.
         return rawY > height - bottomGestureExclusionPx;
+    }
+
+    /** Velocidade de soltura no sentido do gesto, em px/s; zero se não houve. */
+    private float releaseVelocity() {
+        VelocityTracker tracker = velocityTracker;
+        if (tracker == null || axis == Axis.NONE) {
+            return 0f;
+        }
+        tracker.computeCurrentVelocity(1000, maxFlingVelocity);
+        float raw = axis == Axis.HORIZONTAL
+                ? tracker.getXVelocity()
+                : tracker.getYVelocity();
+        return GestureVelocity.alongDirection(raw, gestureDirection);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (velocityTracker != null) {
+            velocityTracker.recycle();
+            velocityTracker = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     private float sideMinTravel() {
