@@ -43,6 +43,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     private TextView more;
     private TextView emptyHint;
     private ScrollView resultScroll;
+    private View resultContent;
     private RecentsGesture recentsGesture;
     private boolean primeiraEntrada = true;
 
@@ -84,6 +85,19 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         more = findViewById(R.id.search_more);
         emptyHint = findViewById(R.id.search_empty_hint);
         resultScroll = findViewById(R.id.search_result_scroll);
+        resultContent = findViewById(R.id.search_result_content);
+
+        // O teclado muda a altura da área do resultado; o ajuste fino de
+        // posição precisa ser refeito depois que o layout assentar. O bloco
+        // visível também avisa quando o texto o deixa mais alto ou mais baixo.
+        resultScroll.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                 oldLeft, oldTop, oldRight, oldBottom) ->
+                positionResult());
+        View.OnLayoutChangeListener visibleLayout = (v, left, top, right, bottom,
+                                                      oldLeft, oldTop, oldRight, oldBottom) ->
+                positionResult();
+        resultBlock.addOnLayoutChangeListener(visibleLayout);
+        emptyHint.addOnLayoutChangeListener(visibleLayout);
 
         // O teclado é precondição da tela: ela precisa saber quando ele sai.
         aplicarInsets();
@@ -320,6 +334,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
             emptyHint.setText(TextUtils.isEmpty(search.getText())
                     ? getString(R.string.search_idle_hint)
                     : getString(R.string.search_no_results));
+            scheduleResultPosition();
             return;
         }
 
@@ -337,6 +352,62 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
             more.setText(others == 1
                     ? getString(R.string.search_more_one)
                     : getString(R.string.search_more_many, others));
+        }
+        scheduleResultPosition();
+    }
+
+    /**
+     * O resultado é único: ou o bloco do app, ou a dica. Os dois dividem a
+     * mesma regra de posição, então só um precisa ser medido por vez.
+     */
+    private void scheduleResultPosition() {
+        resultScroll.post(() -> {
+            // Uma consulta nova começa do topo; o ScrollView só existe para o
+            // caso extremo em que o conteúdo não cabe.
+            resultScroll.scrollTo(0, 0);
+            positionResult();
+        });
+    }
+
+    /**
+     * Põe o bloco visível o mais perto possível do centro da tela, mas acima
+     * do teclado. A área de conteúdo cresce só quando o bloco não cabe; aí o
+     * ScrollView assume e a translação fica em zero.
+     */
+    private void positionResult() {
+        if (resultScroll == null || resultContent == null || root == null
+                || isFinishing() || isDestroyed()) {
+            return;
+        }
+        View visible = resultBlock.getVisibility() == View.VISIBLE
+                ? resultBlock
+                : emptyHint.getVisibility() == View.VISIBLE ? emptyHint : null;
+        if (visible == null) {
+            return;
+        }
+        int contentHeight = visible.getHeight();
+        int rootHeight = root.getHeight();
+        if (contentHeight <= 0 || rootHeight <= 0) {
+            // Ainda não mediu. Os listeners de layout chamam de novo quando
+            // houver altura; repetir por post aqui só gastaria frames.
+            return;
+        }
+
+        int availableTop = root.getPaddingTop() + resultScroll.getTop();
+        int availableBottom = rootHeight - root.getPaddingBottom();
+        int margin = ThemeHelper.dp(this, 16);
+        SearchLayoutMath.Placement placement = SearchLayoutMath.place(
+                availableTop, availableBottom, contentHeight, rootHeight / 2, margin);
+
+        if (resultContent.getMinimumHeight() != placement.viewHeight) {
+            resultContent.setMinimumHeight(placement.viewHeight);
+        }
+        if (visible == resultBlock) {
+            resultBlock.setTranslationY(placement.translationY);
+            emptyHint.setTranslationY(0f);
+        } else {
+            emptyHint.setTranslationY(placement.translationY);
+            resultBlock.setTranslationY(0f);
         }
     }
 
