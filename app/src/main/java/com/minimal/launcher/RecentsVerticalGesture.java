@@ -7,11 +7,11 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 /**
- * O gesto vertical dos recentes: para cima abre a busca, para baixo fecha.
+ * Recents' vertical gesture: up opens search, down closes.
  *
- * No centro, a lista é dona do arrasto para cima quando ainda pode rolar. Nas
- * beiradas laterais, o mesmo arrasto abre a busca: é o caminho fixo de quem
- * quer trocar de tela sem disputar o polegar que está rolando.
+ * In the center, the list owns the upward drag while it can still scroll. At the
+ * side edges, the same drag opens search: it is the fixed path for whoever wants
+ * to switch screens without disputing the thumb that is scrolling.
  */
 public final class RecentsVerticalGesture {
 
@@ -38,12 +38,12 @@ public final class RecentsVerticalGesture {
         root.setSideZoneOpensUp(true);
     }
 
-    /** O filho de rolagem muda com o que está na tela: lista ou dica. */
+    /** The scroll child changes with whatever is on screen: list or hint. */
     public void bind(@NonNull View scrollChild) {
         root.setVerticalGesture(true, true, scrollChild, new Listener());
     }
 
-    /** Limpa o que ficou do gesto anterior; chamar no onResume. */
+    /** Clears whatever the previous gesture left behind; call in onResume. */
     public void reset() {
         root.setTranslationY(0f);
         transition.reset();
@@ -79,8 +79,8 @@ public final class RecentsVerticalGesture {
                     activity.overridePendingTransition(0, 0);
                 }, null, velocity);
             } else {
-                // Descer mantém a animação curta de fechamento que a tela já
-                // tinha; só a abertura ganhou a mola.
+                // Going down keeps the short closing animation the screen
+                // already had; only opening gained the spring.
                 closeAction.run();
             }
         }

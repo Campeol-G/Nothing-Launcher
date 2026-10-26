@@ -1,27 +1,28 @@
 package com.minimal.launcher;
 
 /**
- * As faixas de borda que não pertencem ao gesto da tela: o topo é da gaveta de
- * notificações para baixo, e as laterais abrem a busca nos recentes mesmo com a
- * lista rolável. A conta fica fora da View para poder ser testada sem aparelho.
+ * The edge bands that do not belong to the screen gesture: the top belongs to
+ * the notification shade when pulled down, and the sides open search from
+ * recents even with a scrollable list. The arithmetic stays outside the View so
+ * it can be tested without a device.
  */
 public final class EdgeGesturePolicy {
 
-    /** Fração da altura/largura usada nas faixas de borda. */
+    /** Fraction of the height/width used for the edge bands. */
     private static final float BORDER_FRACTION = 0.08f;
 
-    /** Piso em dp: em tela pequena, 8% dariam uma faixa fina demais. */
+    /** Floor in dp: on a small screen, 8% would give a band that is too thin. */
     private static final int FLOOR_DP = 24;
 
     private EdgeGesturePolicy() {
     }
 
-    /** Altura da faixa superior, em px, onde o arrasto para baixo é do sistema. */
+    /** Height of the top band, in px, where a downward drag belongs to the system. */
     public static int topExclusionPx(int heightPx, float density) {
         return zonePx(heightPx, density);
     }
 
-    /** Largura de cada faixa lateral, em px, onde subir abre a busca. */
+    /** Width of each side band, in px, where pulling up opens search. */
     public static int sideZonePx(int widthPx, float density) {
         return zonePx(widthPx, density);
     }
@@ -32,7 +33,7 @@ public final class EdgeGesturePolicy {
         return Math.max(floor, fraction);
     }
 
-    /** O toque nasceu na faixa superior? */
+    /** Did the touch start in the top band? */
     public static boolean startsInTopExclusion(float rawY, int heightPx, float density) {
         if (heightPx <= 0) {
             return false;
@@ -40,7 +41,7 @@ public final class EdgeGesturePolicy {
         return rawY < topExclusionPx(heightPx, density);
     }
 
-    /** O toque nasceu em uma das faixas laterais? */
+    /** Did the touch start in one of the side bands? */
     public static boolean startsInSideZone(float rawX, int widthPx, float density) {
         if (widthPx <= 0) {
             return false;
@@ -50,8 +51,8 @@ public final class EdgeGesturePolicy {
     }
 
     /**
-     * A direção do gesto pertence a uma faixa do sistema? O topo só bloqueia
-     * para baixo; a borda inferior só bloqueia para cima.
+     * Does the gesture direction belong to a system band? The top only blocks
+     * downward; the bottom edge only blocks upward.
      */
     public static boolean systemZoneBlocks(int direction,
                                            boolean startedInTop,

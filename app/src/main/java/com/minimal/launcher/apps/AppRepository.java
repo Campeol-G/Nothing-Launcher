@@ -24,9 +24,9 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Fonte única dos apps lançáveis e da resolução dos apps padrão. Cache invalidado só
- *  pelo PackageChangeReceiver: meio segundo por montagem, fora da main thread, numa fila
- *  de um só lugar para busca e recarga não competirem. */
+/** Single source of launchable apps and of default app resolution. Cache invalidated
+ *  only by PackageChangeReceiver: half a second per mount, off the main thread, on a
+ *  single queue so search and reload do not compete. */
 public final class AppRepository {
 
     private static volatile AppRepository instance;
@@ -34,7 +34,7 @@ public final class AppRepository {
     private final Context appContext;
     private final PackageManager packageManager;
 
-    /** Fila única: montar a lista e rankear acontecem ali, nunca na main thread. */
+    /** Single queue: building the list and ranking happen there, never on the main thread. */
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "app-list");
         thread.setDaemon(true);
@@ -71,22 +71,22 @@ public final class AppRepository {
         }
     }
 
-    /** Deixa a lista pronta antes de ser pedida: o trabalho rola enquanto a tela
-     *  inicial está à vista, e não com o dedo do usuário já digitando. */
+    /** Gets the list ready before it is requested: the work runs while the home
+     *  screen is visible, not with the user's finger already typing. */
     public void preload() {
         WORKER.execute(() -> {
             try {
                 getAllApps();
             } catch (RuntimeException ignored) {
-                // Falha aqui é app sendo desinstalado no meio da leitura: a busca
-                // mostra "nenhum app encontrado" em vez do processo cair.
+                // A failure here means an app being uninstalled mid-read: search
+                // shows "no apps found" instead of the process dying.
             }
         });
     }
 
-    /** Enfileira na fila única e entrega o resultado na main thread. Se o background
-     *  lançar, onMain não é chamado e a exceção morre aqui: falha de leitura não pode
-     *  virar tela branca. */
+    /** Queues on the single queue and delivers the result on the main thread. If the
+     *  background task throws, onMain is not called and the exception dies here: a read
+     *  failure must not become a blank screen. */
     public void executeAsync(@NonNull Runnable background, @NonNull Runnable onMain) {
         WORKER.execute(() -> {
             try {
@@ -98,14 +98,14 @@ public final class AppRepository {
         });
     }
 
-    /** Busca assíncrona: leitura e rankeamento acontecem dentro da tarefa, então quem
-     *  chama nunca espera. */
+    /** Asynchronous search: reading and ranking happen inside the task, so the caller
+     *  never waits. */
     public void searchAsync(@NonNull String query, @NonNull AppSearch.Callback callback) {
         WORKER.execute(() -> MAIN.post(() -> callback.onMatches(rankQuietly(query))));
     }
 
-    /** Rankeia sem derrubar a fila de quem espera: app desinstalado no meio da leitura
-     *  devolve lista vazia em vez de travar a digitação. */
+    /** Ranks without stalling the queue of whoever is waiting: an app uninstalled
+     *  mid-read returns an empty list instead of freezing typing. */
     @NonNull
     private List<AppEntry> rankQuietly(@NonNull String query) {
         try {
@@ -115,7 +115,7 @@ public final class AppRepository {
         }
     }
 
-    /** Todos os apps com intent LAUNCHER, em ordem alfabética, sem ícones. */
+    /** Every app with a LAUNCHER intent, in alphabetical order, without icons. */
     public List<AppEntry> getAllApps() {
         synchronized (this) {
             if (cache != null) {
@@ -143,7 +143,7 @@ public final class AppRepository {
     }
 
     private static Comparator<AppEntry> byLabel() {
-        // Collator ordena acentos e caixa como o usuário espera, ao contrário de
+        // Collator sorts accents and case the way the user expects, unlike
         // String.compareToIgnoreCase.
         final Collator collator = Collator.getInstance(Locale.getDefault());
         collator.setStrength(Collator.SECONDARY);
@@ -157,27 +157,27 @@ public final class AppRepository {
         };
     }
 
-    /** Componente achatado do app de Configurações, ou null. */
+    /** Flattened component of the Settings app, or null. */
     @Nullable
     public String resolveSettingsApp() {
         return resolve(new Intent(Settings.ACTION_SETTINGS));
     }
 
-    /** Componente achatado de um app de câmera, ou null. */
+    /** Flattened component of a camera app, or null. */
     @Nullable
     public String resolveCameraApp() {
         String camera = resolve(new Intent(MediaStore.ACTION_IMAGE_CAPTURE));
         return camera != null ? camera : resolve(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));
     }
 
-    /** Componente achatado do discador, ou null. */
+    /** Flattened component of the dialer, or null. */
     @Nullable
     public String resolveDialerApp() {
         return resolve(new Intent(Intent.ACTION_DIAL));
     }
 
-    /** Resolve por intent implícito. Sem handler devolve null: quem chama decide o
-     *  que fazer em vez de inventar um pacote fixo. */
+    /** Resolves by implicit intent. With no handler it returns null: the caller
+     *  decides what to do instead of inventing a fixed package. */
     @Nullable
     private String resolve(Intent intent) {
         ResolveInfo info = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY);
@@ -188,7 +188,7 @@ public final class AppRepository {
         return new ComponentName(activityInfo.packageName, activityInfo.name).flattenToString();
     }
 
-    /** Existe um desinstalador para este pacote? Usado para esconder o menu. */
+    /** Is there an uninstaller for this package? Used to hide the menu entry. */
     public boolean canUninstall(String packageName) {
         Intent intent = new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null));
         return intent.resolveActivity(packageManager) != null;

@@ -10,11 +10,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * O que a tela faz com a lista de apps abertos depois que o sistema a devolveu.
+ * What the screen does with the list of open apps after the system handed it
+ * back.
  *
- * A task não muda quando o app é reaberto, então só o instante da dispensa
- * diz se a task que chegou é de antes ou de depois do X: um app dispensado e
- * reaberto sumia da lista para sempre, sem aviso.
+ * The task does not change when the app is reopened, so only the dismissal
+ * instant tells whether the task that arrived predates the X or comes after it: a
+ * dismissed and reopened app used to vanish from the list forever, without a
+ * warning.
  */
 public final class RecentRanker {
 
@@ -22,13 +24,13 @@ public final class RecentRanker {
     }
 
     /**
-     * A lista que a tela mostra: na ordem do sistema, sem repetido (só a task
-     * mais recente de cada pacote entra) e sem o que foi dispensado depois de
-     * aberto.
+     * The list the screen shows: in the system's order, without duplicates (only
+     * the most recent task of each package enters) and without whatever was
+     * dismissed after being opened.
      *
-     * @param dismissedAt pacote → instante da dispensa. Ausente = nunca.
-     * @param lastActiveAt pacote → instante da última vez que a task ficou
-     *                     ativa, o mesmo relógio que o sistema usa para ordenar.
+     * @param dismissedAt  package → dismissal instant. Absent = never.
+     * @param lastActiveAt package → instant the task was last active, the same
+     *                     clock the system uses to sort.
      */
     @NonNull
     public static List<String> apply(@NonNull List<String> packages,
@@ -46,8 +48,9 @@ public final class RecentRanker {
             Long dismissed = dismissedAt.get(packageName);
             Long active = lastActiveAt.get(packageName);
             if (dismissed != null && (active == null || dismissed >= active)) {
-                // A task é de antes da dispensa (ou não há instante para
-                // comparar): a pessoa já mandou tirar, então o app fica fora.
+                // The task predates the dismissal (or there is no instant to
+                // compare): the person already asked to remove it, so the app
+                // stays out.
                 continue;
             }
             result.add(packageName);

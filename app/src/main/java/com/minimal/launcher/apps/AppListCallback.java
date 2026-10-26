@@ -4,12 +4,12 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
-/** O que a tela precisa saber sobre o que o usuário fez em um item da lista. */
+/** What the screen needs to know about what the user did on a list item. */
 public interface AppListCallback {
 
-    /** Toque curto. */
+    /** Short tap. */
     void onAppClick(@NonNull AppEntry entry);
 
-    /** Toque longo: devolve true se o item consumiu o toque e a lista deve abrir o menu. */
+    /** Long press: returns true if the item consumed the touch and the list should open the menu. */
     boolean onAppLongClick(@NonNull View itemView, @NonNull AppEntry entry);
 }

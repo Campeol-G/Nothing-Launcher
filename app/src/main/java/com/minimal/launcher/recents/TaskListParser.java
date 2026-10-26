@@ -12,22 +12,23 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A lista de apps abertos agora, tirada de `dumpsys activity recents`.
+ * The list of apps open now, taken from `dumpsys activity recents`.
  *
- * Não há API pública para as tasks: o Shizuku roda o comando com a identidade
- * do shell e devolve o texto, e o preço é depender do formato de uma saída
- * humana — daí a classe ser pura e devolver vazio em vez de estourar.
+ * There is no public API for tasks: Shizuku runs the command with the shell
+ * identity and returns the text, and the price is depending on the format of a
+ * human-readable output — hence the class being pure and returning empty instead
+ * of throwing.
  *
- * Cada bloco é um `* Recent #n: Task{...}`, com o componente da activity
- * dentro; a ordem dos blocos já vai do app mais recente ao mais antigo.
+ * Each block is a `* Recent #n: Task{...}`, with the activity's component
+ * inside; the block order already goes from the most recent app to the oldest.
  */
 final class TaskListParser {
 
-    /** O que o sistema chama de task que não é app aberto: o launcher e os recents. */
+    /** What the system calls a task that is not an open app: the launcher and recents. */
     private static final Set<String> NON_APP_TASK_TYPES = Set.of("home", "recents");
 
     private static final String BLOCK_PREFIX = "* Recent #";
-    /** Launcher de qualquer papel: não é app que a pessoa abriu. */
+    /** Launcher in any role: it is not an app the person opened. */
     private static final String OUR_PACKAGE = "com.minimal.launcher";
     private static final String TYPE_KEY = "type=";
     private static final String COMPONENT_KEY = "mActivityComponent=";
@@ -35,9 +36,9 @@ final class TaskListParser {
     private static final String LAST_ACTIVE_KEY = "lastActiveTime=";
 
     /**
-     * Quantas activities a task tem. Zero = task fantasma de app encerrado:
-     * o `sz` é o último campo da linha e a linha fecha com uma chave, então o
-     * valor precisa perder a chave antes de virar número, senão `"0}"` passa.
+     * How many activities the task has. Zero = ghost task of a closed app: `sz` is
+     * the last field of the line and the line closes with a brace, so the value
+     * must lose the brace before becoming a number, otherwise "0}" goes through.
      */
     private static final String SIZE_KEY = "sz=";
 
@@ -45,18 +46,18 @@ final class TaskListParser {
     }
 
     /**
-     * Pacotes dos apps abertos, do mais recente para o mais antigo, um por app.
-     * `type=home` e `type=recents` saem fora, e o launcher sai pelo pacote
-     * (ele abre task `type=standard` como qualquer outro).
+     * Packages of the open apps, from most recent to oldest, one per app.
+     * `type=home` and `type=recents` are filtered out, and the launcher is filtered
+     * out by package (it opens a `type=standard` task like any other app).
      *
-     * @return lista imutável, vazia se o formato não for reconhecido
+     * @return immutable list, empty if the format is not recognized
      */
     @NonNull
     static List<String> launchablePackages(@Nullable String dumpsysOutput) {
         return recentTasks(dumpsysOutput).packages;
     }
 
-    /** Uma task do sistema: o pacote e quando ele ficou ativo por último. */
+    /** One system task: the package and when it was last active. */
     static final class Task {
         final String packageName;
         final long lastActiveTime;
@@ -67,7 +68,7 @@ final class TaskListParser {
         }
     }
 
-    /** O que o parser devolve: a lista na ordem do sistema, e o instante de cada uma. */
+    /** What the parser returns: the list in the system's order, and each one's instant. */
     static final class Tasks {
         final List<String> packages;
         final Map<String, Long> lastActiveAt;
@@ -79,9 +80,9 @@ final class TaskListParser {
     }
 
     /**
-     * As tasks do sistema, com o instante de cada uma. O instante é o
-     * `lastActiveTime` do dumpsys, e é ele que diz à tela se uma dispensa ainda
-     * vale: a task é a mesma antes e depois de o app ser reaberto.
+     * The system tasks, with each one's instant. The instant is the dumpsys
+     * `lastActiveTime`, and it is what tells the screen whether a dismissal still
+     * holds: the task is the same before and after the app is reopened.
      */
     @NonNull
     static Tasks recentTasks(@Nullable String dumpsysOutput) {
@@ -95,7 +96,7 @@ final class TaskListParser {
         String type = null;
         String packageName = null;
         long lastActive = 0L;
-        // -1 = o dumpsys não disse. Vira "não descartar" no flush.
+        // -1 = the dumpsys did not say. Becomes "do not discard" on flush.
         int activities = -1;
         boolean insideBlock = false;
 
@@ -109,17 +110,17 @@ final class TaskListParser {
                 packageName = null;
                 lastActive = 0L;
                 activities = -1;
-                // `sz=` fica no fim da linha do Recent #N. Só nesta linha ele
-                // conta: uma linha de detalhe que comece com sz não descreve a
+                // `sz=` sits at the end of the Recent #N line. It only counts on
+                // this line: a detail line starting with sz does not describe the
                 // task.
-                String tamanho = valueAfter(trimmed, SIZE_KEY);
-                if (tamanho != null) {
+                String size = valueAfter(trimmed, SIZE_KEY);
+                if (size != null) {
                     try {
-                        activities = Integer.parseInt(trimBrace(tamanho));
+                        activities = Integer.parseInt(trimBrace(size));
                     } catch (NumberFormatException ignored) {
-                        // Valor ilegível: o campo existe mas não se entende.
-                        // Melhor mostrar o app do que escondê-lo por dúvida de
-                        // parse.
+                        // Unreadable value: the field exists but cannot be
+                        // understood. Better to show the app than to hide it on a
+                        // parse doubt.
                         activities = -1;
                     }
                 }
@@ -129,9 +130,9 @@ final class TaskListParser {
             if (!insideBlock || trimmed.isEmpty()) {
                 continue;
             }
-            // Só a linha do componente e a do intent importam, e o filtro é
-            // por conteúdo: a linha do intent começa com "i", e um
-            // beginsWith("m") a descartava antes do fallback ter chance.
+            // Only the component line and the intent line matter, and the filter
+            // is by content: the intent line starts with "i", and a
+            // beginsWith("m") used to discard it before the fallback had a chance.
             if (trimmed.contains(LAST_ACTIVE_KEY)) {
                 lastActive = parseMillis(valueAfter(trimmed, LAST_ACTIVE_KEY));
                 continue;
@@ -145,8 +146,8 @@ final class TaskListParser {
 
             String found = packageOf(valueAfter(trimmed, COMPONENT_KEY));
             if (found == null) {
-                // O intent traz o mesmo componente em outra notação. Serve de
-                // reserva para o caso de o bloco não ter a linha de componente.
+                // The intent brings the same component in another notation. It
+                // serves as a backup in case the block has no component line.
                 found = packageOf(valueAfter(intentOf(line), COMPONENT_FALLBACK_KEY));
             }
             if (found != null) {
@@ -157,7 +158,7 @@ final class TaskListParser {
         return new Tasks(packages, lastActiveAt);
     }
 
-    /** O dumpsys escreve `208466837 (inactive for 0s)`: só o número importa. */
+    /** The dumpsys writes `208466837 (inactive for 0s)`: only the number matters. */
     private static long parseMillis(@Nullable String raw) {
         if (raw == null) {
             return 0L;
@@ -167,14 +168,14 @@ final class TaskListParser {
         try {
             return Long.parseLong(digits);
         } catch (NumberFormatException ignored) {
-            // Instante ilegível: 0, que trata a dispensa como mais nova que a
-            // task e mantém o app escondido. Errar para esconder é melhor que
-            // errar para mostrar um app que a pessoa mandou tirar.
+            // Unreadable instant: 0, which treats the dismissal as newer than the
+            // task and keeps the app hidden. Erring toward hiding is better than
+            // erring toward showing an app the person asked to remove.
             return 0L;
         }
     }
 
-    /** Fecha o bloco atual, se ele for um app. */
+    /** Closes the current block, if it is an app. */
     private static void flush(@NonNull Set<String> seen,
                               @NonNull List<String> packages,
                               @NonNull Map<String, Long> lastActiveAt,
@@ -185,9 +186,9 @@ final class TaskListParser {
         if (packageName == null
                 || NON_APP_TASK_TYPES.contains(type)
                 || OUR_PACKAGE.equals(packageName)
-                // Task fantasma: o dumpsys lista a task do app encerrado, mas
-                // com sz=0; sem esta linha, fechar, sair e voltar trazia o app
-                // de volta. `sz` ausente não descarta ninguém.
+                // Ghost task: the dumpsys lists the closed app's task, but with
+                // sz=0; without this line, closing, leaving and coming back
+                // brought the app back. An absent `sz` discards nobody.
                 || activities == 0
                 || !seen.add(packageName)) {
             return;
@@ -197,24 +198,25 @@ final class TaskListParser {
     }
 
     /**
-     * Tira a chave que fecha a linha: `sz=0` colado viraria `"0}"`, que não é
-     * número, e a task fantasma passaria como se fosse app aberto.
+     * Strips the brace that closes the line: `sz=0` glued on would become "0}",
+     * which is not a number, and the ghost task would pass as if it were an open
+     * app.
      */
     @NonNull
-    private static String trimBrace(@NonNull String valor) {
-        int fim = valor.length();
-        while (fim > 0) {
-            char c = valor.charAt(fim - 1);
+    private static String trimBrace(@NonNull String raw) {
+        int end = raw.length();
+        while (end > 0) {
+            char c = raw.charAt(end - 1);
             if (c == '}' || c == ')' || c == ',') {
-                fim--;
+                end--;
                 continue;
             }
             break;
         }
-        return valor.substring(0, fim);
+        return raw.substring(0, end);
     }
 
-    /** O trecho entre chaves da linha `intent={...}`, ou null se não houver. */
+    /** The text between the braces of the `intent={...}` line, or null if there is none. */
     @Nullable
     private static String intentOf(@NonNull String line) {
         int open = line.indexOf("intent={");
@@ -226,8 +228,9 @@ final class TaskListParser {
     }
 
     /**
-     * O primeiro valor de `key` na linha, cortado no espaço. Tolerante a linha
-     * nula porque o fallback do componente vem de um bloco sem linha de intent.
+     * The first value of `key` in the line, cut at the space. Tolerant of a null
+     * line because the component fallback comes from a block without an intent
+     * line.
      */
     @Nullable
     private static String valueAfter(@Nullable String line, @NonNull String key) {

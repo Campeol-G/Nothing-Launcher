@@ -5,55 +5,56 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 /**
- * A conta do pager de duas telas. O sinal errado aqui aparece como a tela de
- * destino entrando pelo mesmo lado da atual, e é difícil de enxergar no código.
+ * The two-screen pager arithmetic. The wrong sign here shows up as the
+ * destination screen entering from the same side as the current one, and it is
+ * hard to see in the code.
  */
 public class SlideTransitionMathTest {
 
     private static final float SIZE = 1000f;
 
     @Test
-    public void dedoParaADireitaEmpurraATelaParaADireita() {
+    public void fingerRightPushesScreenRight() {
         assertEquals(250f,
                 SlideTransitionMath.currentTranslation(EdgeGestureLayout.DIRECTION_RIGHT, 250f), 0f);
-        // O destino entra pela esquerda: começa em -1000 e chega a 0.
+        // The destination comes in from the left: it starts at -1000 and reaches 0.
         assertEquals(-750f,
                 SlideTransitionMath.previewTranslation(
                         EdgeGestureLayout.DIRECTION_RIGHT, 250f, SIZE), 0f);
     }
 
     @Test
-    public void dedoParaAEsquerdaEmpurraATelaParaAEsquerda() {
+    public void fingerLeftPushesScreenLeft() {
         assertEquals(-250f,
                 SlideTransitionMath.currentTranslation(EdgeGestureLayout.DIRECTION_LEFT, 250f), 0f);
-        // O destino entra pela direita: começa em +1000 e chega a 0.
+        // The destination comes in from the right: it starts at +1000 and reaches 0.
         assertEquals(750f,
                 SlideTransitionMath.previewTranslation(
                         EdgeGestureLayout.DIRECTION_LEFT, 250f, SIZE), 0f);
     }
 
     @Test
-    public void dedoParaCimaEmpurraATelaParaCima() {
+    public void fingerUpPushesScreenUp() {
         assertEquals(-250f,
                 SlideTransitionMath.currentTranslation(EdgeGestureLayout.DIRECTION_UP, 250f), 0f);
-        // O destino entra por baixo: começa em +1000 e chega a 0.
+        // The destination comes in from below: it starts at +1000 and reaches 0.
         assertEquals(750f,
                 SlideTransitionMath.previewTranslation(
                         EdgeGestureLayout.DIRECTION_UP, 250f, SIZE), 0f);
     }
 
     @Test
-    public void dedoParaBaixoEmpurraATelaParaBaixo() {
+    public void fingerDownPushesScreenDown() {
         assertEquals(250f,
                 SlideTransitionMath.currentTranslation(EdgeGestureLayout.DIRECTION_DOWN, 250f), 0f);
-        // O destino entra por cima: começa em -1000 e chega a 0.
+        // The destination comes in from above: it starts at -1000 and reaches 0.
         assertEquals(-750f,
                 SlideTransitionMath.previewTranslation(
                         EdgeGestureLayout.DIRECTION_DOWN, 250f, SIZE), 0f);
     }
 
     @Test
-    public void noFimOAtualSaiuEDestinoEstaNoLugar() {
+    public void atTheEndCurrentIsOutAndDestinationInPlace() {
         assertEquals(SIZE, SlideTransitionMath.currentTranslation(
                 EdgeGestureLayout.DIRECTION_RIGHT, SIZE), 0f);
         assertEquals(0f, SlideTransitionMath.previewTranslation(
@@ -66,7 +67,7 @@ public class SlideTransitionMathTest {
     }
 
     @Test
-    public void velocidadeDaMolaSegueOSentidoDaTela() {
+    public void springVelocityFollowsTheScreenDirection() {
         assertEquals(800f, SlideTransitionMath.signedVelocity(
                 EdgeGestureLayout.DIRECTION_RIGHT, 800f), 0f);
         assertEquals(-800f, SlideTransitionMath.signedVelocity(

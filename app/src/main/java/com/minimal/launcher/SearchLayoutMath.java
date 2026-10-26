@@ -1,12 +1,13 @@
 package com.minimal.launcher;
 
 /**
- * Onde o resultado único da busca fica na área que sobra entre a barra e o
- * teclado. O centro da tela é o alvo; o teclado manda quando não há espaço.
+ * Where the single search result sits in the area left between the bar and the
+ * keyboard. The center of the screen is the target; the keyboard rules when
+ * there is no room.
  *
- * O bloco visível é centralizado pelo layout dentro de uma área de conteúdo.
- * A translação abaixo é o ajuste fino; quando o conteúdo não cabe, a área de
- * conteúdo cresce e o ScrollView assume, sem translação.
+ * The visible block is centered by the layout inside a content area. The
+ * translation below is the fine adjustment; when the content does not fit, the
+ * content area grows and the ScrollView takes over, without translation.
  */
 public final class SearchLayoutMath {
 
@@ -14,13 +15,13 @@ public final class SearchLayoutMath {
     }
 
     public static final class Placement {
-        /** Altura mínima da área de conteúdo, em px. */
+        /** Minimum height of the content area, in px. */
         public final int viewHeight;
-        /** Deslocamento vertical do bloco visível, em px. */
+        /** Vertical offset of the visible block, in px. */
         public final float translationY;
-        /** O conteúdo passou da área visível e precisa rolar? */
+        /** Did the content overflow the visible area and need to scroll? */
         public final boolean scrolls;
-        /** Centro final do bloco, em px, relativo ao topo da janela. */
+        /** Final center of the block, in px, relative to the window top. */
         public final int centerY;
 
         Placement(int viewHeight, float translationY, boolean scrolls, int centerY) {
@@ -32,11 +33,11 @@ public final class SearchLayoutMath {
     }
 
     /**
-     * @param availableTop    topo da área útil, já abaixo da barra de busca.
-     * @param availableBottom fim da área útil, já acima do teclado.
-     * @param contentHeight   altura do bloco visível (resultado ou dica).
-     * @param screenCenterY   centro da janela, o alvo preferido.
-     * @param marginPx        respiro mínimo do topo e do teclado.
+     * @param availableTop    top of the usable area, already below the search bar.
+     * @param availableBottom end of the usable area, already above the keyboard.
+     * @param contentHeight   height of the visible block (result or hint).
+     * @param screenCenterY   center of the window, the preferred target.
+     * @param marginPx        minimum breathing room from the top and the keyboard.
      */
     public static Placement place(int availableTop,
                                   int availableBottom,
@@ -52,8 +53,8 @@ public final class SearchLayoutMath {
 
         int centerY;
         if (scrolls) {
-            // Sem espaço para centralizar: começa no respiro do topo e o
-            // ScrollView deixa o resto acessível.
+            // No room to center: it starts at the top margin and the ScrollView
+            // leaves the rest reachable.
             centerY = availableTop + margin + height / 2;
         } else {
             int minCenter = availableTop + margin + height / 2;
@@ -61,8 +62,8 @@ public final class SearchLayoutMath {
             centerY = Math.max(minCenter, Math.min(maxCenter, screenCenterY));
         }
 
-        // O bloco é centralizado na área de conteúdo; a translação o leva do
-        // centro dessa área até o centro desejado.
+        // The block is centered in the content area; the translation takes it
+        // from the center of that area to the desired center.
         float currentCenter = availableTop + viewHeight / 2f;
         return new Placement(viewHeight, centerY - currentCenter, scrolls, centerY);
     }

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Busca: paleta própria, barra arredondada no topo, e o resultado único
-  ocupando o centro da tela com o nome bem grande.
+  Search: its own palette, a rounded bar at the top, and the single result
+  filling the center of the screen with a very large name.
 
-  A linha de "outros" existe por um motivo funcional: como só aparece um app por
-  vez, sem ela o usuário não teria como saber que digitar mais uma letra troca o
-  resultado. Deslizar para baixo fecha.
+  The "others" line exists for a functional reason: since only one app shows up at
+  a time, without it the user would have no way to know that typing one more
+  letter swaps the result. Sliding down closes.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

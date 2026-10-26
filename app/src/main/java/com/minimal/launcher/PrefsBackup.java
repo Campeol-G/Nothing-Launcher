@@ -18,23 +18,21 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Cópia das preferências: uma dentro do app, outra num arquivo escolhido pela
- * pessoa.
+ * Preferences copy: one inside the app, another in a file chosen by the person.
  *
- * A cópia interna é reescrita a cada mudança e devolvida sozinha se as
- * preferências aparecerem vazias na largada — o caso de um arquivo de
- * preferências perdido. A exportação sai do app, e sobrevive a qualquer
- * limpeza do aparelho.
+ * The internal copy is rewritten on every change and handed back on its own if
+ * the preferences show up empty at startup — the case of a lost preferences
+ * file. The export leaves the app and survives any device cleanup.
  */
 public final class PrefsBackup {
 
     private static final String FILE = "prefs_backup.txt";
 
-    /** O listener vive aqui: o SharedPreferences só guarda referência fraca. */
+    /** The listener lives here: SharedPreferences only keeps a weak reference. */
     @Nullable
     private static SharedPreferences.OnSharedPreferenceChangeListener listener;
 
-    /** Durante a importação o espelho espera o fim, para não escrever N vezes. */
+    /** During an import the mirror waits for the end, so it does not write N times. */
     private static boolean importing;
 
     private PrefsBackup() {
@@ -45,7 +43,7 @@ public final class PrefsBackup {
                 .getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE);
     }
 
-    /** Registra o espelho: a cópia interna é reescrita a cada mudança. */
+    /** Registers the mirror: the internal copy is rewritten on every change. */
     static void watch(@NonNull Context context) {
         if (listener != null) {
             return;
@@ -60,7 +58,7 @@ public final class PrefsBackup {
         save(app);
     }
 
-    /** Devolve as preferências do espelho quando elas vieram vazias. */
+    /** Hands the mirror's preferences back when they came up empty. */
     static boolean restoreIfEmpty(@NonNull Context context) {
         SharedPreferences prefs = prefs(context);
         if (!prefs.getAll().isEmpty()) {
@@ -78,12 +76,12 @@ public final class PrefsBackup {
         return true;
     }
 
-    /** As preferências em uma linha, para o log da largada. */
-    static String resumo(@NonNull Context context) {
+    /** The preferences on a single line, for the startup log. */
+    static String summary(@NonNull Context context) {
         return serialize(prefs(context).getAll()).replace('\n', ';');
     }
 
-    // ------------------------------------------------------- arquivo interno
+    // ------------------------------------------------------- internal file
 
     private static void save(@NonNull Context context) {
         String text = serialize(prefs(context).getAll());
@@ -92,26 +90,26 @@ public final class PrefsBackup {
         try (FileOutputStream out = new FileOutputStream(temp)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            android.util.Log.w("PREFS", "espelho nao gravado: " + e);
+            android.util.Log.w("PREFS", "mirror not written: " + e);
             return;
         }
-        // Renomear troca o arquivo inteiro de uma vez: um espelho pela metade
-        // seria pior do que nenhum.
+        // Renaming swaps the whole file at once: a half-written mirror would be
+        // worse than none.
         if (!temp.renameTo(target)) {
-            android.util.Log.w("PREFS", "espelho nao trocado: " + target);
+            android.util.Log.w("PREFS", "mirror not swapped: " + target);
         }
     }
 
-    // ------------------------------------------------------ exportação externa
+    // ------------------------------------------------------- external export
 
-    /** Escreve as preferências no arquivo que a pessoa escolheu. */
+    /** Writes the preferences to the file the person chose. */
     public static void exportTo(@NonNull Context context, @NonNull OutputStream out)
             throws IOException {
         out.write(serialize(prefs(context).getAll()).getBytes(StandardCharsets.UTF_8));
         out.flush();
     }
 
-    /** Troca as preferências pelas do arquivo. Devolve quantas chaves entraram. */
+    /** Replaces the preferences with the file's. Returns how many keys came in. */
     public static int importFrom(@NonNull Context context, @NonNull InputStream in)
             throws IOException {
         Map<String, Object> values = parse(read(in));
@@ -128,12 +126,12 @@ public final class PrefsBackup {
         return values.size();
     }
 
-    // ------------------------------------------------------------- formato
+    // -------------------------------------------------------------- format
 
     /**
-     * O formato é uma chave por linha: tipo, chave e valor, separados por tab.
-     * As strings são escapadas, porque a lista de favoritos tem quebra de
-     * linha dentro dela.
+     * The format is one key per line: type, key and value, separated by tabs.
+     * Strings are escaped, because the favorites list has a line break inside
+     * it.
      */
     @NonNull
     static String serialize(@NonNull Map<String, ?> values) {

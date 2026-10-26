@@ -7,13 +7,14 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * A preferência é uma chave de texto no backup; o resto do app só deve ver o
- * enum. Testar o parse aqui evita que um valor antigo vire uma direção errada.
+ * The preference is a text key in the backup; the rest of the app should only see
+ * the enum. Testing the parse here keeps an old value from becoming the wrong
+ * direction.
  */
 public class GestureSettingsTest {
 
     @Test
-    public void leAsTresDirecoesDeRecentes() {
+    public void readsTheThreeRecentsDirections() {
         assertEquals(GestureSettings.Horizontal.LEFT,
                 GestureSettings.Horizontal.fromKey("left"));
         assertEquals(GestureSettings.Horizontal.RIGHT,
@@ -23,7 +24,7 @@ public class GestureSettingsTest {
     }
 
     @Test
-    public void leAsTresDirecoesDeBusca() {
+    public void readsTheThreeSearchDirections() {
         assertEquals(GestureSettings.Vertical.UP,
                 GestureSettings.Vertical.fromKey("up"));
         assertEquals(GestureSettings.Vertical.DOWN,
@@ -33,20 +34,20 @@ public class GestureSettingsTest {
     }
 
     @Test
-    public void valorAusenteOuInvalidoUsaOPadrao() {
-        // Recentes sempre abriu para os dois lados; busca sempre abriu para cima.
+    public void missingOrInvalidValueUsesTheDefault() {
+        // Recents has always opened to both sides; search has always opened upward.
         assertEquals(GestureSettings.Horizontal.BOTH,
                 GestureSettings.Horizontal.fromKey(null));
         assertEquals(GestureSettings.Horizontal.BOTH,
-                GestureSettings.Horizontal.fromKey("qualquer"));
+                GestureSettings.Horizontal.fromKey("anything"));
         assertEquals(GestureSettings.Vertical.UP,
                 GestureSettings.Vertical.fromKey(null));
         assertEquals(GestureSettings.Vertical.UP,
-                GestureSettings.Vertical.fromKey("lado"));
+                GestureSettings.Vertical.fromKey("sideways"));
     }
 
     @Test
-    public void cadaPreferenciaLiberaSoAsSuasDirecoes() {
+    public void eachPreferenceAllowsOnlyItsDirections() {
         assertTrue(GestureSettings.Horizontal.LEFT.allowsLeft());
         assertFalse(GestureSettings.Horizontal.LEFT.allowsRight());
 
@@ -67,7 +68,7 @@ public class GestureSettingsTest {
     }
 
     @Test
-    public void aChaveGravadaEaMesmaQueSeLe() {
+    public void storedKeyIsTheSameOneThatIsRead() {
         for (GestureSettings.Horizontal value : GestureSettings.Horizontal.values()) {
             assertEquals(value, GestureSettings.Horizontal.fromKey(value.key()));
         }

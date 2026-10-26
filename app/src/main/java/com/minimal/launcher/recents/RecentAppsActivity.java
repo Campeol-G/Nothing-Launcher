@@ -33,61 +33,61 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Apps usados recentemente, em só texto.
+ * Recently used apps, in text only.
  *
- * Sem ícone nem miniatura, como a tela inicial. O X é a única diferença:
- * encerrar o app é o que ele tenta por baixo, e pode não acontecer. App fora
- * da lista do launcher e sem permissão de dados de uso: a tela diz como
- * conseguir.
+ * No icon and no thumbnail, like the home screen. The X is the only difference:
+ * killing the app is what it tries underneath, and it may not happen. An app
+ * outside the launcher's list and without usage-data permission: the screen says
+ * how to get it.
  */
 public final class RecentAppsActivity extends AppCompatActivity
         implements RecentListAdapter.Callback, RecentAppsSource.Callback,
         EdgeGestureLayout.SideGestureBlocker {
 
-    /** O app do Shizuku, para o aviso levar direto à tela dele. */
+    /** The Shizuku app, so the notice leads straight to its screen. */
     private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
 
     /**
-     * Um terço da linha, e não a metade padrão do ItemTouchHelper:
-     * atravessar metade para confirmar algo já decidido é pedir precisão de
-     * comando. Não é tão baixo que o arrasto de rolagem apague.
+     * A third of the row, not ItemTouchHelper's default half: crossing half to
+     * confirm something already decided is asking for commander precision. It is
+     * not so low that a scrolling drag dismisses.
      */
-    private static final float LIMIAR_APAGAR = 0.35f;
+    private static final float DISMISS_THRESHOLD = 0.35f;
 
     /**
-     * De que lado a tela entra quando ela foi aberta por arrasto: o lado pelo
-     * qual ela entra, e não a direção do dedo — quem converte é quem monta o
-     * intent.
+     * From which side the screen enters when it was opened by a drag: the side it
+     * enters from, not the finger's direction — whoever builds the intent does the
+     * conversion.
      */
-    private static final String EXTRA_LADO = "minimal.launcher/LADO";
-    private static final int LADO_NENHUM = 0;
-    private static final int LADO_DA_ESQUERDA = 1;
-    private static final int LADO_DA_DIREITA = 2;
+    private static final String EXTRA_SIDE = "minimal.launcher/SIDE";
+    private static final int SIDE_NONE = 0;
+    private static final int SIDE_LEFT = 1;
+    private static final int SIDE_RIGHT = 2;
 
-    /** O preview da tela de origem já fez a entrada; não repetir a animação. */
-    private static final String EXTRA_JA_ANIMADO = "minimal.launcher/RECENTS_JA_ANIMADO";
+    /** The source screen's preview already did the entry; do not repeat the animation. */
+    private static final String EXTRA_ALREADY_ANIMATED = "minimal.launcher/RECENTS_ALREADY_ANIMATED";
 
     /**
-     * @param dragDirecao EdgeGestureLayout.DIRECTION_RIGHT para o dedo ter ido
-     *                    para a direita; a tela entra pela esquerda.
+     * @param dragDirection EdgeGestureLayout.DIRECTION_RIGHT when the finger went
+     *                      right; the screen enters from the left.
      */
     @NonNull
-    public static Intent intentEnteringFrom(@NonNull Context context, int dragDirecao) {
+    public static Intent intentEnteringFrom(@NonNull Context context, int dragDirection) {
         return new Intent(context, RecentAppsActivity.class)
-                .putExtra(EXTRA_LADO, dragDirecao == EdgeGestureLayout.DIRECTION_RIGHT
-                        ? LADO_DA_ESQUERDA : LADO_DA_DIREITA);
+                .putExtra(EXTRA_SIDE, dragDirection == EdgeGestureLayout.DIRECTION_RIGHT
+                        ? SIDE_LEFT : SIDE_RIGHT);
     }
 
-    /** O preview já mostrou a tela; a activity real entra sem animação própria. */
+    /** The preview already showed the screen; the real activity enters without its own animation. */
     @NonNull
-    public static Intent intentAfterPreview(@NonNull Context context, int dragDirecao) {
-        return intentEnteringFrom(context, dragDirecao).putExtra(EXTRA_JA_ANIMADO, true);
+    public static Intent intentAfterPreview(@NonNull Context context, int dragDirection) {
+        return intentEnteringFrom(context, dragDirection).putExtra(EXTRA_ALREADY_ANIMATED, true);
     }
 
     /**
-     * O DismissedStore e o ShizukuTaskKiller nascem no onCreate, e não em
-     * inicializador de campo: um inicializador roda antes de o Context ser
-     * anexado, e o getApplicationContext() do store devolveria null.
+     * DismissedStore and ShizukuTaskKiller are born in onCreate, not in a field
+     * initializer: an initializer runs before the Context is attached, and the
+     * store's getApplicationContext() would return null.
      */
     private ShizukuTaskKiller killer;
     private Prefs prefs;
@@ -102,33 +102,33 @@ public final class RecentAppsActivity extends AppCompatActivity
     private RecentsVerticalGesture verticalGesture;
 
     /**
-     * Qual leitura a tela está mostrando: cada onResume enfileira uma leitura,
-     * e sem este número uma leitura antiga pode chegar depois do X e repor a
-     * linha que o usuário acabou de tirar.
+     * Which read the screen is showing: every onResume queues a read, and without
+     * this number an old read can arrive after the X and put back the row the user
+     * just removed.
      */
     private int loadToken;
 
     /**
-     * De que lado a tela entrou, para o voltar sair pelo mesmo lado. Guardado
-     * mesmo sem animação: atalho do sistema também precisa saber o lado.
+     * From which side the screen entered, so going back leaves through the same
+     * side. Kept even without an animation: a system shortcut also needs to know
+     * the side.
      */
-    private int ladoDeEntrada = LADO_NENHUM;
+    private int entrySide = SIDE_NONE;
 
-    /** A primeira volta pode estar no meio da animação de entrada. */
-    private boolean primeiraEntrada = true;
+    /** The first return may be in the middle of the entry animation. */
+    private boolean firstEntry = true;
 
     /**
-     * Os apps que a tela mostra, para o "limpar tudo" saber o que encerrar. Não
-     * é a lista do adapter: é sem o botão do fim.
+     * The apps the screen shows, so "clear all" knows what to kill. It is not the
+     * adapter's list: it has no footer entry.
      */
     private final List<AppEntry> shown = new ArrayList<>();
 
     /**
-     * De onde a lista está na tela, para converter o toque em coordenada dela.
-     * Reaproveitado porque a lista não anda entre um DOWN e o arrasto que ele
-     * começa.
+     * Where the list sits on screen, to convert the touch into its coordinates.
+     * Reused because the list does not move between a DOWN and the drag it starts.
      */
-    private final int[] origemDaLista = new int[2];
+    private final int[] listOrigin = new int[2];
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -136,8 +136,7 @@ public final class RecentAppsActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_recent_apps);
 
-        EdgeGestureLayout raiz = findViewById(R.id.root);
-        root = raiz;
+        root = findViewById(R.id.root);
         list = findViewById(R.id.recent_apps_list);
         hintScroll = findViewById(R.id.recent_hint_scroll);
         hint = findViewById(R.id.recent_hint);
@@ -150,60 +149,62 @@ public final class RecentAppsActivity extends AppCompatActivity
         ThemeHelper.applySystemBars(this);
         ThemeHelper.paint(this, root, false);
 
-        // Para cima abre a busca; para baixo fecha. No centro, a lista rola
-        // primeiro; nas beiradas, subir abre a busca mesmo com a lista cheia.
+        // Up opens search; down closes. In the center, the list scrolls first; at
+        // the edges, pulling up opens search even with a full list.
         ViewGroup previewHost = findViewById(R.id.preview_host);
         verticalGesture = new RecentsVerticalGesture(this, root, previewHost,
-                this::sairParaBaixo);
+                this::exitDownward);
         verticalGesture.bind(list);
 
-        // Arrasto horizontal fecha, para os dois lados: o inverso exato do
-        // gesto que abriu a tela. Fechar não depende da preferência de abrir.
+        // The horizontal drag closes, both ways: the exact inverse of the gesture
+        // that opened the screen. Closing does not depend on the opening
+        // preference.
         root.setSideGesture(true, true, new EdgeGestureLayout.OnGestureListener() {
             @Override
             public void onGestureComplete(int direction) {
-                sairParaO(direction);
+                exitToward(direction);
             }
         });
 
-        // ...mas só onde não há app. Decidido no DOWN, e não a cada MOVE: o
-        // dono do gesto é de onde o dedo partiu.
+        // ...but only where there is no app. Decided on DOWN, not on every MOVE:
+        // the gesture's owner is where the finger started.
         root.setSideGestureBlocker(this);
 
-        // O voltar do Android fecha a tela pelo mesmo lado em que ela entrou.
-        // Sem isto é um corte seco no meio de um launcher que desliza.
+        // Android back closes the screen through the same side it entered from.
+        // Without this it is a hard cut in the middle of a launcher that slides.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                // Entrou pela esquerda, sai pela direita: a dobra é a mesma
-                // das duas pontas. Sem lado, sai pela direita.
-                sairParaO(ladoDeEntrada == LADO_DA_DIREITA
+                // Entered from the left, leaves to the right: the same fold as
+                // both ends. With no side, it leaves to the right.
+                exitToward(entrySide == SIDE_RIGHT
                         ? EdgeGestureLayout.DIRECTION_LEFT
                         : EdgeGestureLayout.DIRECTION_RIGHT);
             }
         });
 
-        // Se veio por arrasto, a tela entra deslizando pelo lado oposto ao
-        // dedo. Quando veio do preview, ele já fez essa entrada.
-        ladoDeEntrada = getIntent().getIntExtra(EXTRA_LADO, LADO_NENHUM);
-        boolean jaAnimado = getIntent().getBooleanExtra(EXTRA_JA_ANIMADO, false);
-        if (savedInstanceState == null && !jaAnimado) {
-            animarEntrada(getIntent());
+        // If it came from a drag, the screen enters sliding from the side opposite
+        // the finger. When it came from the preview, that already did this entry.
+        entrySide = getIntent().getIntExtra(EXTRA_SIDE, SIDE_NONE);
+        boolean alreadyAnimated = getIntent().getBooleanExtra(EXTRA_ALREADY_ANIMATED, false);
+        if (savedInstanceState == null && !alreadyAnimated) {
+            animateEntry(getIntent());
         }
 
-        LinearLayoutManager linhas = new LinearLayoutManager(this);
-        // A lista se levanta do botão, e não do topo: sem isto o primeiro app
-        // nasce colado no status bar.
-        linhas.setStackFromEnd(true);
-        list.setLayoutManager(linhas);
+        LinearLayoutManager lines = new LinearLayoutManager(this);
+        // The list rises from the button, not from the top: without this the first
+        // app is born glued to the status bar.
+        lines.setStackFromEnd(true);
+        list.setLayoutManager(lines);
         list.setAdapter(adapter = new RecentListAdapter(this, new ArrayList<>(), this));
 
-        // O arrasto que apaga a linha vive no RecyclerView: sem a recusa os
-        // dois escutam o mesmo arrasto e a tela fecha junto com a linha.
-        ligarArrastoParaApagar();
+        // The drag that dismisses the row lives in the RecyclerView: without the
+        // refusal both listen to the same drag and the screen closes along with the
+        // row.
+        enableSwipeToDismiss();
 
-        // O pé e a dica usam o mesmo estilo das linhas de apps: fonte e cor em
-        // runtime, como o adapter faz.
+        // The footer and the hint use the same style as the app rows: font and
+        // color at runtime, as the adapter does.
         int foreground = ThemeHelper.getHomeForegroundColor(this);
         float scale = LauncherUtils.getFontScale(this);
         for (TextView footer : new TextView[]{clearAll, hint}) {
@@ -215,30 +216,30 @@ public final class RecentAppsActivity extends AppCompatActivity
         hint.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.recent_hint_size) * scale);
 
-        // O "Limpar tudo" é uma view fixa, e não uma linha: mesma área de toque
-        // sempre.
+        // "Clear all" is a fixed view, not a row: same touch area every time.
         clearAll.setOnClickListener(v -> onClearAll());
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (primeiraEntrada) {
-            // A primeira volta pode estar no meio da animação de entrada; o
-            // preview já deixou a tela no lugar quando veio do gesto.
-            primeiraEntrada = false;
+        if (firstEntry) {
+            // The first return may be in the middle of the entry animation; the
+            // preview already left the screen in place when it came from the
+            // gesture.
+            firstEntry = false;
         } else {
             verticalGesture.reset();
             root.setAlpha(1f);
         }
-        // Reler a cada volta: a lista é do sistema, e o uso dos últimos minutos
-        // é justamente o que muda enquanto a tela está fechada.
+        // Re-read on every return: the list belongs to the system, and the last
+        // few minutes of usage is exactly what changes while the screen is closed.
         final int token = ++loadToken;
-        // O consentimento entra assim que a tela abre, não no primeiro X.
+        // Consent goes out as soon as the screen opens, not on the first X.
         killer.requestPermission();
         RecentAppsSource.loadAsync(this, (entries, shizukuMissing) -> {
-            // Uma leitura que já não é a atual não repõe nada: senão ela traz
-            // de volta a linha que o X acabou de tirar.
+            // A read that is no longer current restores nothing: otherwise it
+            // brings back the row the X just removed.
             if (token != loadToken || isFinishing() || isDestroyed()) {
                 return;
             }
@@ -246,7 +247,7 @@ public final class RecentAppsActivity extends AppCompatActivity
         });
     }
 
-    // -------------------------------------------------------------- lista
+    // --------------------------------------------------------------- list
 
     @Override
     public void onLoaded(@NonNull List<AppEntry> entries, boolean shizukuMissing) {
@@ -254,9 +255,9 @@ public final class RecentAppsActivity extends AppCompatActivity
             return;
         }
         if (shizukuMissing) {
-            // Sem Shizuku não há lista de tasks, e a lista velha não vale
-            // nada: escondê-la, senão a pessoa lê "nada aberto" e o aviso ao
-            // mesmo tempo.
+            // Without Shizuku there is no task list, and the old list is worth
+            // nothing: hide it, otherwise the person reads "nothing open" and the
+            // notice at the same time.
             shown.clear();
             adapter.setItems(new ArrayList<>());
             list.setVisibility(View.GONE);
@@ -270,21 +271,21 @@ public final class RecentAppsActivity extends AppCompatActivity
     }
 
     private void publish() {
-        // A lista não tem a linha do "Limpar tudo": ele é uma view fixa no pé.
+        // The list has no "Clear all" row: it is a fixed view in the footer.
         adapter.setItems(shown);
         list.setVisibility(View.VISIBLE);
-        atualizarPe();
+        updateFooter();
     }
 
     /**
-     * O pé da tela, que é uma função da lista e nada mais. Sem nenhum app o
-     * "Limpar tudo" some — limpar uma lista vazia não é ação, é um botão que
-     * mente. Fora de publish() porque o onDismiss republicar ali cancelaria a
-     * animação de saída.
+     * The screen footer, which is a function of the list and nothing else. With
+     * no app at all, "Clear all" disappears — clearing an empty list is not an
+     * action, it is a button that lies. Outside publish() because onDismiss
+     * republishing there would cancel the exit animation.
      */
-    private void atualizarPe() {
+    private void updateFooter() {
         if (shown.isEmpty()) {
-            // Lista vazia é estado real, e não é acionável.
+            // An empty list is a real state, and it is not actionable.
             clearAll.setVisibility(View.GONE);
             showHint(R.string.recent_empty, null);
         } else {
@@ -294,31 +295,31 @@ public final class RecentAppsActivity extends AppCompatActivity
     }
 
     /**
-     * @param action há algo a fazer? Então a linha abre algo. Uma linha só
-     *               informativa não pode abrir a tela errada.
+     * @param action is there something to do? Then the line opens something. An
+     *               informational line alone cannot open the wrong screen.
      */
     private void showHint(int text, @Nullable Runnable action) {
         boolean link = action != null;
         hint.setText(text);
-        // O listener vem antes do setClickable: setOnClickListener(null) liga o
-        // flag CLICKABLE de novo, e a frase voltaria a ser clicável.
+        // The listener comes before setClickable: setOnClickListener(null) turns
+        // the CLICKABLE flag back on, and the sentence would be clickable again.
         hint.setOnClickListener(link ? v -> action.run() : null);
         hint.setClickable(link);
         hint.setFocusable(link);
-        // O fundo de toque só no que é link: informação que acende quando se
-        // toca nela é botão com nome de frase.
+        // The touch background only on what is a link: information that lights up
+        // when touched is a button with a sentence's name.
         hint.setBackground(link ? ripple() : null);
-        // Esmaecida só quando é informação; com ação, é a única instrução da
-        // tela.
+        // Dimmed only when it is information; with an action, it is the screen's
+        // only instruction.
         hint.setAlpha(link ? 1f : 0.7f);
         hintScroll.setVisibility(View.VISIBLE);
         hint.setVisibility(View.VISIBLE);
-        // Sem apps, a dica é o que pode rolar. Com apps, quem manda no gesto
-        // continua sendo a lista.
+        // With no apps, the tip is what can scroll. With apps, the list still
+        // rules the gesture.
         verticalGesture.bind(shown.isEmpty() ? hintScroll : list);
     }
 
-    /** selectableItemBackground é resolvido pelo tema; não existe como recurso. */
+    /** selectableItemBackground is resolved by the theme; it does not exist as a resource. */
     @Nullable
     private android.graphics.drawable.Drawable ripple() {
         TypedValue value = new TypedValue();
@@ -338,9 +339,9 @@ public final class RecentAppsActivity extends AppCompatActivity
     }
 
     /**
-     * Abrir o Shizuku é a única forma de a tela ter lista: não há como ler as
-     * tasks de um app de terceiro sem ele. Apontar para o Shizuku é um toque
-     * na linha de texto, e não um botão.
+     * Opening Shizuku is the only way for the screen to have a list: there is no
+     * reading a third-party app's tasks without it. Pointing to Shizuku is a tap
+     * on the text line, not a button.
      */
     private void openShizuku() {
         try {
@@ -348,12 +349,12 @@ public final class RecentAppsActivity extends AppCompatActivity
                     .setData(android.net.Uri.parse("package:" + SHIZUKU_PACKAGE))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException noSuchScreen) {
-            // ROM sem essa tela de configurações: a linha de texto já diz o que
-            // fazer.
+            // ROM without that settings screen: the text line already says what to
+            // do.
         }
     }
 
-    // -------------------------------------------------------------- toques
+    // -------------------------------------------------------------- touches
 
     @Override
     public void onAppClick(@NonNull AppEntry entry) {
@@ -362,25 +363,25 @@ public final class RecentAppsActivity extends AppCompatActivity
 
     @Override
     public void onDismiss(@NonNull AppEntry entry, int position) {
-        // A dispensa vai primeiro: é o que tira o app da lista e sobrevive à
-        // falta de Shizuku. O instante é o do relógio monotônico: um app
-        // reaberto tem task mais nova e volta sozinho.
+        // The dismissal goes first: it is what takes the app off the list and
+        // survives the lack of Shizuku. The instant is the monotonic clock's: a
+        // reopened app has a newer task and comes back on its own.
         dismissedStore.dismiss(entry.packageName, android.os.SystemClock.elapsedRealtime());
         shown.remove(entry);
         RecentAppsSource.removeFromCache(entry.packageName);
         adapter.removeAt(position);
-        atualizarPe();
+        updateFooter();
         killOffMainThread(() -> killer.kill(entry.packageName));
     }
 
-    // -------------------------------------------------------------- gesto
+    // -------------------------------------------------------------- gesture
 
     /**
-     * Arrasto que apaga a linha, para os dois lados. É o mesmo caminho do X, e
-     * os dois de propósito: o X é o alvo que o dedo acha sem olhar. Só
-     * dispensa, não arrasta: a ordem das linhas é a do sistema.
+     * Swipe that dismisses the row, both ways. It is the same path as the X, and
+     * both on purpose: the X is the target the finger finds without looking. It
+     * only dismisses, it does not reorder: the row order is the system's.
      */
-    private void ligarArrastoParaApagar() {
+    private void enableSwipeToDismiss() {
         new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
                 0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
             @Override
@@ -391,61 +392,62 @@ public final class RecentAppsActivity extends AppCompatActivity
             }
 
             @Override
-            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direcao) {
-                // A posição vem do holder, não do gesto: entre o arrasto e este
-                // callback a lista pode ter rolado.
-                int posicao = viewHolder.getBindingAdapterPosition();
-                if (posicao == RecyclerView.NO_POSITION || posicao >= shown.size()) {
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                // The position comes from the holder, not from the gesture: between
+                // the drag and this callback the list may have scrolled.
+                int position = viewHolder.getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION || position >= shown.size()) {
                     return;
                 }
-                onDismiss(shown.get(posicao), posicao);
+                onDismiss(shown.get(position), position);
             }
 
             @Override
             public float getSwipeThreshold(@NonNull RecyclerView.ViewHolder viewHolder) {
-                return LIMIAR_APAGAR;
+                return DISMISS_THRESHOLD;
             }
         }).attachToRecyclerView(list);
     }
 
     /**
-     * O arrasto lateral é desta tela, ou de um app? Responde ao DOWN, quando
-     * ainda se sabe de onde o dedo partiu. findChildViewUnder devolve null no
-     * que não é linha: o vazio de cima, porque a lista cresce de baixo para
-     * cima, e o respiro do padding.
+     * Does the side drag belong to this screen, or to an app? It answers on DOWN,
+     * when it is still known where the finger started. findChildViewUnder returns
+     * null on what is not a row: the empty space above, because the list grows
+     * from the bottom up, and the padding breathing room.
      */
     @Override
-    public boolean temAppEm(float rawX, float rawY) {
-        list.getLocationOnScreen(origemDaLista);
-        return list.findChildViewUnder(rawX - origemDaLista[0], rawY - origemDaLista[1]) != null;
+    public boolean hasAppAt(float rawX, float rawY) {
+        list.getLocationOnScreen(listOrigin);
+        return list.findChildViewUnder(rawX - listOrigin[0], rawY - listOrigin[1]) != null;
     }
 
     /**
-     * A tela entra pelo lado oposto ao do dedo: arrastou para a direita, vem
-     * da esquerda, e a animação só confirma o lado para onde o olho já sabe.
-     * Sem arrasto na origem, sem animação — deslizar sozinha é enfeite.
+     * The screen enters from the side opposite the finger: dragged right, it comes
+     * from the left, and the animation only confirms the side the eye already
+     * knows. With no drag at the origin, no animation — sliding on its own is
+     * decoration.
      */
-    private void animarEntrada(@NonNull Intent deOnde) {
-        ladoDeEntrada = deOnde.getIntExtra(EXTRA_LADO, LADO_NENHUM);
-        if (ladoDeEntrada == LADO_NENHUM) {
+    private void animateEntry(@NonNull Intent from) {
+        entrySide = from.getIntExtra(EXTRA_SIDE, SIDE_NONE);
+        if (entrySide == SIDE_NONE) {
             return;
         }
-        SlideAnimation.entrarDoLado(root,
-                ladoDeEntrada == LADO_DA_ESQUERDA
-                        ? SlideAnimation.LADO_ESQUERDO : SlideAnimation.LADO_DIREITO);
+        SlideAnimation.enterFromSide(root,
+                entrySide == SIDE_LEFT
+                        ? SlideAnimation.SIDE_LEFT : SlideAnimation.SIDE_RIGHT);
     }
 
-    /** A tela sai na direção do dedo, pelo mesmo caminho do de abrir, ao contrário. */
-    private void sairParaO(int direcao) {
-        SlideAnimation.sairParaOLado(root, direcao, this::finish);
+    /** The screen leaves in the finger's direction, through the same path as opening, reversed. */
+    private void exitToward(int direction) {
+        SlideAnimation.exitToSide(root, direction, this::finish);
     }
 
-    /** Desce para fechar, com a mesma animação que a busca usa. */
-    private void sairParaBaixo() {
-        SlideAnimation.sairParaBaixo(root, this::finish);
+    /** Goes down to close, with the same animation search uses. */
+    private void exitDownward() {
+        SlideAnimation.exitToBottom(root, this::finish);
     }
 
-    /** O pé da tela chama isto. Não vem do adapter: o botão saiu da lista. */
+    /** The screen footer calls this. It does not come from the adapter: the button left the list. */
     public void onClearAll() {
         List<String> packages = new ArrayList<>(shown.size());
         for (AppEntry entry : shown) {
@@ -459,9 +461,10 @@ public final class RecentAppsActivity extends AppCompatActivity
     }
 
     /**
-     * Encerrar fora da main thread: `newProcess` do Shizuku é transação de
-     * binder bloqueante, e o "limpar tudo" faria uma por app. Quem chama tira
-     * a linha antes, porque encerrar é o bônus e a resposta visível não espera.
+     * Kills off the main thread: Shizuku's `newProcess` is a blocking binder
+     * transaction, and "clear all" would make one per app. The caller removes the
+     * row first, because killing is the bonus and the visible answer does not wait
+     * for it.
      */
     private void killOffMainThread(@NonNull Runnable kill) {
         AppRepository.get(this).executeAsync(kill, () -> {
@@ -469,7 +472,7 @@ public final class RecentAppsActivity extends AppCompatActivity
                 return;
             }
             if (!killer.isAvailable()) {
-                // Saíram da lista mas seguem rodando: é o que o X promete.
+                // They left the list but keep running: that is what the X promises.
                 showHint(R.string.recent_shizuku_missing, null);
             }
         });

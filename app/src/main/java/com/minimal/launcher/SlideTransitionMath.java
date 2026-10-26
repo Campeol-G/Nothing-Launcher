@@ -1,15 +1,16 @@
 package com.minimal.launcher;
 
 /**
- * O sinal do pager: a tela atual sai na direção do dedo e a de destino entra
- * pelo lado oposto. Sem Android dentro para poder testar as quatro direções.
+ * The pager's sign convention: the current screen leaves in the finger's
+ * direction and the destination comes in from the opposite side. No Android
+ * inside, so all four directions can be tested.
  */
 public final class SlideTransitionMath {
 
     private SlideTransitionMath() {
     }
 
-    /** Tradução da tela atual, em px, para a direção do dedo. */
+    /** Translation of the current screen, in px, for the finger's direction. */
     public static float currentTranslation(int direction, float distance) {
         switch (direction) {
             case EdgeGestureLayout.DIRECTION_RIGHT:
@@ -24,8 +25,8 @@ public final class SlideTransitionMath {
     }
 
     /**
-     * Tradução do preview, em px. Ele começa fora da tela do lado oposto e
-     * chega a zero quando {@code distance == size}.
+     * Preview translation, in px. It starts off screen on the opposite side and
+     * reaches zero when {@code distance == size}.
      */
     public static float previewTranslation(int direction, float distance, float size) {
         switch (direction) {
@@ -41,9 +42,9 @@ public final class SlideTransitionMath {
     }
 
     /**
-     * A velocidade de soltura no sinal do eixo da tela, para a mola. A entrada
-     * é sempre positiva, no sentido do gesto; a tela atual e o preview andam
-     * juntos para o mesmo lado.
+     * Release velocity in the screen axis' sign, for the spring. The input is
+     * always positive, along the gesture direction; the current screen and the
+     * preview move together to the same side.
      */
     public static float signedVelocity(int direction, float velocity) {
         switch (direction) {

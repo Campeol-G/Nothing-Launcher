@@ -27,14 +27,14 @@ import com.minimal.launcher.apps.AppRepository;
 import java.util.List;
 
 /**
- * Busca por qualquer app instalado, com um único resultado por vez: o app que
- * melhor responde ao texto, mais a contagem dos que ficaram de fora. O
- * ranqueamento é o do enter, por isso "tk" acha TikTok.
+ * Search across every installed app, with a single result at a time: the app
+ * that best answers the text, plus a count of the ones left out. Ranking is the
+ * enter one, which is why "tk" finds TikTok.
  */
 public final class SearchActivity extends AppCompatActivity implements AppMenu.Listener {
 
-    /** A Home já mostrou o preview e a tela não deve entrar de baixo de novo. */
-    private static final String EXTRA_JA_ANIMADO = "minimal.launcher/SEARCH_JA_ANIMADO";
+    /** Home already showed the preview and the screen must not slide up again. */
+    private static final String EXTRA_ALREADY_ANIMATED = "minimal.launcher/SEARCH_ALREADY_ANIMATED";
 
     private EdgeGestureLayout root;
     private EditText search;
@@ -45,31 +45,31 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     private ScrollView resultScroll;
     private View resultContent;
     private RecentsGesture recentsGesture;
-    private boolean primeiraEntrada = true;
+    private boolean firstEntry = true;
 
-    /** O app que o resultado atual representa. Fonte de verdade do clique. */
+    /** The app the current result stands for. Source of truth for the click. */
     @Nullable
     private AppEntry match;
 
     /**
-     * Qual consulta o resultado na tela responde. A busca é assíncrona: a
-     * resposta de "tk" pode chegar depois da de "tikt", e o número descarta a
-     * velha em vez de sobrescrever o que o usuário vê agora.
+     * Which query the result on screen answers. Search is asynchronous: the
+     * answer for "tk" can arrive after the one for "tikt", and the number
+     * discards the old one instead of overwriting what the user sees now.
      */
     private int queryToken;
 
-    /** A activity está em primeiro plano? Só interessa quando o teclado some. */
+    /** Is the activity in the foreground? Only matters when the keyboard goes away. */
     private boolean resumed;
 
-    /** O teclado já esteve visível nesta tela? Antes disso, ele não "sumiu". */
+    /** Has the keyboard been visible on this screen before? Before that, it did not "go away". */
     private boolean keyboardSeen;
-    /** A tela já está saindo. Dois caminhos podem pedir a saída quase juntos. */
-    private boolean saindo;
+    /** The screen is already leaving. Two paths can ask for the exit almost together. */
+    private boolean leaving;
 
-    /** A tela já está no lugar: o preview da Home fez a animação de entrada. */
+    /** The screen is already in place: Home's preview did the entry animation. */
     @NonNull
     public static Intent intentAfterPreview(@NonNull Context context) {
-        return new Intent(context, SearchActivity.class).putExtra(EXTRA_JA_ANIMADO, true);
+        return new Intent(context, SearchActivity.class).putExtra(EXTRA_ALREADY_ANIMATED, true);
     }
 
     @Override
@@ -87,9 +87,9 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         resultScroll = findViewById(R.id.search_result_scroll);
         resultContent = findViewById(R.id.search_result_content);
 
-        // O teclado muda a altura da área do resultado; o ajuste fino de
-        // posição precisa ser refeito depois que o layout assentar. O bloco
-        // visível também avisa quando o texto o deixa mais alto ou mais baixo.
+        // The keyboard changes the result area's height; the fine position
+        // adjustment has to be redone after the layout settles. The visible
+        // block also reports when the text makes it taller or shorter.
         resultScroll.addOnLayoutChangeListener((v, left, top, right, bottom,
                                                  oldLeft, oldTop, oldRight, oldBottom) ->
                 positionResult());
@@ -99,36 +99,38 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         resultBlock.addOnLayoutChangeListener(visibleLayout);
         emptyHint.addOnLayoutChangeListener(visibleLayout);
 
-        // O teclado é precondição da tela: ela precisa saber quando ele sai.
-        aplicarInsets();
+        // The keyboard is a precondition of this screen: it needs to know when it leaves.
+        applyInsets();
         ThemeHelper.applySystemBars(this);
 
         ThemeHelper.paint(this, root, true);
         SearchScreenStyle.apply(this, root);
 
-        // A tela sobe de baixo, como uma gaveta; sem isto aparecia no meio do
-        // gesto. O preview da Home já fez a entrada, então ele pula a animação.
-        boolean jaAnimado = getIntent().getBooleanExtra(EXTRA_JA_ANIMADO, false);
-        if (savedInstanceState == null && !jaAnimado) {
-            SlideAnimation.entrarDeBaixo(root);
+        // The screen comes up from the bottom, like a drawer; without this it
+        // appeared in the middle of the gesture. Home's preview already did the
+        // entry, so it skips the animation.
+        boolean alreadyAnimated = getIntent().getBooleanExtra(EXTRA_ALREADY_ANIMATED, false);
+        if (savedInstanceState == null && !alreadyAnimated) {
+            SlideAnimation.enterFromBottom(root);
         }
 
-        // Para baixo fecha a busca: a gaveta de notificações abre pela borda
-        // superior; a faixa do sistema é do arrasto para cima, que disputa o home.
+        // Down closes search: the notification shade opens from the top edge; the
+        // system band belongs to the upward drag, which disputes Home.
         root.setEdgeGesture(EdgeGestureLayout.DIRECTION_DOWN, resultScroll,
-                EdgeGestureLayout.OnGestureListener.simple(this::fecharDeslizando));
+                EdgeGestureLayout.OnGestureListener.simple(this::closeBySliding));
 
-        // O voltar do sistema passa pelo mesmo caminho, com a animação.
+        // The system back goes through the same path, with the animation.
         getOnBackPressedDispatcher().addCallback(this,
                 new androidx.activity.OnBackPressedCallback(true) {
                     @Override
                     public void handleOnBackPressed() {
-                        fecharDeslizando();
+                        closeBySliding();
                     }
                 });
 
-        // Aqui o horizontal abre os recentes: o arrasto para trás, que fecharia
-        // a busca, vira abrir. Fechar fica com o voltar e o gesto de descer.
+        // Here the horizontal gesture opens recents: the backward drag, which
+        // would close search, becomes opening. Closing stays with back and the
+        // downward gesture.
         ViewGroup previewHost = findViewById(R.id.preview_host);
         recentsGesture = new RecentsGesture(this, root, previewHost);
         recentsGesture.bind();
@@ -173,12 +175,13 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * Os insets da tela, incluindo o espaço do teclado. Não é recriada ao
-     * girar: o recálculo com a orientação nova fica no onConfigurationChanged.
+     * The screen's insets, including the keyboard space. It is not recreated on
+     * rotation: recalculating with the new orientation happens in
+     * onConfigurationChanged.
      */
-    private void aplicarInsets() {
-        // O teclado cobre a tela nos dois sentidos; reservar só na paisagem
-        // deixava o resultado atrás dele no retrato.
+    private void applyInsets() {
+        // The keyboard covers the screen in both orientations; reserving it only
+        // in landscape left the result behind it in portrait.
         ThemeHelper.applyInsets(this, root, 26, 22, 10,
                 this::onKeyboardVisibilityChanged, true);
     }
@@ -186,18 +189,18 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        // Só os insets dependem da orientação aqui. A tipografia não: ela mede a borda mais longa, igual nos dois sentidos.
-        aplicarInsets();
+        // Only the insets depend on orientation here. Not the typography: it measures the longest edge, the same in both orientations.
+        applyInsets();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         resumed = true;
-        if (primeiraEntrada) {
-            // A primeira entrada pode estar animando (gaveta) ou já ter sido
-            // feita pelo preview da Home. Limpar agora cortaria a animação.
-            primeiraEntrada = false;
+        if (firstEntry) {
+            // The first entry may be animating (drawer) or may already have been
+            // done by Home's preview. Clearing now would cut the animation.
+            firstEntry = false;
         } else {
             recentsGesture.bind();
             recentsGesture.reset();
@@ -209,7 +212,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     @Override
     protected void onPause() {
         resumed = false;
-        // Sem fechar o teclado, os recentes aparecem por cima da tela nova — o pior num launcher, de fundo sólido.
+        // Without closing the keyboard, recents show up over the new screen — the worst thing in a launcher, with a solid background.
         hideKeyboard();
         super.onPause();
     }
@@ -217,16 +220,18 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        // A janela nem sempre tem foco no primeiro onResume, e o showSoftInput pedido antes é descartado: repetir aqui faz o teclado abrir.
+        // The window does not always have focus on the first onResume, and an
+        // earlier showSoftInput request is dropped: repeating it here makes the
+        // keyboard open.
         if (hasFocus) {
             focusSearchAndShowKeyboard();
         }
     }
 
     /**
-     * Busca focada e teclado aberto. O postDelayed de 200ms "para a janela
-     * assentar" custava 200ms a cada troca de app; o teclado é pedido de
-     * imediato e repetido no primeiro desenho, quando a janela já está pronta.
+     * Search focused and keyboard open. The old 200ms postDelayed "to let the
+     * window settle" cost 200ms on every app switch; the keyboard is requested
+     * immediately and repeated on the first draw, when the window is ready.
      */
     private void focusSearchAndShowKeyboard() {
         search.requestFocus();
@@ -249,9 +254,10 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * Pede o teclado, sempre. Causa do teclado não subir junto: o pedido era
-     * guardado por imm.isActive(view), que responde true quando a activity já
-     * é servida pela IME, mesmo com o teclado escondido.
+     * Requests the keyboard, always. The cause of the keyboard not coming up
+     * along with it: the request used to be guarded by imm.isActive(view), which
+     * returns true when the activity is already served by the IME, even with the
+     * keyboard hidden.
      */
     private void showKeyboard() {
         if (isFinishing() || isDestroyed()) {
@@ -264,8 +270,9 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * Fecha o teclado. Separado de showKeyboard porque os dois lados andam
-     * juntos: a tela abre com o teclado e fecha sem ele, por qualquer saída.
+     * Closes the keyboard. Kept apart from showKeyboard because the two go
+     * together: the screen opens with the keyboard and closes without it, on any
+     * way out.
      */
     private void hideKeyboard() {
         InputMethodManager imm = getSystemService(InputMethodManager.class);
@@ -274,12 +281,13 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         }
     }
 
-    // ------------------------------------------------------------- teclado
+    // ------------------------------------------------------------- keyboard
 
     /**
-     * O teclado sumiu: a tela vai embora junto, seja no gesto de descer, seja
-     * no botão voltar. Só fecha se o teclado já esteve visível e a activity tem
-     * foco, senão abrir um app fecharia a busca.
+     * The keyboard went away: the screen goes with it, whether through the
+     * downward gesture or the back button. It only closes if the keyboard had
+     * been visible and the activity has focus, otherwise opening an app would
+     * close search.
      */
     private void onKeyboardVisibilityChanged(boolean visible) {
         if (visible) {
@@ -289,31 +297,32 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         if (!keyboardSeen || !resumed || !hasWindowFocus()) {
             return;
         }
-        fecharDeslizando();
+        closeBySliding();
     }
 
     /**
-     * Fecha a tela descendo, e só então fechando de verdade: a animação tem
-     * que ser a última coisa antes do finish, senão o Android corta a tela. A
-     * guarda existe porque voltar e o sumiço do teclado pedem a saída juntos.
+     * Closes the screen downward and only then really finishes: the animation has
+     * to be the last thing before finish, otherwise Android cuts the screen. The
+     * guard exists because back and the keyboard going away ask for the exit
+     * together.
      */
-    private void fecharDeslizando() {
-        if (saindo) {
+    private void closeBySliding() {
+        if (leaving) {
             return;
         }
-        saindo = true;
-        // O voltar pode chegar no meio de um arrasto lateral: sem limpar, a
-        // saída vertical misturaria com o deslocamento horizontal e o preview.
+        leaving = true;
+        // Back can arrive in the middle of a side drag: without clearing, the
+        // vertical exit would mix with the horizontal offset and the preview.
         recentsGesture.reset();
-        SlideAnimation.sairParaBaixo(root, this::finish);
+        SlideAnimation.exitToBottom(root, this::finish);
     }
 
-    // -------------------------------------------------------------- resultado
+    // -------------------------------------------------------------- result
 
     /**
-     * Pede o resultado para o texto atual. A busca é assíncrona: ler todos os
-     * apps instalados custa meio segundo, e na main thread a primeira tecla
-     * ficava esperando. A resposta só vale se ainda for a consulta atual.
+     * Asks for the current text's result. Search is asynchronous: reading every
+     * installed app costs half a second, and on the main thread the first key
+     * was left waiting. The answer only counts if it is still the current query.
      */
     private void update(@NonNull String query) {
         int token = ++queryToken;
@@ -325,7 +334,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         });
     }
 
-    /** Desenha o resultado ranqueado: um app e a contagem do que ficou de fora. */
+    /** Draws the ranked result: one app and the count of what was left out. */
     private void show(@NonNull List<AppEntry> matches) {
         if (matches.isEmpty()) {
             match = null;
@@ -347,7 +356,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         if (others == 0) {
             more.setVisibility(View.GONE);
         } else {
-            // A linha "+N outros" conta o resto; sem ela a busca pareceria quebrada.
+            // The "+N others" line counts the rest; without it search would look broken.
             more.setVisibility(View.VISIBLE);
             more.setText(others == 1
                     ? getString(R.string.search_more_one)
@@ -357,22 +366,22 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     }
 
     /**
-     * O resultado é único: ou o bloco do app, ou a dica. Os dois dividem a
-     * mesma regra de posição, então só um precisa ser medido por vez.
+     * The result is single: either the app block or the hint. Both share the same
+     * position rule, so only one needs to be measured at a time.
      */
     private void scheduleResultPosition() {
         resultScroll.post(() -> {
-            // Uma consulta nova começa do topo; o ScrollView só existe para o
-            // caso extremo em que o conteúdo não cabe.
+            // A new query starts from the top; the ScrollView exists only for the
+            // extreme case where the content does not fit.
             resultScroll.scrollTo(0, 0);
             positionResult();
         });
     }
 
     /**
-     * Põe o bloco visível o mais perto possível do centro da tela, mas acima
-     * do teclado. A área de conteúdo cresce só quando o bloco não cabe; aí o
-     * ScrollView assume e a translação fica em zero.
+     * Puts the visible block as close to the center of the screen as possible,
+     * but above the keyboard. The content area only grows when the block does not
+     * fit; then the ScrollView takes over and the translation stays at zero.
      */
     private void positionResult() {
         if (resultScroll == null || resultContent == null || root == null
@@ -388,8 +397,8 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         int contentHeight = visible.getHeight();
         int rootHeight = root.getHeight();
         if (contentHeight <= 0 || rootHeight <= 0) {
-            // Ainda não mediu. Os listeners de layout chamam de novo quando
-            // houver altura; repetir por post aqui só gastaria frames.
+            // Not measured yet. The layout listeners call again once there is a
+            // height; repeating through post here would only waste frames.
             return;
         }
 
@@ -411,7 +420,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         }
     }
 
-    /** Abre o app que a tela está mostrando. */
+    /** Opens the app the screen is showing. */
     private void launchMatch() {
         if (match != null) {
             match.launch(this);
@@ -422,7 +431,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
 
     @Override
     public void onFavoritesChanged() {
-        // O resultado exibido continua valendo; só muda o que o menu mostra.
+        // The displayed result still stands; only what the menu shows changes.
     }
 
     @Override

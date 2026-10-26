@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      Escala tipográfica. Cada valor é multiplicado pelo ajuste automático de
-      tela (LauncherUtils.getFontFactor) e depois pelo passo escolhido nas
-      Configurações.
+      Type scale. Every value is multiplied by the automatic screen adjustment
+      (LauncherUtils.getFontFactor) and then by the step chosen in Settings.
 
-      Não há tamanho de relógio aqui: o relógio usa autoSize para preencher a
-      faixa que sobra no bloco de hora e data, e seu teto vem da altura da tela.
+      There is no clock size here: the clock uses autoSize to fill the band left in
+      the time and date block, and its ceiling comes from the screen height.
     -->
     <dimen name="date_size">15sp</dimen>
     <dimen name="app_name_size">22sp</dimen>
@@ -18,27 +17,28 @@
 
     <dimen name="header_bottom_padding">18dp</dimen>
     <dimen name="clock_date_gap">4dp</dimen>
-    <!-- Folga entre o fim do bloco do relógio e o começo da lista. -->
+    <!-- Gap between the end of the clock block and the start of the list. -->
     <dimen name="clock_list_gap">20dp</dimen>
     <dimen name="app_row_padding">10dp</dimen>
 
     <!--
-      Tela de apps recentes: maior que a lista de favoritos, e com mais respiro.
+      Recents screen: larger than the favorites list, and with more breathing room.
 
-      A lista de apps abertos é curta e a tela é grande. Com o mesmo corpo da
-      lista de favoritos, sobraria metade da tela vazia. Estes dois tamanhos e o
-      padding da linha são o que preenchem a tela sem nada parecer um botão.
+      The list of open apps is short and the screen is large. With the same size as
+      the favorites list, half the screen would be left empty. These two sizes and
+      the row padding are what fill the screen without anything looking like a
+      button.
     -->
     <dimen name="recent_app_name_size">28sp</dimen>
     <dimen name="recent_dismiss_size">20sp</dimen>
     <dimen name="recent_row_padding">16dp</dimen>
     <dimen name="recent_footer_padding">18dp</dimen>
-    <!-- Respiro entre a última linha da lista e o botão que fica embaixo. -->
+    <!-- Gap between the last row of the list and the button at the bottom. -->
     <dimen name="recent_list_bottom_padding">6dp</dimen>
     <!--
-      O "Limpar tudo" tem o mesmo corpo do nome: menor que isso, um botão do
-      mesmo importance ao lado de linhas parecidas fica com cara de nota de rodapé.
-      A dica é texto de apoio e continua menor — ela informa, não convida a tocar.
+      "Clear all" has the same size as the name: any smaller, and a button of the
+      same importance next to similar rows looks like a footnote. The hint is
+      supporting text and stays smaller — it informs, it does not invite a tap.
     -->
     <dimen name="recent_clear_all_size">28sp</dimen>
     <dimen name="recent_clear_all_top_padding">10dp</dimen>

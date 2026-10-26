@@ -7,104 +7,104 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Quando o arrasto horizontal assume o gesto.
+ * When the horizontal drag takes over the gesture.
  *
- * Fora da View para poder testar: sem isso não há como garantir que o gesto em
- * qualquer lugar da tela não roube a rolagem da lista.
+ * Outside the View so it can be tested: without that there is no way to guarantee
+ * that the gesture anywhere on the screen does not steal the list's scrolling.
  */
 public class SideGesturePolicyTest {
 
-    // Densidade do aparelho de teste: 1080px de largura a 2.156 dá ~500dp.
-    private static final float DENSIDADE = 2.156f;
-    private static final float LARGURA = 1080f;
+    // Test device density: 1080px wide at 2.156 is ~500dp.
+    private static final float DENSITY = 2.156f;
+    private static final float WIDTH = 1080f;
     private static final float SLOP = 17f; // ~8dp
 
-    @Test public void arrastoDeLadoNoMeioDaTelaAssume() {
-        // Antes a faixa lateral recusava este arrasto; hoje é o caminho normal.
+    @Test public void sideDragAtScreenCenterTakesOver() {
+        // The side band used to refuse this drag; today it is the normal path.
         assertTrue(SideGesturePolicy.assume(200f, 10f, SLOP));
     }
 
-    @Test public void arrastoVerticalNaoAssume() {
-        // Rolar a lista e o gesto de abrir a busca não são nossos.
+    @Test public void verticalDragDoesNotTakeOver() {
+        // Scrolling the list and the gesture that opens search are not ours.
         assertFalse(SideGesturePolicy.assume(10f, 200f, SLOP));
     }
 
-    @Test public void arrastoDiagonalNaoAssume() {
-        // Na diagonal não dá para saber de que lado a pessoa queria ir.
+    @Test public void diagonalDragDoesNotTakeOver() {
+        // On a diagonal there is no telling which way the person wanted to go.
         assertFalse(SideGesturePolicy.assume(100f, 100f, SLOP));
     }
 
-    @Test public void arrastoHorizontalParaOsDoisLadosAssume() {
-        // Ambidestro: o comprimento é medido no valor absoluto do deslocamento.
+    @Test public void horizontalDragEitherWayTakesOver() {
+        // Ambidextrous: the length is measured on the displacement's absolute value.
         assertTrue(SideGesturePolicy.assume(-200f, 10f, SLOP));
         assertTrue(SideGesturePolicy.assume(200f, -10f, SLOP));
     }
 
-    @Test public void arrastoAteOMesmoDoSlopNaoAssume() {
-        // Abaixo do slop ainda é toque: um dedo tremendo abriria os recentes.
+    @Test public void dragUpToSlopDoesNotTakeOver() {
+        // Below the slop it is still a touch: a trembling finger would open recents.
         assertFalse(SideGesturePolicy.assume(SLOP, 0f, SLOP));
     }
 
-    @Test public void percursoE8PorCentoDaLargura() {
+    @Test public void minTravelIsEightPercentOfWidth() {
         assertEquals(1080f * 0.08f,
-                SideGesturePolicy.percursoMinimo(LARGURA, DENSIDADE), 0.5f);
+                SideGesturePolicy.minTravelPx(WIDTH, DENSITY), 0.5f);
     }
 
-    @Test public void percursoTemPisoDe36Dp() {
-        // Tela estreita: 8% dariam um arrasto curto demais para ser de propósito.
-        float estreito = 360f * DENSIDADE; // ~360dp de largura
-        assertEquals(36f * DENSIDADE, SideGesturePolicy.percursoMinimo(estreito, DENSIDADE), 0.5f);
+    @Test public void minTravelHasThirtySixDpFloor() {
+        // Narrow screen: 8% would give a drag too short to be on purpose.
+        float narrow = 360f * DENSITY; // ~360dp wide
+        assertEquals(36f * DENSITY, SideGesturePolicy.minTravelPx(narrow, DENSITY), 0.5f);
     }
 
-    @Test public void oPisoNaoMandaNaTelaNormal() {
-        // No aparelho de teste 8% (86px) vale mais que 36dp (78px): manda a
-        // porcentagem, não o piso.
-        assertEquals(LARGURA * 0.08f,
-                SideGesturePolicy.percursoMinimo(LARGURA, DENSIDADE), 0.5f);
+    @Test public void floorDoesNotWinOnNormalScreen() {
+        // On the test device 8% (86px) is worth more than 36dp (78px): the
+        // percentage wins, not the floor.
+        assertEquals(WIDTH * 0.08f,
+                SideGesturePolicy.minTravelPx(WIDTH, DENSITY), 0.5f);
     }
 
-    @Test public void soDisparaAcimaDoPercurso() {
-        float minimo = SideGesturePolicy.percursoMinimo(LARGURA, DENSIDADE);
-        assertFalse(SideGesturePolicy.dispara(minimo - 1f, minimo));
-        assertTrue(SideGesturePolicy.dispara(minimo, minimo));
-        assertTrue(SideGesturePolicy.dispara(minimo + 50f, minimo));
+    @Test public void onlyTriggersAboveMinTravel() {
+        float minTravel = SideGesturePolicy.minTravelPx(WIDTH, DENSITY);
+        assertFalse(SideGesturePolicy.triggers(minTravel - 1f, minTravel));
+        assertTrue(SideGesturePolicy.triggers(minTravel, minTravel));
+        assertTrue(SideGesturePolicy.triggers(minTravel + 50f, minTravel));
     }
 
-    @Test public void percorrePeloValorAbsolutoDoDeslocamento() {
-        // Arrastar para a esquerda também acumula percurso, como o da direita.
-        float minimo = SideGesturePolicy.percursoMinimo(LARGURA, DENSIDADE);
-        assertTrue(SideGesturePolicy.dispara(Math.abs(-200f), minimo));
+    @Test public void travelUsesAbsoluteDisplacement() {
+        // Dragging left also accumulates travel, like dragging right.
+        float minTravel = SideGesturePolicy.minTravelPx(WIDTH, DENSITY);
+        assertTrue(SideGesturePolicy.triggers(Math.abs(-200f), minTravel));
     }
 
-    @Test public void oGestoDaTelaValeForaDasLinhas() {
-        // Vazio de cima, margens, rodapé: não há app ali, o gesto fecha a tela.
-        assertTrue(SideGesturePolicy.oGestoDaTelaVale(false));
+    @Test public void screenGestureAppliesAwayFromRows() {
+        // Empty space above, margins, footer: there is no app there, the gesture closes the screen.
+        assertTrue(SideGesturePolicy.screenGestureApplies(false));
     }
 
-    @Test public void sobreUmaLinhaOArrastoNAoFechaATela() {
-        // Arrasto em cima de um app é do app: ele sai da lista. Se a tela
-        // fechasse também, apagar nem usaria o limiar de 8%.
-        assertFalse(SideGesturePolicy.oGestoDaTelaVale(true));
+    @Test public void dragOnRowDoesNotCloseScreen() {
+        // A drag on top of an app belongs to the app: it leaves the list. If the
+        // screen closed too, dismissing would not even use the 8% threshold.
+        assertFalse(SideGesturePolicy.screenGestureApplies(true));
     }
 
-    @Test public void voltarAoPontoDePartidaCancelaOgesto() {
-        // Arrastou para a direita e passou para a esquerda da origem: cancela.
-        assertFalse(SideGesturePolicy.inverteu(0f, true));
-        assertTrue(SideGesturePolicy.inverteu(-1f, true));
-        assertFalse(SideGesturePolicy.inverteu(1f, true));
+    @Test public void crossingOriginCancelsGesture() {
+        // Dragged right and went past the origin to the left: cancels.
+        assertFalse(SideGesturePolicy.crossedOrigin(0f, true));
+        assertTrue(SideGesturePolicy.crossedOrigin(-1f, true));
+        assertFalse(SideGesturePolicy.crossedOrigin(1f, true));
 
-        // O mesmo para a esquerda e para as direções verticais.
-        assertFalse(SideGesturePolicy.inverteu(0f, false));
-        assertTrue(SideGesturePolicy.inverteu(1f, false));
-        assertFalse(SideGesturePolicy.inverteu(-1f, false));
+        // The same for the left and for the vertical directions.
+        assertFalse(SideGesturePolicy.crossedOrigin(0f, false));
+        assertTrue(SideGesturePolicy.crossedOrigin(1f, false));
+        assertFalse(SideGesturePolicy.crossedOrigin(-1f, false));
     }
 
-    @Test public void oDeslocamentoAtualMandaNoDisparo() {
-        // O percurso máximo já passou do limiar, mas o dedo voltou: soltar ali
-        // não pode abrir a tela.
-        float minimo = SideGesturePolicy.percursoMinimo(LARGURA, DENSIDADE);
-        float atual = minimo * 0.4f;
-        assertFalse(SideGesturePolicy.dispara(atual, minimo));
-        assertTrue(SideGesturePolicy.dispara(minimo, minimo));
+    @Test public void currentDisplacementDecidesTrigger() {
+        // The maximum travel already passed the threshold, but the finger went
+        // back: releasing there must not open the screen.
+        float minTravel = SideGesturePolicy.minTravelPx(WIDTH, DENSITY);
+        float current = minTravel * 0.4f;
+        assertFalse(SideGesturePolicy.triggers(current, minTravel));
+        assertTrue(SideGesturePolicy.triggers(minTravel, minTravel));
     }
 }

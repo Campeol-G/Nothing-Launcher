@@ -6,25 +6,25 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * A única regra que impede o launcher de matar a si mesmo.
+ * The single rule that keeps the launcher from killing itself.
  *
- * Sem este teste a falha é um crash que só aparece com Shizuku ligado: o X na
- * linha do próprio launcher mata o processo que desenha a tela.
+ * Without this test the failure is a crash that only shows up with Shizuku
+ * enabled: the X on the launcher's own row kills the process drawing the screen.
  */
 public class TaskKillGuardTest {
 
     private static final String SELF = "com.minimal.launcher";
 
-    @Test public void naoMataOProprioLauncher() {
+    @Test public void doesNotKillTheLauncherItself() {
         assertFalse(ShizukuTaskKiller.canKill(SELF, SELF));
     }
 
-    @Test public void mataOsOutrosApps() {
+    @Test public void killsOtherApps() {
         assertTrue(ShizukuTaskKiller.canKill("com.zhiliaoapp.musically", SELF));
         assertTrue(ShizukuTaskKiller.canKill("com.android.chrome", SELF));
     }
 
-    @Test public void pacoteVazioNaoEEncerrado() {
+    @Test public void emptyPackageIsNotKilled() {
         assertFalse(ShizukuTaskKiller.canKill("", SELF));
     }
 }

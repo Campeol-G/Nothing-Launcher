@@ -24,21 +24,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A linha da tela de recentes: o nome do app e o X que tira ele de lá.
+ * The recents screen row: the app name and the X that takes it out of there.
  *
- * Adapter à parte do AppListAdapter porque lá a linha é um nome só, e esta tem
- * duas. Espelha a mão dominante: X sempre à direita pareceria mais simples,
- * mas ficaria colado no nome num caso e solto no meio da tela no outro.
+ * A separate adapter from AppListAdapter because there the row is a single name,
+ * and this one has two. It mirrors the dominant hand: always putting the X on the
+ * right would look simpler, but it would sit glued to the name in one case and
+ * loose in the middle of the screen in the other.
  */
 public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdapter.ViewHolder> {
 
-    /** O que a tela precisa saber sobre o que o usuário fez em uma linha. */
+    /** What the screen needs to know about what the user did on a row. */
     public interface Callback {
 
-        /** Toque no nome: abrir o app. */
+        /** Tap on the name: open the app. */
         void onAppClick(@NonNull AppEntry entry);
 
-        /** Toque no X: tirar o app da lista. */
+        /** Tap on the X: take the app off the list. */
         void onDismiss(@NonNull AppEntry entry, int position);
     }
 
@@ -52,7 +53,7 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
     private final float dismissTextSizePx;
 
     private int textGravity;
-    /** O X fica na ponta, e o nome encosta na ponta oposta. */
+    /** The X sits at the end, and the name touches the opposite end. */
     private boolean dismissOnEnd;
 
     public RecentListAdapter(@NonNull Context context,
@@ -62,19 +63,20 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
         items.addAll(source);
 
         Prefs prefs = new Prefs(context);
-        // Opostos de propósito: separados, a área entre nome e X toda abre o
-        // app e o X vira um alvo fixo; juntos, o dedo tinha que acertar dois
-        // alvos.
-        boolean centro = Prefs.ALIGN_CENTER.equals(prefs.getDominantHand());
-        // Com a lista no meio, o X fica na ponta direita: é onde a mão o acha.
-        this.dismissOnEnd = centro || Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand());
-        this.textGravity = centro ? Gravity.CENTER : (dismissOnEnd ? Gravity.START : Gravity.END);
+        // Deliberately opposite: separated, the whole area between name and X
+        // opens the app and the X becomes a fixed target; together, the finger
+        // would have to hit two targets.
+        boolean centered = Prefs.ALIGN_CENTER.equals(prefs.getDominantHand());
+        // With the list centered, the X sits at the right end: that is where the
+        // hand finds it.
+        this.dismissOnEnd = centered || Prefs.ALIGN_RIGHT.equals(prefs.getDominantHand());
+        this.textGravity = centered ? Gravity.CENTER : (dismissOnEnd ? Gravity.START : Gravity.END);
         this.fontScale = LauncherUtils.getFontScale(context);
         this.paddingPx = context.getResources().getDimensionPixelSize(R.dimen.recent_row_padding);
         this.dismissTextSizePx = context.getResources().getDimension(R.dimen.recent_dismiss_size);
         this.baseTextSizePx = context.getResources().getDimension(R.dimen.recent_app_name_size);
-        // A cor vem aqui, e não de ThemeHelper.paint(): as linhas nascem quando
-        // o RecyclerView popula, depois de qualquer pintura da árvore.
+        // The color comes from here, not from ThemeHelper.paint(): the rows are
+        // born when the RecyclerView populates, after any tree painting.
         this.textColor = ThemeHelper.getHomeForegroundColor(context);
     }
 
@@ -85,9 +87,9 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
     }
 
     /**
-     * Tira a linha da posição dada, depois que o X foi apertado ou que o dedo a
-     * arrastou para fora. `notifyItemRemoved` e não `notifyDataSetChanged`:
-     * avisar "a lista inteira mudou" cancela a animação de saída.
+     * Removes the row at the given position, after the X was pressed or the finger
+     * dragged it out. `notifyItemRemoved` and not `notifyDataSetChanged`: warning
+     * "the whole list changed" cancels the exit animation.
      */
     public void removeAt(int position) {
         if (position < 0 || position >= items.size()) {
@@ -120,13 +122,13 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
 
         {
             dismiss.setVisibility(View.VISIBLE);
-            // O X é informação secundária: recua sem sumir, o mesmo 0.7 das
-            // configurações.
+            // The X is secondary information: it recedes without disappearing,
+            // the same 0.7 as in settings.
             dismiss.setTextSize(TypedValue.COMPLEX_UNIT_PX, dismissTextSizePx * fontScale);
             dismiss.setTextColor(textColor);
             dismiss.setTypeface(FontCombo.getInterfaceFont(dismiss.getContext()));
             dismiss.setAlpha(0.7f);
-            // Sem isto o leitor de tela anuncia o glifo pelo nome.
+            // Without this the screen reader announces the glyph by name.
             dismiss.setContentDescription(
                     dismiss.getContext().getString(R.string.recent_dismiss_description));
             applyDismissSide(holder);
@@ -140,8 +142,9 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
             });
         }
 
-        // O clique é na LINHA, não no nome: exigir do polegar que acerte o
-        // texto, e não o espaço vazio ao lado, seria precisão que ele não tem.
+        // The click is on the ROW, not the name: requiring the thumb to hit the
+        // text, and not the empty space beside it, would be precision it does not
+        // have.
         holder.row.setOnClickListener(v -> {
             if (callback != null) {
                 callback.onAppClick(entry);
@@ -150,9 +153,9 @@ public final class RecentListAdapter extends RecyclerView.Adapter<RecentListAdap
     }
 
     /**
-     * Coloca o X na ponta oposta da mão dominante. A ordem dos filhos num
-     * LinearLayout é fixa no XML, então inverter o lado do X é reordenar os
-     * dois filhos; reordenar por posição de adapter misturaria o par nome/X.
+     * Places the X at the end opposite the dominant hand. The child order in a
+     * LinearLayout is fixed in XML, so flipping the X's side means reordering the
+     * two children; reordering by adapter position would mix up the name/X pair.
      */
     private void applyDismissSide(@NonNull ViewHolder holder) {
         LinearLayout row = holder.row;

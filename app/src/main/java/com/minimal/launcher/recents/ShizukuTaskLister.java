@@ -14,11 +14,11 @@ import moe.shizuku.server.IRemoteProcess;
 import moe.shizuku.server.IShizukuService;
 import rikka.shizuku.Shizuku;
 
-/** Lê os tasks pelo shell do Shizuku; null significa "não deu para ler". */
+/** Reads the tasks through Shizuku's shell; null means "could not read". */
 final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
 
     private static final String COMMAND = "dumpsys activity recents";
-    /** Um dumpsys de recents grande é de poucos KB. O teto é só para não vazar. */
+    /** A large recents dumpsys is a few KB. The ceiling only exists to avoid leaking. */
     private static final int MAX_BYTES = 512 * 1024;
 
     @Override
@@ -36,15 +36,15 @@ final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
             process = service.newProcess(new String[]{"dumpsys", "activity", "recents"}, null, null);
             return drain(process);
         } catch (Throwable ignored) {
-            // Binder morto, permissão negada, ROM sem `dumpsys`: estado
-            // esperado.
+            // Dead binder, permission denied, ROM without `dumpsys`: expected
+            // state.
             return null;
         } finally {
             closeQuietly(process);
         }
     }
 
-    /** Lê a saída toda e fecha os descritores. */
+    /** Reads the whole output and closes the descriptors. */
     @Nullable
     private static String drain(@NonNull IRemoteProcess process) {
         ParcelFileDescriptor stdout = null;
@@ -66,8 +66,8 @@ final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
             }
             return new String(buffer.toByteArray(), StandardCharsets.UTF_8);
         } catch (Throwable ignored) {
-            // Saída truncada ou ilegível: o parser devolve vazio e a tela
-            // avisa.
+            // Truncated or unreadable output: the parser returns empty and the
+            // screen warns.
             return null;
         } finally {
             closeDescriptorQuietly(stdout);
@@ -81,11 +81,11 @@ final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
         try {
             descriptor.close();
         } catch (Throwable ignored) {
-            // Já fechado, ou binder morto. Não vale reagir.
+            // Already closed, or dead binder. Not worth reacting.
         }
     }
 
-    /** O comando é de vida curta: não vale segurar processo para depois. */
+    /** The command is short-lived: holding the process around is not worth it. */
     private static void closeQuietly(@Nullable IRemoteProcess process) {
         if (process == null) {
             return;
@@ -93,7 +93,7 @@ final class ShizukuTaskLister implements RecentAppsSource.TaskLister {
         try {
             process.destroy();
         } catch (Throwable ignored) {
-            // Já morreu sozinho, que é o caso comum.
+            // It already died on its own, which is the common case.
         }
     }
 }

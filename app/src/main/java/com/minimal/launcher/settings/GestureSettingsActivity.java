@@ -19,8 +19,8 @@ import com.minimal.launcher.RecentsGesture;
 import com.minimal.launcher.ThemeHelper;
 
 /**
- * Configurações → Gestos. As duas ações são filhas de uma linha pai de verdade,
- * e não cabeçalhos soltos: cada uma abre um seletor com as direções possíveis.
+ * Settings → Gestures. The two actions are children of a real parent row, not
+ * loose headers: each one opens a picker with the possible directions.
  */
 public final class GestureSettingsActivity extends AppCompatActivity {
 
@@ -56,8 +56,8 @@ public final class GestureSettingsActivity extends AppCompatActivity {
 
         buildRows(rows);
 
-        // Depois de todos os findViewById: o preview infla uma árvore com ids
-        // repetidos e não pode roubar a raiz desta tela.
+        // After every findViewById: the preview inflates a tree with repeated ids
+        // and must not steal this screen's root.
         recentsGesture = new RecentsGesture(this, root, previewHost);
         recentsGesture.bind();
     }
@@ -65,8 +65,8 @@ public final class GestureSettingsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Voltar dos recentes deixa a raiz deslocada; a direção também pode ter
-        // mudado por um backup importado enquanto esta tela estava parada.
+        // Coming back from recents leaves the root offset; the direction may also
+        // have changed through an imported backup while this screen was stopped.
         recentsGesture.bind();
         recentsGesture.reset();
     }

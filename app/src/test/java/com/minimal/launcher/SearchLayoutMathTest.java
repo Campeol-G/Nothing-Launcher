@@ -7,17 +7,18 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * O resultado único deve ficar o mais perto possível do centro da tela, mas
- * nunca atrás do teclado. A conta é pura para poder ser testada sem janela.
+ * The single result must sit as close to the center of the screen as possible,
+ * but never behind the keyboard. The arithmetic is pure so it can be tested
+ * without a window.
  */
 public class SearchLayoutMathTest {
 
-    private static final int TOPO = 300;
-    private static final int MARGEM = 24;
+    private static final int TOP = 300;
+    private static final int MARGIN = 24;
 
-    @Test public void centroDaTelaQuandoCabe() {
+    @Test public void screenCenterWhenItFits() {
         SearchLayoutMath.Placement placement = SearchLayoutMath.place(
-                TOPO, 1500, 200, 1200, MARGEM);
+                TOP, 1500, 200, 1200, MARGIN);
 
         assertEquals(1200, placement.centerY);
         assertEquals(1200, placement.viewHeight);
@@ -25,9 +26,9 @@ public class SearchLayoutMathTest {
         assertFalse(placement.scrolls);
     }
 
-    @Test public void grudaAcimaDoTecladoQuandoOCentroNaoCabe() {
+    @Test public void sticksAboveKeyboardWhenCenterDoesNotFit() {
         SearchLayoutMath.Placement placement = SearchLayoutMath.place(
-                TOPO, 1100, 200, 1200, MARGEM);
+                TOP, 1100, 200, 1200, MARGIN);
 
         // maxCenter = 1100 - 24 - 100.
         assertEquals(976, placement.centerY);
@@ -35,9 +36,9 @@ public class SearchLayoutMathTest {
         assertFalse(placement.scrolls);
     }
 
-    @Test public void grudaAbaixoDaBarraQuandoOCentroFicaAlto() {
+    @Test public void sticksBelowBarWhenCenterWouldBeTooHigh() {
         SearchLayoutMath.Placement placement = SearchLayoutMath.place(
-                900, 2000, 200, 1000, MARGEM);
+                900, 2000, 200, 1000, MARGIN);
 
         // minCenter = 900 + 24 + 100.
         assertEquals(1024, placement.centerY);
@@ -45,29 +46,29 @@ public class SearchLayoutMathTest {
         assertFalse(placement.scrolls);
     }
 
-    @Test public void conteudoQueNaoCabeViraScroll() {
+    @Test public void contentThatDoesNotFitBecomesScroll() {
         SearchLayoutMath.Placement placement = SearchLayoutMath.place(
-                TOPO, 1200, 1200, 750, MARGEM);
+                TOP, 1200, 1200, 750, MARGIN);
 
-        // 1200 + 2*24 > 900: começa no topo e rola.
+        // 1200 + 2*24 > 900: it starts at the top and scrolls.
         assertTrue(placement.scrolls);
         assertEquals(1248, placement.viewHeight);
         assertEquals(0f, placement.translationY, 0.01f);
-        assertEquals(TOPO + MARGEM + 600, placement.centerY);
+        assertEquals(TOP + MARGIN + 600, placement.centerY);
     }
 
-    @Test public void conteudoNoLimiteAindaNaoRola() {
+    @Test public void contentAtTheLimitStillDoesNotScroll() {
         SearchLayoutMath.Placement placement = SearchLayoutMath.place(
-                TOPO, 1500, 1152, 1200, MARGEM);
+                TOP, 1500, 1152, 1200, MARGIN);
 
-        // 1152 + 48 == 1200: cabe exatamente, com uma margem de cada lado.
+        // 1152 + 48 == 1200: it fits exactly, with one margin on each side.
         assertFalse(placement.scrolls);
         assertEquals(1200, placement.viewHeight);
     }
 
-    @Test public void telaSemAlturaNaoQuebra() {
+    @Test public void screenWithoutHeightDoesNotBreak() {
         SearchLayoutMath.Placement placement = SearchLayoutMath.place(
-                TOPO, TOPO, 200, 1200, MARGEM);
+                TOP, TOP, 200, 1200, MARGIN);
 
         assertTrue(placement.scrolls);
         assertEquals(248, placement.viewHeight);

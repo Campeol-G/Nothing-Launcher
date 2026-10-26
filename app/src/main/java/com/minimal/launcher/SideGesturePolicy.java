@@ -3,9 +3,9 @@ package com.minimal.launcher;
 import androidx.annotation.NonNull;
 
 /**
- * As três decisões do arrasto horizontal, sem Android dentro: aritmética de
- * deslocamento, testável. Viviam na EdgeGestureLayout, onde não há como
- * testá-las, e o erro delas aparece como a lista não rolando.
+ * The three decisions of the horizontal drag, with no Android inside: travel
+ * arithmetic, testable. They used to live in EdgeGestureLayout, where they could
+ * not be tested, and their mistakes show up as the list not scrolling.
  */
 public final class SideGesturePolicy {
 
@@ -13,30 +13,32 @@ public final class SideGesturePolicy {
     }
 
     /**
-     * Trava de eixo, a mesma do arrasto vertical. Arrasto diagonal não diz de
-     * que lado ir, e errar aqui custa caro: na direção errada abre a tela errada.
+     * Axis lock, the same as the vertical drag. A diagonal drag does not say
+     * which way to go, and getting it wrong is expensive: the wrong direction
+     * opens the wrong screen.
      */
     public static final float AXIS_LOCK = 1.2f;
 
     /**
-     * Fração da largura que o arrasto precisa percorrer. Medida na largura, e
-     * não na altura: o gesto corre de lado. Foi 18% e era longo demais.
+     * Fraction of the width the drag must cover. Measured on the width, not the
+     * height: the gesture runs sideways. It used to be 18% and that was too far.
      */
     public static final float WIDTH_FRACTION = 0.08f;
 
     /**
-     * Piso do percurso, em dp. Só protege a tela estreita, onde 8% dariam um
-     * arrasto curto demais para acertar de propósito.
+     * Floor for the travel, in dp. It only protects the narrow screen, where 8%
+     * would give a drag too short to hit on purpose.
      */
     public static final int FLOOR_DP = 36;
 
     /**
-     * Este deslocamento assume o gesto? A trava de eixo é a mesma do arrasto
-     * vertical: diagonal não diz de que lado ir, e errar abre a tela errada.
+     * Does this displacement take the gesture? The axis lock is the same as the
+     * vertical drag: a diagonal does not say which way to go, and getting it
+     * wrong opens the wrong screen.
      *
-     * @param dx deslocamento horizontal desde o toque, com o sinal de quem manda.
-     * @param dy deslocamento vertical desde o toque.
-     * @param touchSlop o quanto o dedo anda antes de o sistema chamar de arrasto.
+     * @param dx horizontal displacement since the touch, with the sign of whichever comes first.
+     * @param dy vertical displacement since the touch.
+     * @param touchSlop how far the finger moves before the system calls it a drag.
      */
     public static boolean assume(float dx, float dy, float touchSlop) {
         if (Math.abs(dx) < Math.abs(dy) * AXIS_LOCK) {
@@ -46,58 +48,58 @@ public final class SideGesturePolicy {
     }
 
     /**
-     * O arrasto percorrido chega a valer? Só distância, nunca velocidade:
-     * soltar com força dispara o gesto sem querer, e o gesto errado é pior que
-     * o atrasado.
+     * Is the traveled drag enough? Distance only, never velocity: releasing hard
+     * fires the gesture by accident, and the wrong gesture is worse than a late
+     * one.
      *
-     * @param travel o maior deslocamento horizontal já percorrido, em módulo.
+     * @param travel the largest horizontal displacement traveled so far, in absolute value.
      */
-    public static boolean dispara(float travel, float minTravelPx) {
+    public static boolean triggers(float travel, float minTravelPx) {
         return travel >= minTravelPx;
     }
 
-    /** O percurso mínimo em px, dado o tamanho da tela e a densidade. */
-    public static float percursoMinimo(float widthPx, float density) {
+    /** The minimum travel in px, given the screen size and the density. */
+    public static float minTravelPx(float widthPx, float density) {
         return Math.max(FLOOR_DP * density, widthPx * WIDTH_FRACTION);
     }
 
     /**
-     * O quanto o dedo andou, em módulo. É o que faz o gesto ser ambidestro:
-     * arrastar para a esquerda acumula o mesmo percurso da direita.
+     * How far the finger has gone, in absolute value. This is what makes the
+     * gesture ambidextrous: dragging left accumulates the same travel as right.
      */
-    public static float percorreu(float dx) {
+    public static float travelOf(float dx) {
         return Math.abs(dx);
     }
 
     /**
-     * O dedo voltou até o ponto de partida ou passou dele? Cruzar a origem é o
-     * que cancela o gesto: a pessoa pediu para voltar, não para abrir o outro
-     * lado no mesmo toque.
+     * Did the finger go back to the starting point or past it? Crossing the
+     * origin is what cancels the gesture: the person asked to go back, not to
+     * open the other side on the same touch.
      *
-     * @param delta deslocamento desde o ponto em que o gesto assumiu.
-     * @param sentidoPositivo true quando a direção escolhida foi para a direita
-     *                        ou para baixo.
+     * @param delta displacement since the point where the gesture took over.
+     * @param positiveDirection true when the chosen direction is right or down.
      */
-    public static boolean inverteu(float delta, boolean sentidoPositivo) {
-        return sentidoPositivo ? delta < 0f : delta > 0f;
+    public static boolean crossedOrigin(float delta, boolean positiveDirection) {
+        return positiveDirection ? delta < 0f : delta > 0f;
     }
 
     /**
-     * O arrasto lateral fecha a tela, ou é de uma linha que nasceu debaixo dele?
-     * Nos recentes o mesmo arrasto significa duas coisas: sobre um app ele
-     * tira o app da lista, fora dos apps ele fecha a tela.
+     * Does the side drag close the screen, or does it belong to a row that
+     * started under it? In recents the same drag means two things: over an app it
+     * removes the app from the list, away from the apps it closes the screen.
      *
-     * @param nasceuEmLinha o toque partiu de cima de uma linha da lista.
+     * @param startedOnRow the touch started on top of a row of the list.
      */
-    public static boolean oGestoDaTelaVale(boolean nasceuEmLinha) {
-        // Com a linha dona do gesto, o limiar de percurso nem entra: apagar é gesto curto.
-        return !nasceuEmLinha;
+    public static boolean screenGestureApplies(boolean startedOnRow) {
+        // With the row owning the gesture, the travel threshold does not even
+        // enter: dismissing is a short gesture.
+        return !startedOnRow;
     }
 
-    /** O texto do módulo serve só para deixar o vínculo explícito no leitor. */
+    /** The module text exists only to make the link explicit to the reader. */
     @NonNull
     @Override
     public String toString() {
-        return "SideGesturePolicy{" + WIDTH_FRACTION + " da largura, piso " + FLOOR_DP + "dp}";
+        return "SideGesturePolicy{" + WIDTH_FRACTION + " of the width, floor " + FLOOR_DP + "dp}";
     }
 }

@@ -6,35 +6,37 @@ import android.util.DisplayMetrics;
 import androidx.annotation.NonNull;
 
 /**
- * Medidas da tela que o launcher se adapta: quantos favoritos cabem, o espaço
- * útil e o quanto a tipografia cresce ou encolhe. A compensação automática é
- * multiplicada pela preferência do usuário.
+ * Screen measurements the launcher adapts to: how many favorites fit, the
+ * usable space and how much the typography grows or shrinks. The automatic
+ * compensation is multiplied by the user's preference.
  */
 public final class LauncherUtils {
 
-  /** Quantos favoritos cabem, de 5 a 14. */
+  /** How many favorites fit, from 5 to 14. */
   public static final int FAVORITES_MIN = 5;
   public static final int FAVORITES_MAX = 14;
 
   /**
-   * Altura de referência, em dp, em que a tipografia fica como escrita nos
-   * resources. Telas acima disso encolhem; abaixo, crescem. O fator é sempre
-   * perto de 1: sp já é independente de densidade, então a densidade não entra.
+   * Reference height, in dp, at which the typography stays as written in the
+   * resources. Screens above it shrink; below it, they grow. The factor is
+   * always near 1: sp is already density independent, so density does not
+   * enter.
    */
   private static final float REFERENCE_HEIGHT_DP = 800f;
 
-  /** Quanto a tipografia pode variar sozinha. */
+  /** How much the typography may vary on its own. */
   private static final float FONT_FACTOR_MIN = 0.92f;
   private static final float FONT_FACTOR_MAX = 1.30f;
 
   /**
-   * Fração da altura útil ocupada pelo bloco de hora e data. 28% dá folga
-   * sobre os 20% pedidos e sobra um terço de tela para a lista. O bloco é a
-   * faixa, não a tinta: "21:41" esbarra no limite de largura antes do de altura.
+   * Fraction of the usable height taken by the time and date block. 28% leaves
+   * slack over the requested 20% and still leaves a third of the screen for the
+   * list. The block is the band, not the ink: "21:41" hits the width limit
+   * before the height one.
    */
   private static final float HEADER_FRACTION = 0.28f;
 
-  /** Folga abaixo da lista: padding de baixo e inset da barra de navegação. */
+  /** Slack below the list: bottom padding and navigation bar inset. */
   private static final float BOTTOM_CHROME_DP = 28f;
 
   private LauncherUtils() {
@@ -45,18 +47,19 @@ public final class LauncherUtils {
   }
 
   /**
-   * Altura que sobra para o conteúdo depois dos insets e do padding da raiz.
-   * É dela que a Home parte; a altura física inclui barras que o conteúdo não
-   * pode usar.
+   * Height left for the content after the insets and the root padding. That is
+   * where Home starts from; the physical height includes bars the content
+   * cannot use.
    */
   public static int contentHeightPx(int windowHeightPx, int paddingTopPx, int paddingBottomPx) {
     return Math.max(0, windowHeightPx - Math.max(0, paddingTopPx) - Math.max(0, paddingBottomPx));
   }
 
   /**
-   * Altura do bloco de hora e data: 28% do espaço útil, entre o mínimo que
-   * ainda mostra data e relógio e o máximo que não engole a lista. Se o
-   * máximo não couber, vence o mínimo — a lista é que rola.
+   * Height of the time and date block: 28% of the usable space, between the
+   * minimum that still shows date and clock and the maximum that does not
+   * swallow the list. When the maximum does not fit, the minimum wins — the
+   * list is what scrolls.
    */
   public static int headerHeightPx(int contentHeightPx, int minHeaderPx, int maxHeaderPx) {
     if (contentHeightPx <= 0) {
@@ -67,22 +70,23 @@ public final class LauncherUtils {
   }
 
   /**
-   * Quantos favoritos mostrar. Nunca menos que o mínimo, nunca mais que o
-   * total, nunca mais que o teto. Quando o mínimo não cabe, a lista rola.
+   * How many favorites to show. Never fewer than the minimum, never more than
+   * the total, never more than the ceiling. When the minimum does not fit, the
+   * list scrolls.
    */
   public static int favoritesToShow(int fitCount, int total, int min, int max) {
     int clamped = Math.max(min, Math.min(max, fitCount));
     return Math.max(0, Math.min(total, clamped));
   }
 
-  /** A lista rola só quando nem o mínimo de linhas cabe no espaço restante. */
+  /** The list scrolls only when not even the minimum number of rows fits the remaining space. */
   public static boolean favoritesListScrolls(int fitCount, int total, int min) {
     return fitCount < min && total > fitCount;
   }
 
   /**
-   * Espaço a reservar embaixo: barra de navegação ou teclado, o maior dos
-   * dois, mais a folga. Somar os dois descontaria duas vezes a mesma área.
+   * Space to reserve at the bottom: navigation bar or keyboard, whichever is
+   * larger, plus the slack. Adding both would subtract the same area twice.
    */
   public static int bottomInsetPx(int barsBottomPx, int imeBottomPx, int extraBottomPx) {
     int bars = Math.max(0, barsBottomPx);
@@ -92,8 +96,9 @@ public final class LauncherUtils {
   }
 
   /**
-   * A data por extenso cabe na largura no piso do autoSize? Se não, a Home usa
-   * a numérica só naquele desenho, sem trocar a preferência gravada.
+   * Does the written-out date fit the width at the autoSize floor? If not, Home
+   * uses the numeric one for that layout only, without changing the saved
+   * preference.
    */
   public static boolean useNumericDate(boolean numericPreferred,
                                        float extendedWidthPx,
@@ -102,9 +107,10 @@ public final class LauncherUtils {
   }
 
   /**
-   * A borda mais longa da tela, em pixels. É o que a tipografia mede, e não a
-   * altura atual: deitar o aparelho mudaria a altura, não a borda. No vertical
-   * a borda longa é a própria altura, então nada muda.
+   * The screen's longest edge, in pixels. That is what the typography measures,
+   * not the current height: rotating the device would change the height, not
+   * the edge. In portrait the long edge is the height itself, so nothing
+   * changes.
    */
   private static int longestEdgePx(@NonNull Context context) {
     DisplayMetrics metrics = context.getResources().getDisplayMetrics();
@@ -112,8 +118,8 @@ public final class LauncherUtils {
   }
 
   /**
-   * Fator tipográfico automático da tela: razão entre a altura de referência e
-   * o tamanho real, limitada — 640dp recebe 1.25, 1000dp recebe 0.92.
+   * Automatic typographic factor for the screen: ratio between the reference
+   * height and the real size, clamped — 640dp gets 1.25, 1000dp gets 0.92.
    */
   public static float getFontFactor(@NonNull Context context) {
     float density = context.getResources().getDisplayMetrics().density;
@@ -126,17 +132,17 @@ public final class LauncherUtils {
   }
 
   /**
-   * Escala final do texto: automático pelo aparelho, multiplicado pela
-   * preferência. É este valor que aparece em todo setTextSize.
+   * Final text scale: automatic from the device, multiplied by the preference.
+   * That is the value that shows up in every setTextSize.
    */
   public static float getFontScale(@NonNull Context context) {
     return getFontFactor(context) * new Prefs(context).getFontScale();
   }
 
   /**
-   * Estimativa do teto de favoritos pelo tamanho físico da tela. A Home não
-   * usa mais este valor para desenhar; ele fica para o limite do menu da busca,
-   * que precisa de um teto, não do número exato que a Home mostra.
+   * Estimate of the favorites ceiling from the physical screen size. Home no
+   * longer uses this value to draw; it stays for the search menu's limit, which
+   * needs a ceiling, not the exact number Home shows.
    */
   public static int getMaxFavorites(@NonNull Context context) {
     float density = context.getResources().getDisplayMetrics().density;

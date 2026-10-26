@@ -7,69 +7,69 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * As faixas de borda que pertencem ao sistema ou a um gesto fixo. A conta vive
- * fora da View para poder ser testada sem aparelho.
+ * The edge bands that belong to the system or to a fixed gesture. The arithmetic
+ * lives outside the View so it can be tested without a device.
  */
 public class EdgeGesturePolicyTest {
 
-    private static final float DENSIDADE = 2.75f;
-    private static final int ALTURA = 2400;
-    private static final int LARGURA = 1080;
+    private static final float DENSITY = 2.75f;
+    private static final int HEIGHT = 2400;
+    private static final int WIDTH = 1080;
 
-    @Test public void topoUsaOitoPorCentoDaAltura() {
-        assertEquals(192, EdgeGesturePolicy.topExclusionPx(ALTURA, DENSIDADE));
+    @Test public void topUsesEightPercentOfHeight() {
+        assertEquals(192, EdgeGesturePolicy.topExclusionPx(HEIGHT, DENSITY));
     }
 
-    @Test public void topoTemPisoDe24Dp() {
-        // Tela baixa: 8% dariam menos que o piso.
-        assertEquals(66, EdgeGesturePolicy.topExclusionPx(200, DENSIDADE));
+    @Test public void topHasTwentyFourDpFloor() {
+        // Short screen: 8% would give less than the floor.
+        assertEquals(66, EdgeGesturePolicy.topExclusionPx(200, DENSITY));
     }
 
-    @Test public void toqueNoTopoEntraNaFaixa() {
-        assertTrue(EdgeGesturePolicy.startsInTopExclusion(0f, ALTURA, DENSIDADE));
-        assertTrue(EdgeGesturePolicy.startsInTopExclusion(191f, ALTURA, DENSIDADE));
-        assertFalse(EdgeGesturePolicy.startsInTopExclusion(192f, ALTURA, DENSIDADE));
+    @Test public void touchAtTopEntersBand() {
+        assertTrue(EdgeGesturePolicy.startsInTopExclusion(0f, HEIGHT, DENSITY));
+        assertTrue(EdgeGesturePolicy.startsInTopExclusion(191f, HEIGHT, DENSITY));
+        assertFalse(EdgeGesturePolicy.startsInTopExclusion(192f, HEIGHT, DENSITY));
     }
 
-    @Test public void lateraisUsamOitoPorCentoDaLargura() {
-        assertEquals(86, EdgeGesturePolicy.sideZonePx(LARGURA, DENSIDADE));
+    @Test public void sidesUseEightPercentOfWidth() {
+        assertEquals(86, EdgeGesturePolicy.sideZonePx(WIDTH, DENSITY));
     }
 
-    @Test public void lateraisTemPisoDe24Dp() {
-        assertEquals(66, EdgeGesturePolicy.sideZonePx(320, DENSIDADE));
+    @Test public void sidesHaveTwentyFourDpFloor() {
+        assertEquals(66, EdgeGesturePolicy.sideZonePx(320, DENSITY));
     }
 
-    @Test public void toqueNaBordaEsquerdaEntraNaFaixa() {
-        assertTrue(EdgeGesturePolicy.startsInSideZone(0f, LARGURA, DENSIDADE));
-        assertTrue(EdgeGesturePolicy.startsInSideZone(85f, LARGURA, DENSIDADE));
-        assertFalse(EdgeGesturePolicy.startsInSideZone(86f, LARGURA, DENSIDADE));
+    @Test public void touchAtLeftEdgeEntersBand() {
+        assertTrue(EdgeGesturePolicy.startsInSideZone(0f, WIDTH, DENSITY));
+        assertTrue(EdgeGesturePolicy.startsInSideZone(85f, WIDTH, DENSITY));
+        assertFalse(EdgeGesturePolicy.startsInSideZone(86f, WIDTH, DENSITY));
     }
 
-    @Test public void toqueNaBordaDireitaEntraNaFaixa() {
-        assertTrue(EdgeGesturePolicy.startsInSideZone(1080f, LARGURA, DENSIDADE));
-        assertTrue(EdgeGesturePolicy.startsInSideZone(995f, LARGURA, DENSIDADE));
-        assertFalse(EdgeGesturePolicy.startsInSideZone(994f, LARGURA, DENSIDADE));
+    @Test public void touchAtRightEdgeEntersBand() {
+        assertTrue(EdgeGesturePolicy.startsInSideZone(1080f, WIDTH, DENSITY));
+        assertTrue(EdgeGesturePolicy.startsInSideZone(995f, WIDTH, DENSITY));
+        assertFalse(EdgeGesturePolicy.startsInSideZone(994f, WIDTH, DENSITY));
     }
 
-    @Test public void centroNaoEntraNaFaixaLateral() {
-        assertFalse(EdgeGesturePolicy.startsInSideZone(540f, LARGURA, DENSIDADE));
+    @Test public void centerDoesNotEnterSideBand() {
+        assertFalse(EdgeGesturePolicy.startsInSideZone(540f, WIDTH, DENSITY));
     }
 
-    @Test public void topoSoBloqueiaParaBaixo() {
+    @Test public void topOnlyBlocksDownward() {
         assertTrue(EdgeGesturePolicy.systemZoneBlocks(
                 EdgeGestureLayout.DIRECTION_DOWN, true, false));
         assertFalse(EdgeGesturePolicy.systemZoneBlocks(
                 EdgeGestureLayout.DIRECTION_UP, true, false));
     }
 
-    @Test public void baixoSoBloqueiaParaCima() {
+    @Test public void bottomOnlyBlocksUpward() {
         assertTrue(EdgeGesturePolicy.systemZoneBlocks(
                 EdgeGestureLayout.DIRECTION_UP, false, true));
         assertFalse(EdgeGesturePolicy.systemZoneBlocks(
                 EdgeGestureLayout.DIRECTION_DOWN, false, true));
     }
 
-    @Test public void foraDasFaixasNaoBloqueia() {
+    @Test public void outsideBandsBlocksNothing() {
         assertFalse(EdgeGesturePolicy.systemZoneBlocks(
                 EdgeGestureLayout.DIRECTION_DOWN, false, false));
         assertFalse(EdgeGesturePolicy.systemZoneBlocks(

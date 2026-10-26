@@ -6,37 +6,37 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Quando o app deve repintar o wallpaper do aparelho.
+ * When the app should repaint the device wallpaper.
  *
- * O Android pode mostrar um diálogo de confirmação, e um a cada troca de cor
- * seria pior que o problema: só repinta quando o fundo pedido é diferente.
+ * Android may show a confirmation dialog, and one on every color change would be
+ * worse than the problem: it only repaints when the requested background differs.
  */
 public class WallpaperPolicyTest {
 
-    private static final int CREME = 0xFFF4EFE3;
-    private static final int PRETO = 0xFF000000;
+    private static final int CREAM = 0xFFF4EFE3;
+    private static final int BLACK = 0xFF000000;
 
-    @Test public void desligadoNuncaRepinta() {
-        assertFalse(WallpaperPolicy.deveRepintar(false, CREME, PRETO));
+    @Test public void disabledNeverRepaints() {
+        assertFalse(WallpaperPolicy.shouldRepaint(false, CREAM, BLACK));
     }
 
-    @Test public void ligadoComCorDiferenteRepinta() {
-        assertTrue(WallpaperPolicy.deveRepintar(true, CREME, PRETO));
+    @Test public void enabledWithDifferentColorRepaints() {
+        assertTrue(WallpaperPolicy.shouldRepaint(true, CREAM, BLACK));
     }
 
-    @Test public void ligadoComAMesmaCorNaoRepinta() {
-        // Repintar o mesmo geraria um diálogo para não mudar nada.
-        assertFalse(WallpaperPolicy.deveRepintar(true, CREME, CREME));
+    @Test public void enabledWithSameColorDoesNotRepaint() {
+        // Repainting the same would produce a dialog to change nothing.
+        assertFalse(WallpaperPolicy.shouldRepaint(true, CREAM, CREAM));
     }
 
-    @Test public void semCorAnteriorRepintaSempre() {
-        // Primeira vez: não se sabe o que está lá, assume-se que tem algo.
-        assertTrue(WallpaperPolicy.deveRepintar(true, CREME, 0));
+    @Test public void noPreviousColorAlwaysRepaints() {
+        // First time: it is not known what is there, so it assumes there is something.
+        assertTrue(WallpaperPolicy.shouldRepaint(true, CREAM, 0));
     }
 
-    @Test public void soImportaOsCanaisDeCor() {
-        // O wallpaper não tem alpha: comparar o alpha faria a mesma cor parecer
-        // diferente e repintar à toa.
-        assertFalse(WallpaperPolicy.deveRepintar(true, 0xFFF4EFE3, 0x00F4EFE3));
+    @Test public void onlyTheColorChannelsMatter() {
+        // The wallpaper has no alpha: comparing alpha would make the same color
+        // look different and repaint for nothing.
+        assertFalse(WallpaperPolicy.shouldRepaint(true, 0xFFF4EFE3, 0x00F4EFE3));
     }
 }

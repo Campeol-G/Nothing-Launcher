@@ -2,64 +2,63 @@
 <resources>
     <string name="app_name">Nothing Launcher</string>
 
-    <!-- Tela principal -->
-    <string name="favorites_list_description">Lista de apps favoritos</string>
-    <string name="all_apps_list_description">Lista de todos os apps</string>
+    <!-- Home screen -->
+    <string name="favorites_list_description">List of favorite apps</string>
+    <string name="all_apps_list_description">List of all apps</string>
 
-    <!-- Todos os apps / busca -->
-    <string name="search_hint">Buscar</string>
-    <string name="search_idle_hint">Digite o nome de um app</string>
-    <string name="search_no_results">Nenhum app encontrado</string>
-    <string name="search_more_one">+1 outro app</string>
-    <string name="search_more_many">+%1$d outros apps</string>
+    <!-- All apps / search -->
+    <string name="search_hint">Search</string>
+    <string name="search_idle_hint">Type an app name</string>
+    <string name="search_no_results">No apps found</string>
+    <string name="search_more_one">+1 other app</string>
+    <string name="search_more_many">+%1$d other apps</string>
 
-    <!-- Configurações -->
-    <string name="settings_title">Configurações</string>
-    <string name="settings_color_combo_title">Cor de fundo</string>
-    <string name="settings_color_combo_summary">Uma das 10 combinações</string>
-    <string name="settings_dominant_hand_title">Posição da lista</string>
-    <string name="settings_dominant_hand_summary">Esquerda, direita ou no meio</string>
-    <string name="settings_clock_format_title">Relógio</string>
-    <string name="settings_clock_format_summary">Duas linhas ou uma linha condensada</string>
-    <string name="settings_date_format_title">Data</string>
-    <string name="settings_date_format_summary">Por extenso ou numérica</string>
-    <string name="clock_format_stacked">Empilhado</string>
-    <string name="clock_format_line">Linha única</string>
-    <string name="date_format_extended">Por extenso</string>
-    <string name="date_format_numeric">Numérica</string>
-    <string name="settings_font_combo_title">Fontes</string>
-    <string name="settings_font_combo_summary">Interface e relógio</string>
-    <string name="settings_font_size_title">Tamanho da fonte</string>
-    <string name="settings_gestures_title">Gestos</string>
-    <string name="settings_gestures_summary">Recentes: %1$s · Busca: %2$s</string>
-    <string name="gesture_recents_title">Apps recentes</string>
-    <string name="gesture_search_title">Busca</string>
-    <string name="gesture_left">Esquerda</string>
-    <string name="gesture_right">Direita</string>
-    <string name="gesture_up">Cima</string>
-    <string name="gesture_down">Baixo</string>
-    <string name="gesture_both_horizontal">Esquerda ou direita</string>
-    <string name="gesture_both_vertical">Cima ou baixo</string>
-    <string name="gesture_both_short">ambas</string>
-    <string name="gesture_settings_hint">Abrir e fechar são coisas diferentes: fechar a busca e os recentes continuam valendo nos dois sentidos.</string>
-    <string name="hand_right">Direita</string>
-    <string name="hand_left">Esquerda</string>
-    <string name="hand_center">No meio</string>
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_color_combo_title">Background color</string>
+    <string name="settings_dominant_hand_title">List position</string>
+    <string name="settings_dominant_hand_summary">Left, right or center</string>
+    <string name="settings_clock_format_title">Clock</string>
+    <string name="settings_clock_format_summary">Two lines or one condensed line</string>
+    <string name="settings_date_format_title">Date</string>
+    <string name="settings_date_format_summary">Written out or numeric</string>
+    <string name="clock_format_stacked">Stacked</string>
+    <string name="clock_format_line">Single line</string>
+    <string name="date_format_extended">Written out</string>
+    <string name="date_format_numeric">Numeric</string>
+    <string name="settings_font_combo_title">Fonts</string>
+    <string name="settings_font_combo_summary">Interface and clock</string>
+    <string name="settings_font_size_title">Font size</string>
+    <string name="settings_gestures_title">Gestures</string>
+    <string name="settings_gestures_summary">Recents: %1$s · Search: %2$s</string>
+    <string name="gesture_recents_title">Recent apps</string>
+    <string name="gesture_search_title">Search</string>
+    <string name="gesture_left">Left</string>
+    <string name="gesture_right">Right</string>
+    <string name="gesture_up">Up</string>
+    <string name="gesture_down">Down</string>
+    <string name="gesture_both_horizontal">Left or right</string>
+    <string name="gesture_both_vertical">Up or down</string>
+    <string name="gesture_both_short">both</string>
+    <string name="gesture_settings_hint">Opening and closing are different things: closing search and recents still works in both directions.</string>
+    <string name="hand_right">Right</string>
+    <string name="hand_left">Left</string>
+    <string name="hand_center">Center</string>
 
-    <!-- Combinações de cor (colors.md) -->
-    <string name="color_combo_1">1. Creme + Marrom</string>
-    <string name="color_combo_2">2. Bege + Marrom Escuro</string>
-    <string name="color_combo_3">3. Cinza Claro + Grafite</string>
-    <string name="color_combo_4">4. Aço + Grafite frio</string>
-    <string name="color_combo_5">5. Verde Sálvia + Verde Escuro</string>
-    <string name="color_combo_6">6. Areia + Marrom</string>
-    <string name="color_combo_7">7. Amarelo Pálido + Marrom</string>
-    <string name="color_combo_8">8. Rosa Queimado Claro + Vinho Escuro</string>
-    <string name="color_combo_9">9. Azul Céu + Azul Petróleo</string>
-    <string name="color_combo_10">10. Off-White + Preto Suave</string>
-    <string name="color_combo_11">11. Preto OLED</string>
+    <!-- Color combinations (colors.md) -->
+    <string name="color_combo_1">1. Cream + Brown</string>
+    <string name="color_combo_2">2. Beige + Dark Brown</string>
+    <string name="color_combo_3">3. Light Gray + Graphite</string>
+    <string name="color_combo_4">4. Steel + Cool Graphite</string>
+    <string name="color_combo_5">5. Sage Green + Dark Green</string>
+    <string name="color_combo_6">6. Sand + Brown</string>
+    <string name="color_combo_7">7. Pale Yellow + Brown</string>
+    <string name="color_combo_8">8. Light Burnt Pink + Dark Wine</string>
+    <string name="color_combo_9">9. Sky Blue + Petroleum Blue</string>
+    <string name="color_combo_10">10. Off-White + Soft Black</string>
+    <string name="color_combo_11">11. OLED Black</string>
 
-    <!-- Combinações de fonte (fonts.md) -->
+    <!-- Font combinations (fonts.md) -->
     <string name="font_combo_1">1. Noto Sans + Roboto Flex</string>
     <string name="font_combo_2">2. Nunito + Roboto Flex</string>
     <string name="font_combo_3">3. Noto Sans + Lora</string>
@@ -69,51 +68,51 @@
     <string name="font_combo_7">7. Source Sans 3 + Roboto Flex</string>
     <string name="font_combo_8">8. Nunito + Lora</string>
 
-    <!-- Opções de fonte -->
-    <string name="font_size_small">Mínimo</string>
-    <string name="font_size_medium">Pequeno</string>
-    <string name="font_size_large">Médio</string>
-    <string name="font_size_huge">Grande</string>
-    <string name="font_size_giant">Muito grande</string>
+    <!-- Font size options -->
+    <string name="font_size_small">Minimum</string>
+    <string name="font_size_medium">Small</string>
+    <string name="font_size_large">Medium</string>
+    <string name="font_size_huge">Large</string>
+    <string name="font_size_giant">Extra large</string>
 
-    <!-- Favoritos -->
-    <string name="favorites_limit_reached">Máximo de favoritos atingido</string>
+    <!-- Favorites -->
+    <string name="favorites_limit_reached">Favorite limit reached</string>
 
-    <!-- Menu do toque longo -->
-    <string name="menu_add_favorite">Favoritar</string>
-    <string name="menu_remove_favorite">Remover dos favoritos</string>
-    <string name="menu_app_info">Informações do app</string>
-    <string name="menu_uninstall">Desinstalar</string>
+    <!-- Long-press menu -->
+    <string name="menu_add_favorite">Add to favorites</string>
+    <string name="menu_remove_favorite">Remove from favorites</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_uninstall">Uninstall</string>
 
-    <!-- Gerenciar favoritos -->
-    <string name="manage_favorites_title">Favoritos</string>
-    <string name="manage_favorites_hint">Toque para marcar e remover. Segure para reordenar.</string>
-    <string name="manage_favorites_add">Adicionar app</string>
-    <string name="manage_favorites_done">Concluir</string>
-    <string name="manage_favorites_empty">Nenhum favorito ainda.</string>
+    <!-- Manage favorites -->
+    <string name="manage_favorites_title">Favorites</string>
+    <string name="manage_favorites_hint">Tap to mark and remove. Hold to reorder.</string>
+    <string name="manage_favorites_add">Add app</string>
+    <string name="manage_favorites_done">Done</string>
+    <string name="manage_favorites_empty">No favorites yet.</string>
 
-    <!-- Ações -->
-    <string name="action_cancel">Cancelar</string>
+    <!-- Actions -->
+    <string name="action_cancel">Cancel</string>
 
-    <!-- Tela de apps recentes -->
-    <string name="settings_wallpaper_title">Fundo do sistema na cor do app</string>
-    <string name="settings_wallpaper_summary">Pinta o wallpaper do aparelho na cor da tela, para a imagem do sistema não aparecer entre uma tela e outra</string>
+    <!-- Recents screen -->
+    <string name="settings_wallpaper_title">System wallpaper in the app color</string>
+    <string name="settings_wallpaper_summary">Paints the device wallpaper in the screen color, so the system image does not show up between one screen and another</string>
 
-    <!-- Cópia de segurança -->
-    <string name="settings_export_title">Exportar configurações</string>
-    <string name="settings_export_summary">Salva uma cópia num arquivo</string>
-    <string name="settings_import_title">Importar configurações</string>
-    <string name="settings_import_summary">Lê a cópia de um arquivo</string>
-    <string name="settings_export_done">Configurações salvas</string>
-    <string name="settings_export_failed">Não consegui salvar</string>
-    <string name="settings_import_done">Configurações restauradas</string>
-    <string name="settings_import_failed">Arquivo inválido</string>
+    <!-- Backup -->
+    <string name="settings_export_title">Export settings</string>
+    <string name="settings_export_summary">Saves a copy to a file</string>
+    <string name="settings_import_title">Import settings</string>
+    <string name="settings_import_summary">Reads the copy from a file</string>
+    <string name="settings_export_done">Settings saved</string>
+    <string name="settings_export_failed">Could not save</string>
+    <string name="settings_import_done">Settings restored</string>
+    <string name="settings_import_failed">Invalid file</string>
 
-    <string name="recent_list_description">Lista de apps recentes</string>
+    <string name="recent_list_description">List of recent apps</string>
     <string name="recent_dismiss">×</string>
-    <string name="recent_dismiss_description">Tirar da lista</string>
-    <string name="recent_clear_all">Limpar tudo</string>
-    <string name="recent_empty">Nenhum app recente</string>
-    <string name="recent_shizuku_required">Esta lista lê os apps abertos no sistema, e só o Shizuku consegue fazer isso. Sem ele a tela fica vazia.</string>
-    <string name="recent_shizuku_missing">Sem Shizuku os apps saem da lista, mas continuam rodando</string>
+    <string name="recent_dismiss_description">Remove from list</string>
+    <string name="recent_clear_all">Clear all</string>
+    <string name="recent_empty">No recent apps</string>
+    <string name="recent_shizuku_required">This list reads the apps open on the system, and only Shizuku can do that. Without it the screen stays empty.</string>
+    <string name="recent_shizuku_missing">Without Shizuku the apps leave the list but keep running</string>
 </resources>

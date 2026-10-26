@@ -10,34 +10,34 @@ import com.minimal.launcher.apps.AppRepository;
 import com.minimal.launcher.apps.FavoritesStore;
 import com.minimal.launcher.apps.PackageChangeReceiver;
 
-/** Inicialização única: cache de apps, favoritos da primeira execução e o único
- *  receptor de broadcasts de pacote do processo. */
+/** One-time initialization: app cache, first-run favorites and the process's
+ *  single package broadcast receiver. */
 public final class LauncherApp extends Application {
 
     @Override
     public void onCreate() {
         super.onCreate();
-        // A cópia de segurança vem antes de tudo: preferências vazias são
-        // devolvidas do espelho antes de o app decidir o que fazer com elas.
-        boolean restaurou = PrefsBackup.restoreIfEmpty(this);
+        // The backup comes first: empty preferences are handed back from the
+        // mirror before the app decides what to do with them.
+        boolean restored = PrefsBackup.restoreIfEmpty(this);
         PrefsBackup.watch(this);
-        Log.iniciou(usuario(), PrefsBackup.resumo(this), restaurou);
-        // Monta a lista de apps fora da main thread, para estar pronta antes da busca.
+        Log.started(userId(), PrefsBackup.summary(this), restored);
+        // Builds the app list off the main thread, so it is ready before search.
         AppRepository.get(this).preload();
         new FavoritesStore(this).ensureSeeded();
         registerPackageWatcher(this);
     }
 
-    /** O número do usuário do aparelho: o uid do processo carrega o usuário nos
-     *  primeiros dígitos, e cada perfil tem as suas preferências. */
-    private static int usuario() {
+    /** The device user number: the process uid carries the user in its first
+     *  digits, and each profile has its own preferences. */
+    private static int userId() {
         return android.os.Process.myUid() / 100000;
     }
 
-    /** Sem ele, um app desinstalado ficaria nos favoritos para sempre. Registrado
-     *  aqui, e não por activity, para não depender da tela que está aberta. */
+    /** Without it, an uninstalled app would stay in favorites forever. Registered
+     *  here, not per activity, so it does not depend on which screen is open. */
     private static void registerPackageWatcher(Context context) {
-        // Broadcasts do sistema precisam de RECEIVER_EXPORTED no Android 13+.
+        // System broadcasts need RECEIVER_EXPORTED on Android 13+.
         ContextCompat.registerReceiver(
                 context,
                 new PackageChangeReceiver(),

@@ -1,7 +1,7 @@
 package com.minimal.launcher;
 
-/** Log do app: o wallpaper é silencioso por natureza, e a largada precisa deixar
- *  rastro de com quem ela foi. */
+/** App log: the wallpaper is silent by nature, and startup needs to leave a
+ *  trace of who it ran for. */
 final class Log {
 
     private Log() {
@@ -10,23 +10,24 @@ final class Log {
     private static final String TAG_WALLPAPER = "WALLPAPER";
     private static final String TAG_LAUNCHER = "LAUNCHER";
 
-    static void pintou(int cor) {
-        android.util.Log.i(TAG_WALLPAPER, "pintado #" + Integer.toHexString(cor));
+    static void painted(int color) {
+        android.util.Log.i(TAG_WALLPAPER, "painted #" + Integer.toHexString(color));
     }
 
-    static void recusou(Throwable erro) {
-        android.util.Log.e(TAG_WALLPAPER, "recusado: " + erro);
+    static void refused(Throwable error) {
+        android.util.Log.e(TAG_WALLPAPER, "refused: " + error);
     }
 
     /**
-     * A largada, com o usuário e as preferências lidas.
+     * Startup, with the user and the preferences that were read.
      *
-     * O número do usuário importa: cada perfil do aparelho tem as suas
-     * preferências, e uma tela "virgem" de manhã pode ser a de outro perfil.
+     * The user number matters: each profile on the device has its own
+     * preferences, and a "virgin" screen in the morning may belong to another
+     * profile.
      */
-    static void iniciou(int userId, String prefs, boolean restaurou) {
+    static void started(int userId, String prefs, boolean restored) {
         android.util.Log.i(TAG_LAUNCHER, "user=" + userId
-                + (restaurou ? " restaurado" : "")
+                + (restored ? " restored" : "")
                 + " prefs=" + prefs);
     }
 }

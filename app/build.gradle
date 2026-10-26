@@ -28,10 +28,10 @@ android {
     }
 
     lint {
-        // ObsoleteSdkInt sugere fundir mipmap-anydpi-v26 em mipmap-anydpi, mas o
-        // AAPT2 não resolve o recurso sem o qualificador de versão e o build quebra.
-        // NotifyDataSetChanged é dica genérica: aqui as listas têm poucas dezenas
-        // de itens e são recarregadas uma vez por gesto, não em scroll.
+        // ObsoleteSdkInt suggests merging mipmap-anydpi-v26 into mipmap-anydpi, but
+        // AAPT2 does not resolve the resource without the version qualifier and the
+        // build breaks. NotifyDataSetChanged is generic advice: here the lists hold
+        // a few dozen items and are reloaded once per gesture, not on scroll.
         disable 'ObsoleteSdkInt', 'NotifyDataSetChanged'
     }
 }
@@ -41,16 +41,16 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.core:core:1.19.1'
 
-    // Mola das transições de tela: a velocidade de soltura do dedo entra como
-    // condição inicial, e não como um tempo fixo de animação.
+    // Screen transition spring: the finger's release velocity enters as the
+    // initial condition, not as a fixed animation time.
     implementation 'androidx.dynamicanimation:dynamicanimation:1.1.0'
 
-    // Shizuku: o X tenta encerrar o app por baixo. O provider e o que adquire o
-    // binder; a api sozinha nao conecta.
+    // Shizuku: the X tries to kill the app underneath. The provider is what
+    // acquires the binder; the api alone does not connect.
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'
 
-    // RecentRanker e a unica regra da tela de recentes que falha em silencio:
-    // um >= trocado por > esvazia a lista sem deixar rastro em log nenhum.
+    // RecentRanker holds the only recents-screen rule that fails silently: a >=
+    // swapped for > empties the list without leaving a trace in any log.
     testImplementation 'junit:junit:4.13.2'
 }

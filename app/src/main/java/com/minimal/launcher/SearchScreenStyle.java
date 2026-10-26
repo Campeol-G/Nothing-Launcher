@@ -9,12 +9,13 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 /**
- * A pintura da busca num lugar só: a activity e o preview precisam sair
- * idênticos, senão a troca no fim do gesto pisca com fonte ou cor diferente.
+ * The search screen's painting in a single place: the activity and the preview
+ * must come out identical, otherwise the swap at the end of the gesture blinks
+ * with a different font or color.
  */
 final class SearchScreenStyle {
 
-    /** Piso do resultado: nomes longos encolhem até aqui antes de cortar. */
+    /** Result floor: long names shrink down to here before being cut. */
     private static final int RESULT_FLOOR_SP = 18;
 
     private SearchScreenStyle() {
@@ -42,7 +43,7 @@ final class SearchScreenStyle {
         more.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 activity.getResources().getDimension(R.dimen.settings_summary_size) * scale);
 
-        // A barra tem cores próprias: as pintadas pela árvore não valem aqui.
+        // The bar has colors of its own: the ones painted by the tree do not apply here.
         search.setTextColor(foreground);
         search.setHintTextColor(subdued);
         search.setTypeface(FontCombo.getSearchFont(activity));
@@ -50,8 +51,8 @@ final class SearchScreenStyle {
         emptyHint.setTypeface(FontCombo.getInterfaceFont(activity));
         more.setTypeface(FontCombo.getInterfaceFont(activity));
 
-        // O resultado é medido com a fonte já aplicada: o autoSize depende da
-        // métrica dela para achar o maior tamanho que cabe em duas linhas.
+        // The result is measured with the font already applied: autoSize depends
+        // on its metrics to find the largest size that fits two lines.
         int minResultPx = Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP, RESULT_FLOOR_SP,
                 activity.getResources().getDisplayMetrics()));
@@ -61,7 +62,7 @@ final class SearchScreenStyle {
         result.setAutoSizeTextTypeUniformWithConfiguration(
                 minResultPx, maxResultPx, 1, TypedValue.COMPLEX_UNIT_PX);
 
-        // O contador é informação secundária: recua sem sumir.
+        // The counter is secondary information: it recedes without disappearing.
         more.setTextColor(subdued);
     }
 }

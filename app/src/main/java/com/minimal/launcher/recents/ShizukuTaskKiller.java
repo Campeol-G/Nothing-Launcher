@@ -13,52 +13,51 @@ import moe.shizuku.server.IShizukuService;
 import rikka.shizuku.Shizuku;
 
 /**
- * Encerramento por trás do Shizuku, como melhor esforço: nada aqui lança, e
- * encerrar é o bônus que pode não vir. Ele encerra o processo, não remove a
- * task.
+ * Killing behind Shizuku, as a best effort: nothing here throws, and killing is
+ * the bonus that may not come. It kills the process, it does not remove the task.
  *
- * O comando sai por `newProcess`, que está um nível abaixo da API pública do
- * Shizuku 13.1.5; o caminho usado é `getBinder` mais `asInterface`, só com os
- * artefatos públicos que o projeto declara.
+ * The command goes out through `newProcess`, which sits one level below Shizuku
+ * 13.1.5's public API; the path used is `getBinder` plus `asInterface`, only with
+ * the public artifacts the project declares.
  */
 public final class ShizukuTaskKiller implements TaskKiller {
 
-    /** O pacote que esta classe nunca pode encerrar: o próprio launcher. */
+    /** The package this class must never kill: the launcher itself. */
     @NonNull
     private final String selfPackage;
 
-    /** Já pedimos? A resposta do usuário é definitiva; repetir só incomoda. */
+    /** Did we already ask? The user's answer is final; repeating only annoys. */
     private boolean permissionRequested;
 
     /**
-     * @param selfPackage o pacote do próprio launcher, injetado em vez de
-     * descoberto por dentro: evita depender de `BuildConfig`, que este build
-     * nem gera.
+     * @param selfPackage the launcher's own package, injected instead of
+     * discovered from inside: avoids depending on `BuildConfig`, which this build
+     * does not even generate.
      */
     public ShizukuTaskKiller(@NonNull String selfPackage) {
         this.selfPackage = selfPackage;
     }
 
     /**
-     * Este pacote pode ser encerrado por esta classe? Não o nosso: o launcher
-     * aparece na própria lista de recentes, e sem esta guarda o X nele executa
-     * `am force-stop` no processo que está desenhando a tela.
+     * Can this package be killed by this class? Not ours: the launcher shows up in
+     * its own recents list, and without this guard the X on it would run
+     * `am force-stop` on the process drawing the screen.
      */
     static boolean canKill(@NonNull String packageName, @NonNull String selfPackage) {
         return !packageName.isEmpty() && !packageName.equals(selfPackage);
     }
 
     /**
-     * O Shizuku está pronto? A tela depende disso tanto para ler as tasks
-     * quanto para encerrar, então a pergunta é do serviço.
+     * Is Shizuku ready? The screen depends on it both to read tasks and to kill,
+     * so the question belongs to the service.
      */
     static boolean isPermissionGranted() {
         try {
             return Shizuku.pingBinder()
                     && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
         } catch (RuntimeException noService) {
-            // checkSelfPermission passa por requireService(), que lança quando
-            // o binder ainda não chegou.
+            // checkSelfPermission goes through requireService(), which throws when
+            // the binder has not arrived yet.
             return false;
         }
     }
@@ -74,8 +73,8 @@ public final class ShizukuTaskKiller implements TaskKiller {
             return;
         }
         if (!isAvailable()) {
-            // Melhor pedir na hora em que a pessoa quer a lista, e não quando
-            // ela toca no X: consentimento pedido tarde chega tarde demais.
+            // Better to ask at the moment the person wants the list, not when they
+            // touch the X: consent asked late arrives too late.
             requestPermissionOnce();
             return;
         }
@@ -83,9 +82,9 @@ public final class ShizukuTaskKiller implements TaskKiller {
     }
 
     /**
-     * Pede o consentimento do Shizuku, uma vez só, assim que a tela abre:
-     * adiado para o toque no X, a pessoa descobriria o X antes de saber que a
-     * tela depende do Shizuku.
+     * Asks for Shizuku's consent, only once, as soon as the screen opens: deferred
+     * to the tap on the X, the person would discover the X before knowing the
+     * screen depends on Shizuku.
      */
     public void requestPermission() {
         if (!Shizuku.pingBinder()) {
@@ -102,10 +101,9 @@ public final class ShizukuTaskKiller implements TaskKiller {
     }
 
     /**
-     * `am force-stop` no processo do Shizuku, que roda como UID 2000. Um
-     * processo por comando: o IRemoteProcess é destruído logo em seguida,
-     * porque segurar um processo vivo só para matar outro app dá mais trabalho
-     * do que repetir a criação.
+     * `am force-stop` in Shizuku's process, which runs as UID 2000. One process per
+     * command: the IRemoteProcess is destroyed right after, because holding a live
+     * process just to kill another app is more work than repeating the creation.
      */
     private void forceStop(@NonNull String packageName) {
         IRemoteProcess process = null;
@@ -114,12 +112,13 @@ public final class ShizukuTaskKiller implements TaskKiller {
             if (service == null) {
                 return;
             }
-            // force-stop quer o pacote. Encerrar o processo é o que tira o app
-            // do fundo; a task em si continua registrada no sistema.
+            // force-stop wants the package. Killing the process is what takes the
+            // app out of the background; the task itself stays registered in the
+            // system.
             process = service.newProcess(
                     new String[]{"am", "force-stop", packageName}, null, null);
         } catch (Throwable ignored) {
-            // Binder morto, permissão negada, ROM sem `am`: encerra sem efeito.
+            // Dead binder, permission denied, ROM without `am`: it kills with no effect.
             return;
         }
         if (process == null) {
@@ -131,30 +130,30 @@ public final class ShizukuTaskKiller implements TaskKiller {
                 stdin.close();
             }
         } catch (Throwable ignored) {
-            // Já executou; só o pipe de comando não fechou.
+            // Already ran; only the command pipe did not close.
         }
         waitFor(process);
     }
 
     /**
-     * Espera o comando terminar. Destruir o processo remoto logo depois de
-     * criá-lo matava o próprio comando antes que ele rodasse: o `am force-stop`
-     * saía no meio e o app ficava na lista sem ter sido encerrado.
+     * Waits for the command to finish. Destroying the remote process right after
+     * creating it killed the command itself before it ran: `am force-stop` left
+     * midway and the app stayed in the list without having been killed.
      */
     private static void waitFor(@NonNull IRemoteProcess process) {
         try {
-            // A unidade é um TimeUnit pelo nome, e não string livre: o servidor
-            // faz valueOf() e "ms" não existe — o enum é MILLISECONDS. O limite
-            // de 3s é só para um comando travado não segurar a fila.
+            // The unit is a TimeUnit by name, not a free string: the server calls
+            // valueOf() and "ms" does not exist — the enum is MILLISECONDS. The 3s
+            // limit only exists so a stuck command does not hold the queue.
             process.waitForTimeout(3_000L, java.util.concurrent.TimeUnit.MILLISECONDS.name());
         } catch (Throwable ignored) {
-            // Tempo estourado ou unidade errada: o comando pode não ter rodado,
-            // e o X tira o app da lista de qualquer jeito.
+            // Timeout or wrong unit: the command may not have run, and the X takes
+            // the app off the list anyway.
         }
         try {
             process.destroy();
         } catch (Throwable ignored) {
-            // Já morreu sozinho, que é o caso comum.
+            // It already died on its own, which is the common case.
         }
     }
 
@@ -164,12 +163,12 @@ public final class ShizukuTaskKiller implements TaskKiller {
         }
         permissionRequested = true;
         try {
-            // requestPermission pede para um PID, não para o app inteiro: quem
-            // pede é o processo, e o processo é este. Passar -1 era ignorado em
-            // silêncio pelo servidor.
+            // requestPermission asks for a PID, not for the whole app: it is the
+            // process that asks, and the process is this one. Passing -1 was
+            // silently ignored by the server.
             Shizuku.requestPermission(Process.myPid());
         } catch (Throwable ignored) {
-            // Sem Shizuku não há o que pedir, e a tela segue funcionando.
+            // Without Shizuku there is nothing to ask for, and the screen keeps working.
         }
     }
 }

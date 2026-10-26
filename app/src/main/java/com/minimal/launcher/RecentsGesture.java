@@ -10,9 +10,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.minimal.launcher.recents.RecentAppsActivity;
 
 /**
- * O gesto lateral que abre os recentes, igual em todas as telas que o têm.
- * Concentrar aqui evita a divergência que existia antes: uma tela lia a
- * preferência, outra ignorava, e a máscara de direções liberava as duas.
+ * The side gesture that opens recents, the same on every screen that has it.
+ * Keeping it here avoids the divergence that existed before: one screen read the
+ * preference, another ignored it, and the direction mask allowed both.
  */
 public final class RecentsGesture {
 
@@ -45,13 +45,13 @@ public final class RecentsGesture {
         }
     }
 
-    /** Relê a preferência. Chamar no onCreate e de novo no onResume. */
+    /** Re-reads the preference. Call in onCreate and again in onResume. */
     public void bind() {
         GestureSettings.Horizontal directions = new Prefs(activity).getGestureRecents();
         root.setSideGesture(directions.allowsLeft(), directions.allowsRight(), new Listener());
     }
 
-    /** Limpa o que ficou do gesto anterior; chamar no onResume. */
+    /** Clears whatever the previous gesture left behind; call in onResume. */
     public void reset() {
         root.setTranslationX(0f);
         if (transition != null) {

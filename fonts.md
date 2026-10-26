@@ -1,180 +1,182 @@
-FONTES PARA O APP DUMBPHONE
-============================
+FONTS FOR THE DUMBPHONE APP
+===========================
 
 1. Noto Sans
-   Descrição: Neutra, humana, confortável e equilibrada.
-   Uso sugerido: Fonte principal do aplicativo.
-   Peso sugerido: Regular / Medium / SemiBold
+   Description: Neutral, human, comfortable and balanced.
+   Suggested use: Main app font.
+   Suggested weight: Regular / Medium / SemiBold
 
 2. Roboto
-   Descrição: Simples, familiar e limpa. É uma escolha muito segura para Android.
-   Uso sugerido: Interface geral, menus e navegação.
-   Peso sugerido: Regular / Medium
+   Description: Simple, familiar and clean. It is a very safe choice for Android.
+   Suggested use: General interface, menus and navigation.
+   Suggested weight: Regular / Medium
 
 3. Roboto Flex
-   Descrição: Versátil e refinada, especialmente interessante para números e relógios.
-   Uso sugerido: Relógio, números, títulos ou interface minimalista.
-   Peso sugerido: Regular / Medium
+   Description: Versatile and refined, especially interesting for numbers and clocks.
+   Suggested use: Clock, numbers, titles or a minimal interface.
+   Suggested weight: Regular / Medium
 
 4. Nunito
-   Descrição: Arredondada, amigável e aconchegante.
-   Uso sugerido: Interface principal quando a prioridade for conforto visual.
-   Peso sugerido: Regular / Medium / SemiBold
+   Description: Rounded, friendly and cozy.
+   Suggested use: Main interface when the priority is visual comfort.
+   Suggested weight: Regular / Medium / SemiBold
 
 5. Atkinson Hyperlegible
-   Descrição: Extremamente focada em legibilidade e diferenciação entre caracteres.
-   Uso sugerido: Menus, listas e textos pequenos.
-   Peso sugerido: Regular / Bold
+   Description: Extremely focused on legibility and on telling characters apart.
+   Suggested use: Menus, lists and small text.
+   Suggested weight: Regular / Bold
 
 6. IBM Plex Sans
-   Descrição: Técnica e industrial, mas ainda confortável e discreta.
-   Uso sugerido: Interface com estética de aparelho eletrônico.
-   Peso sugerido: Regular / Medium / SemiBold
+   Description: Technical and industrial, yet still comfortable and discreet.
+   Suggested use: Interface with an electronic-device aesthetic.
+   Suggested weight: Regular / Medium / SemiBold
 
 7. Source Sans 3
-   Descrição: Suave, discreta e madura.
-   Uso sugerido: Interface geral e textos.
-   Peso sugerido: Regular / SemiBold
+   Description: Soft, discreet and mature.
+   Suggested use: General interface and text.
+   Suggested weight: Regular / SemiBold
 
 8. Lora
-   Descrição: Serifada, quente e com aparência de livro/papel.
-   Uso sugerido: Notas, diário, citações e textos especiais.
-   Peso sugerido: Regular / Medium / SemiBold
+   Description: Serif, warm and book/paper-like.
+   Suggested use: Notes, journal, quotes and special text.
+   Suggested weight: Regular / Medium / SemiBold
 
-COMBOS DE FONTES
-================
+FONT COMBOS
+===========
 
 COMBO 1 — Noto Sans + Roboto Flex
 
 Interface: Noto Sans
-Relógio / números: Roboto Flex
-Títulos: Noto Sans Medium
-Busca: Noto Sans Regular
+Clock / numbers: Roboto Flex
+Titles: Noto Sans Medium
+Search: Noto Sans Regular
 
-Descrição: Melhor equilíbrio geral entre conforto, simplicidade e identidade.
+Description: The best overall balance between comfort, simplicity and identity.
 
-Sensação:
-Minimalista, confortável e moderna sem parecer um smartphone convencional.
+Feel:
+Minimal, comfortable and modern without looking like a conventional smartphone.
 
 COMBO 2 — Nunito + Roboto Flex
 
 Interface: Nunito
-Relógio / números: Roboto Flex
-Títulos: Nunito SemiBold
-Busca: Nunito Regular
+Clock / numbers: Roboto Flex
+Titles: Nunito SemiBold
+Search: Nunito Regular
 
-Descrição: Uma opção mais aconchegante e amigável.
+Description: A cozier and friendlier option.
 
-Sensação:
-Suave, calorosa e acolhedora.
+Feel:
+Soft, warm and welcoming.
 
 COMBO 3 — Noto Sans + Lora
 
 Interface: Noto Sans
-Relógio / números: Roboto Flex
-Textos especiais / notas: Lora
-Títulos especiais: Lora Medium
+Clock / numbers: Roboto Flex
+Special text / notes: Lora
+Special titles: Lora Medium
 
-Descrição: Mistura uma interface limpa com uma pequena influência analógica.
+Description: Mixes a clean interface with a small analog influence.
 
-Sensação:
-Papel, simplicidade e personalidade.
+Feel:
+Paper, simplicity and personality.
 
 COMBO 4 — Atkinson Hyperlegible + Roboto Flex
 
 Interface: Atkinson Hyperlegible
-Relógio / números: Roboto Flex
-Títulos: Atkinson Hyperlegible Bold
-Busca: Atkinson Hyperlegible Regular
+Clock / numbers: Roboto Flex
+Titles: Atkinson Hyperlegible Bold
+Search: Atkinson Hyperlegible Regular
 
-Descrição: A opção mais funcional e próxima da ideia de um dumbphone.
+Description: The most functional option, closest to the dumbphone idea.
 
-Sensação:
-Legível, direta e utilitária.
+Feel:
+Legible, direct and utilitarian.
 
 COMBO 5 — Roboto + Roboto Flex
 
 Interface: Roboto
-Relógio / números: Roboto Flex
-Títulos: Roboto Medium
-Busca: Roboto Regular
+Clock / numbers: Roboto Flex
+Titles: Roboto Medium
+Search: Roboto Regular
 
-Descrição: O combo mais seguro para uma experiência Android consistente.
+Description: The safest combo for a consistent Android experience.
 
-Sensação:
-Limpa, simples e familiar.
+Feel:
+Clean, simple and familiar.
 
 COMBO 6 — IBM Plex Sans + Roboto Flex
 
 Interface: IBM Plex Sans
-Relógio / números: Roboto Flex
-Títulos: IBM Plex Sans SemiBold
-Busca: IBM Plex Sans Regular
+Clock / numbers: Roboto Flex
+Titles: IBM Plex Sans SemiBold
+Search: IBM Plex Sans Regular
 
-Descrição: Melhor para uma estética mais industrial e eletrônica.
+Description: Best for a more industrial and electronic aesthetic.
 
-Sensação:
-Técnica, discreta e sofisticada.
+Feel:
+Technical, discreet and sophisticated.
 
 COMBO 7 — Source Sans 3 + Roboto Flex
 
 Interface: Source Sans 3
-Relógio / números: Roboto Flex
-Títulos: Source Sans 3 Semibold
-Busca: Source Sans 3 Regular
+Clock / numbers: Roboto Flex
+Titles: Source Sans 3 Semibold
+Search: Source Sans 3 Regular
 
-Descrição: Uma opção mais silenciosa e madura.
+Description: A quieter and more mature option.
 
-Sensação:
-Suave, calma e pouco chamativa.
+Feel:
+Soft, calm and unobtrusive.
 
 COMBO 8 — Nunito + Lora
 
 Interface: Nunito
-Relógio / números: Nunito
-Notas / citações: Lora
-Títulos especiais: Lora Medium
+Clock / numbers: Nunito
+Notes / quotes: Lora
+Special titles: Lora Medium
 
-Descrição: A combinação mais calorosa e analógica da lista.
+Description: The warmest and most analog combination in the list.
 
-Sensação:
-Aconchegante, pessoal e parecida com caderno/livro.
+Feel:
+Cozy, personal and closer to a notebook/book.
 
-MINHAS PREFERÊNCIAS PARA ESTE PROJETO
-=====================================
+MY PREFERENCES FOR THIS PROJECT
+===============================
 
 1. Noto Sans + Roboto Flex
 
-Motivo:
-Melhor equilíbrio entre conforto, simplicidade e identidade.
+Reason:
+Best balance between comfort, simplicity and identity.
 
 1. Nunito + Roboto Flex
 
-Motivo:
-Melhor escolha se quiser deixar o app mais aconchegante.
+Reason:
+Best choice if you want to make the app cozier.
 
 1. Atkinson Hyperlegible + Roboto Flex
 
-Motivo:
-Melhor escolha se a prioridade for a sensação de dumbphone funcional.
+Reason:
+Best choice if the priority is the feel of a functional dumbphone.
 
 1. Noto Sans + Lora
 
-Motivo:
-Melhor escolha se quiser um toque analógico/papel em telas como Notas.
+Reason:
+Best choice if you want an analog/paper touch on screens like Notes.
 
-RECOMENDAÇÃO GERAL
-==================
+GENERAL RECOMMENDATION
+======================
 
-Uma estrutura especialmente interessante seria:
+An especially interesting structure would be:
 
-Fonte principal:
+Main font:
 Noto Sans
 
-Relógio / números:
+Clock / numbers:
 Roboto Flex
 
-Textos especiais:
+Special text:
 Lora
 
-Essa combinação mantém a interface simples durante o uso normal e permite que telas como Notas ou Diário tenham uma personalidade diferente sem quebrar a identidade visual.
+That combination keeps the interface simple during normal use and lets screens
+like Notes or Journal have a different personality without breaking the visual
+identity.

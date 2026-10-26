@@ -1,10 +1,10 @@
 package com.minimal.launcher;
 
 /**
- * A velocidade de soltura no sentido do gesto, em px/s. O VelocityTracker
- * devolve o sinal do eixo (para cima é negativo); a mola espera o sentido em
- * que a tela vai andar. Soltar contra a direção vale zero, nunca um empurrão
- * para trás.
+ * The release velocity along the gesture direction, in px/s. VelocityTracker
+ * returns the axis sign (up is negative); the spring expects the direction the
+ * screen is going to move. Releasing against the direction counts as zero, never
+ * as a push backwards.
  */
 public final class GestureVelocity {
 

@@ -10,16 +10,17 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 /**
- * O pager de duas telas dentro da mesma janela: a raiz atual anda com o dedo e
- * o preview do destino entra pelo lado oposto, 1:1. Só no fim a activity real
- * é aberta, quando o preview já ocupa a tela inteira.
+ * The two-screen pager inside the same window: the current root moves with the
+ * finger and the destination preview comes in from the opposite side, 1:1.
+ * Only at the end is the real activity opened, once the preview already fills
+ * the whole screen.
  *
- * No fim do gesto, a distância que falta é percorrida por uma mola. A
- * velocidade de soltura entra como condição inicial: um dedo rápido termina
- * rápido, sem um tempo fixo igual para todo mundo.
+ * At the end of the gesture, the remaining distance is covered by a spring. The
+ * release velocity enters as the initial condition: a fast finger finishes
+ * fast, instead of a fixed time that is the same for everyone.
  *
- * Nunca mexe em alpha da raiz atual. Era o alpha(0) da tentativa anterior que
- * deixava a Home transparente depois de voltar dos recentes.
+ * It never touches the alpha of the current root. It was the alpha(0) of the
+ * previous attempt that left Home transparent after coming back from recents.
  */
 public final class ScreenTransition {
 
@@ -27,9 +28,9 @@ public final class ScreenTransition {
     public static final int AXIS_VERTICAL = 1;
 
     /**
-     * Mola das aberturas: rigidez média e amortecimento quase crítico. Sem
-     * velocidade de soltura, ainda leva a tela ao fim em poucos décimos; com
-     * ela, o fim acompanha o dedo em vez de esperar um tempo fixo.
+     * Opening spring: medium stiffness and almost critical damping. Without a
+     * release velocity it still takes the screen to the end in a few tenths;
+     * with one, the end follows the finger instead of waiting a fixed time.
      */
     private static final float SPRING_STIFFNESS = 500f;
     private static final float SPRING_DAMPING = 0.9f;
@@ -49,8 +50,9 @@ public final class ScreenTransition {
     private SpringAnimation previewAnimation;
 
     /**
-     * Identifica a transição atual. Um cancelamento pode disparar o listener
-     * de fim da mola antiga; sem o número, ele abriria a tela que já voltou.
+     * Identifies the current transition. A cancellation can fire the old
+     * spring's end listener; without the number, it would open a screen that has
+     * already gone back.
      */
     private int animationToken;
 
@@ -60,8 +62,8 @@ public final class ScreenTransition {
     }
 
     /**
-     * Começa um gesto. O preview precisa já estar inflado e pode estar no host;
-     * se não estiver, é adicionado aqui.
+     * Starts a gesture. The preview must already be inflated and may already be
+     * in the host; if it is not, it is added here.
      */
     public void begin(int axis, int direction, @NonNull View preview) {
         reset();
@@ -84,7 +86,7 @@ public final class ScreenTransition {
         active = true;
     }
 
-    /** Distância atual do dedo, em px, já sem sinal. */
+    /** Current finger distance, in px, already unsigned. */
     public void update(float distance) {
         if (preview == null) {
             return;
@@ -104,7 +106,7 @@ public final class ScreenTransition {
         }
     }
 
-    /** O dedo voltou: as duas telas voltam e o preview some. */
+    /** The finger went back: both screens return and the preview disappears. */
     public void cancel(@Nullable Runnable after) {
         if (!active || preview == null) {
             hidePreviews();
@@ -121,8 +123,8 @@ public final class ScreenTransition {
                 ? SlideTransitionMath.previewTranslation(direction, 0f, size) : 0f;
         int token = ++animationToken;
 
-        // A volta não usa a velocidade de soltura: quem não chegou ao limiar
-        // pediu para voltar, e a mola não pode continuar empurrando.
+        // The way back does not use the release velocity: whoever did not reach
+        // the threshold asked to go back, and the spring cannot keep pushing.
         currentAnimation = startSpring(current, 0f, 0f, 0f, token, () -> {
             hidePreviews();
             if (after != null) {
@@ -133,18 +135,18 @@ public final class ScreenTransition {
     }
 
     /**
-     * O gesto completou: as duas telas terminam de andar e só então a activity
-     * real é iniciada. O preview fica visível até a nova janela cobrir esta;
-     * removê-lo antes abriria um quadro de fundo.
+     * The gesture completed: both screens finish moving and only then the real
+     * activity starts. The preview stays visible until the new window covers
+     * this one; removing it earlier would show a frame of the background.
      */
     public void complete(@NonNull Runnable swap, @Nullable Runnable after) {
         complete(swap, after, 0f);
     }
 
     /**
-     * @param releaseVelocity velocidade de soltura no sentido do gesto, em px/s.
-     *                        Ela não dispensa o limiar de distância: só decide
-     *                        quão rápido a mola percorre o que falta.
+     * @param releaseVelocity release velocity along the gesture direction, in px/s.
+     *                        It does not skip the distance threshold: it only
+     *                        decides how fast the spring covers what is left.
      */
     public void complete(@NonNull Runnable swap, @Nullable Runnable after,
                          float releaseVelocity) {
@@ -175,8 +177,9 @@ public final class ScreenTransition {
     }
 
     /**
-     * Limpa o que ficou de um gesto anterior. Chamado no onResume, quando a
-     * activity pode voltar depois de a tela de destino ter coberto a janela.
+     * Clears whatever a previous gesture left behind. Called from onResume, when
+     * the activity may come back after the destination screen covered the
+     * window.
      */
     public void reset() {
         cancelAnimations();
@@ -227,7 +230,7 @@ public final class ScreenTransition {
             previewAnimation.cancel();
             previewAnimation = null;
         }
-        // Restos de animações antigas de propriedade (ViewPropertyAnimator).
+        // Leftovers from older property animations (ViewPropertyAnimator).
         current.animate().cancel();
         for (int index = 0; index < previewHost.getChildCount(); index++) {
             previewHost.getChildAt(index).animate().cancel();
