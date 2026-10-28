@@ -26,21 +26,21 @@ import java.util.function.Consumer;
  * deliberately identical: the child screen must not look like it belongs to
  * another app.
  */
-final class SettingsUi {
+public final class SettingsUi {
 
-    interface OnPicked {
+    public interface OnPicked {
         void onPicked(int index);
     }
 
     private final AppCompatActivity activity;
 
-    SettingsUi(@NonNull AppCompatActivity activity) {
+    public SettingsUi(@NonNull AppCompatActivity activity) {
         this.activity = activity;
     }
 
     /** Row with title and current value; the tap opens the picker or another screen. */
     @NonNull
-    View option(String title, String valueLabel, @NonNull Runnable onClick) {
+    public View option(String title, String valueLabel, @NonNull Runnable onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setGravity(Gravity.START);
@@ -59,8 +59,8 @@ final class SettingsUi {
 
     /** On/off row: the question here is one of state, not of choice. */
     @NonNull
-    View toggle(String title, String summary, boolean enabled,
-                @NonNull Consumer<Boolean> onChange) {
+    public View toggle(String title, String summary, boolean enabled,
+                       @NonNull Consumer<Boolean> onChange) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -93,7 +93,7 @@ final class SettingsUi {
     }
 
     @NonNull
-    TextView label(String text, int sizeRes, boolean secondary) {
+    public TextView label(String text, int sizeRes, boolean secondary) {
         TextView view = new TextView(activity);
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_PX,
@@ -120,8 +120,8 @@ final class SettingsUi {
                 : null;
     }
 
-    void chooseSingle(String title, String[] labels, int selectedIndex,
-                      @NonNull OnPicked onPicked) {
+    public void chooseSingle(String title, String[] labels, int selectedIndex,
+                             @NonNull OnPicked onPicked) {
         new AlertDialog.Builder(activity)
                 .setTitle(title)
                 .setSingleChoiceItems(labels, selectedIndex, (dialog, which) -> {

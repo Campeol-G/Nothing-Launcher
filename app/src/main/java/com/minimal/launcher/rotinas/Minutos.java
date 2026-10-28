@@ -2,6 +2,7 @@ package com.minimal.launcher.rotinas;
 
 import androidx.annotation.NonNull;
 
+import java.time.LocalTime;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -50,5 +51,10 @@ public final class Minutos {
             return "24:00";
         }
         return String.format(Locale.ROOT, "%02d:%02d", minutos / 60, minutos % 60);
+    }
+
+    @NonNull
+    public static String texto(@NonNull LocalTime hora) {
+        return texto(hora.getHour() * 60 + hora.getMinute());
     }
 }

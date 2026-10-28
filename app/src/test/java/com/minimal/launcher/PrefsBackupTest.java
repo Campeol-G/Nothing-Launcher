@@ -1,6 +1,8 @@
 package com.minimal.launcher;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -53,5 +55,75 @@ public class PrefsBackupTest {
     public void emptyTextHasNothing() {
         assertTrue(PrefsBackup.parse("").isEmpty());
         assertTrue(PrefsBackup.parse(null).isEmpty());
+    }
+
+    @Test
+    public void importacaoMantemTextoValido() {
+        Map<String, Object> values = new HashMap<>();
+        String texto = "rotina normal\n  seg 08:00-12:00 estudo\n"
+                + "bloco estudo\n  dnd: alarmes\n";
+        values.put("rotinas_ativa", texto);
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals(texto, preparado.get("rotinas_ativa"));
+    }
+
+    @Test
+    public void importacaoRemoveRascunhoESkip() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa",
+                "rotina normal\n  seg 08:00-12:00 estudo\nbloco estudo\n  dnd: alarmes\n");
+        values.put("rotinas_rascunho", "rotina normal\n");
+        values.put("rotinas_rascunho_em", 123L);
+        values.put("rotinas_rascunho_falhou", true);
+        values.put("rotinas_skip", "2026-10-26|...");
+        values.put("rotinas_aviso_dnd", true);
+        values.put("color_combo", 2);
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertTrue(preparado.containsKey("rotinas_ativa"));
+        assertTrue(preparado.containsKey("color_combo"));
+        assertNull(preparado.get("rotinas_rascunho"));
+        assertNull(preparado.get("rotinas_rascunho_em"));
+        assertNull(preparado.get("rotinas_rascunho_falhou"));
+        assertNull(preparado.get("rotinas_skip"));
+        assertNull(preparado.get("rotinas_aviso_dnd"));
+    }
+
+    @Test
+    public void importacaoRejeitaTextoInvalido() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa", "12:00-13:00 estudo\n");
+        values.put("color_combo", 2);
+
+        assertNull(PrefsBackup.prepararImportacao(values));
+    }
+
+    @Test
+    public void importacaoNormalizaCota() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_cota_blocos",
+                "estudo|2026-10-26|1\nsem pipe\nacademia|2026-10-27|2\n");
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals("estudo|2026-10-26|1\nacademia|2026-10-27|2\n",
+                preparado.get("rotinas_cota_blocos"));
+    }
+
+    @Test
+    public void importacaoRemoveCotaVazia() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_cota_blocos", "linha malformada\n");
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertNull(preparado.get("rotinas_cota_blocos"));
     }
 }

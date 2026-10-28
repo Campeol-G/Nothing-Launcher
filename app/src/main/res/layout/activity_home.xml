@@ -82,6 +82,51 @@
             android:letterSpacing="-0.04"
             android:maxLines="1"
             android:visibility="gone" />
+
+        <!--
+          The routine that is on: "estudo · até 18:00". It only exists while a
+          block covers the current time, so the clock keeps the whole band on a
+          day with no schedule — and while it is visible the clock band is
+          reduced by its height, or the clock would push it out of the block.
+
+          It is the door out of a block as well: a tap opens the exit, which
+          waits a minute and asks for the phrase.
+        -->
+        <TextView
+            android:id="@+id/modo_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingTop="@dimen/clock_date_gap"
+            android:textSize="@dimen/mode_line_size"
+            android:visibility="gone" />
+
+        <!--
+          The first thing that is wrong, when something is: DND access missing,
+          partial enforcement, an app that could not be released, a draft that
+          failed. One line, because the home is not the place to explain it — a
+          tap opens the routines screen, where every status is listed.
+        -->
+        <TextView
+            android:id="@+id/home_aviso"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alpha="0.7"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:paddingTop="@dimen/clock_date_gap"
+            android:textSize="@dimen/home_aviso_size"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!--

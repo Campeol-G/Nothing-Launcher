@@ -40,6 +40,26 @@ public final class Prefs {
     private static final String KEY_APPLIED_WALLPAPER_COLOR = "wallpaper_aplicada";
     private static final String KEY_GESTURE_RECENTS = "gesture_recents";
     private static final String KEY_GESTURE_SEARCH = "gesture_search";
+    private static final String KEY_ROTINAS = "rotinas";
+    // What the routines mode left applied on the phone, and what it found there:
+    // the same idea as the wallpaper color below, because a phone left silent is
+    // worse than a wallpaper left in the wrong shade.
+    // The Do Not Disturb state is not here: it lives in ModoEstado's own file,
+    // because an imported settings file replaces these preferences whole and the
+    // phone would be left silent with no record of how to undo it.
+
+    // Phase 1 of the weekly routines: the active text and the draft due at
+    // midnight are separate keys, because a save must not change the schedule
+    // already running. The old KEY_ROTINAS stays readable until the migration in
+    // a later phase.
+    private static final String KEY_ROTINAS_ATIVA = "rotinas_ativa";
+    private static final String KEY_ROTINAS_RASCUNHO = "rotinas_rascunho";
+    private static final String KEY_ROTINAS_RASCUNHO_EM = "rotinas_rascunho_em";
+    private static final String KEY_ROTINAS_RASCUNHO_FALHOU = "rotinas_rascunho_falhou";
+    private static final String KEY_ROTINAS_LIGADAS = "rotinas_ligadas";
+    private static final String KEY_ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
+    private static final String KEY_ROTINAS_SKIP = "rotinas_skip";
+    private static final String KEY_ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
 
     /** Font scales offered in settings, from smallest to largest. */
     public static final float[] FONT_SCALES = {1.0f, 1.2f, 1.45f, 1.75f, 2.1f};
@@ -152,6 +172,100 @@ public final class Prefs {
     public void setGestureRecents(@NonNull GestureSettings.Horizontal value) {
         prefs.edit().putString(KEY_GESTURE_RECENTS, value.key()).apply();
     }
+
+    // ---------------------------------------------------------------- routines
+
+    /** The schedule text, exactly as the person typed it. Empty means no routine. */
+    public String getRotinas() {
+        return prefs.getString(KEY_ROTINAS, "");
+    }
+
+    public void setRotinas(String value) {
+        prefs.edit().putString(KEY_ROTINAS, value).apply();
+    }
+
+    // ------------------------------------------------------ weekly routines
+
+    /** The schedule in force; empty means routines were never set up. */
+    public String getRotinasAtiva() {
+        return prefs.getString(KEY_ROTINAS_ATIVA, "");
+    }
+
+    public void setRotinasAtiva(String value) {
+        prefs.edit().putString(KEY_ROTINAS_ATIVA, value).apply();
+    }
+
+    /** The text saved to take over at midnight; empty means no draft. */
+    public String getRotinasRascunho() {
+        return prefs.getString(KEY_ROTINAS_RASCUNHO, "");
+    }
+
+    public void setRotinasRascunho(String value) {
+        prefs.edit().putString(KEY_ROTINAS_RASCUNHO, value).apply();
+    }
+
+    public long getRotinasRascunhoEm() {
+        return prefs.getLong(KEY_ROTINAS_RASCUNHO_EM, 0L);
+    }
+
+    public void setRotinasRascunhoEm(long millis) {
+        prefs.edit().putLong(KEY_ROTINAS_RASCUNHO_EM, millis).apply();
+    }
+
+    /** A failed promotion is kept until the next save: no automatic retry. */
+    public boolean isRotinasRascunhoFalhou() {
+        return prefs.getBoolean(KEY_ROTINAS_RASCUNHO_FALHOU, false);
+    }
+
+    public void setRotinasRascunhoFalhou(boolean value) {
+        prefs.edit().putBoolean(KEY_ROTINAS_RASCUNHO_FALHOU, value).apply();
+    }
+
+    public void clearRotinasRascunho() {
+        prefs.edit()
+                .remove(KEY_ROTINAS_RASCUNHO)
+                .remove(KEY_ROTINAS_RASCUNHO_EM)
+                .remove(KEY_ROTINAS_RASCUNHO_FALHOU)
+                .apply();
+    }
+
+    /** Off means setup mode: no quota, no phrase, no pause lock. */
+    public boolean isRotinasLigadas() {
+        return prefs.getBoolean(KEY_ROTINAS_LIGADAS, false);
+    }
+
+    public void setRotinasLigadas(boolean value) {
+        prefs.edit().putBoolean(KEY_ROTINAS_LIGADAS, value).apply();
+    }
+
+    /** The block edit log, in the {@code CotaBlocos} line format. */
+    public String getRotinasCotaBlocos() {
+        return prefs.getString(KEY_ROTINAS_COTA_BLOCOS, "");
+    }
+
+    public void setRotinasCotaBlocos(String value) {
+        prefs.edit().putString(KEY_ROTINAS_COTA_BLOCOS, value).apply();
+    }
+
+    /** Key of the occurrence skipped today, or empty. */
+    public String getRotinasSkip() {
+        return prefs.getString(KEY_ROTINAS_SKIP, "");
+    }
+
+    public void setRotinasSkip(String value) {
+        prefs.edit().putString(KEY_ROTINAS_SKIP, value).apply();
+    }
+
+    /** The Do Not Disturb was changed by hand during a block and put back. */
+    public boolean isRotinasAvisoDnd() {
+        return prefs.getBoolean(KEY_ROTINAS_AVISO_DND, false);
+    }
+
+    public void setRotinasAvisoDnd(boolean value) {
+        prefs.edit().putBoolean(KEY_ROTINAS_AVISO_DND, value).apply();
+    }
+
+    // -------------------------------------------------------------- gestures
 
     /** Direction of the vertical gesture that opens search from Home. */
     @NonNull

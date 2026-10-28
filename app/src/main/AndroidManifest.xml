@@ -16,6 +16,26 @@
          screen, the system recents and the transition between apps. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
+    <!-- Do Not Disturb for the routines. It is a normal permission, but the access
+         it stands for is not: the person grants it by hand in the system settings,
+         once. Without it a block hides and closes apps, and does not silence the
+         phone. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- A routine boundary must fire with the screen off and another app open.
+         Without exact alarms the system may delay it; the app then falls back to
+         an inexact alarm and says so on the routines screen. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- After a reboot the stored suspensions must be released and the current
+         block reapplied before any screen opens. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- The routines screen asks for this when routines are turned on: the
+         notification with the pending release warning is the visible half of a
+         failed Shizuku call. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -103,6 +123,24 @@
             android:theme="@style/Theme.MinimalLauncher"
             android:windowSoftInputMode="adjustNothing" />
 
+        <!-- The routines editor has a keyboard, so it reserves the space for it:
+             the text being edited may not end up under the keys. -->
+        <activity
+            android:name=".rotinas.RotinasActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
+        <activity
+            android:name=".rotinas.RotinasAppsActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
         <!--
           Without CATEGORY_LAUNCHER, on purpose: that is what keeps it out of the app
           list and out of search, which list whatever has that category. The system
@@ -117,6 +155,38 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.MinimalLauncher"
             android:windowSoftInputMode="adjustNothing" />
+
+        <!-- The boundary alarm and the moments when the clock or the schedule can
+             disagree with the phone: boot, app update, time and date changes, and
+             the exact-alarm permission coming back. Not exported: the system
+             delivers protected broadcasts to unexported receivers, and no other
+             app needs to wake this one. -->
+        <receiver
+            android:name=".rotinas.AlarmeRotinas"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.minimal.launcher.rotinas.FRONTEIRA" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".rotinas.ServicoBloqueio"
+            android:exported="true"
+            android:label="@string/rotinas_acessibilidade_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/servico_bloqueio" />
+        </service>
 
         <!-- Shizuku's provider is what acquires the binder; declared by hand because
              the dev.rikka.shizuku:provider artifact does not declare it in its own

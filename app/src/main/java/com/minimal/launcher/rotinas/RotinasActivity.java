@@ -1,0 +1,612 @@
+package com.minimal.launcher.rotinas;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.minimal.launcher.ClockFormatter;
+import com.minimal.launcher.EdgeGestureLayout;
+import com.minimal.launcher.FontCombo;
+import com.minimal.launcher.R;
+import com.minimal.launcher.RecentsGesture;
+import com.minimal.launcher.ThemeHelper;
+import com.minimal.launcher.settings.SettingsUi;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The routines screen: health and controls at the top, the day as a preview,
+ * the schedule text and its blocks, and the pending draft at the bottom.
+ *
+ * <p>The text is saved only by an explicit tap. A routine change is a deliberate
+ * act, and a screen that saves on the way out turns a cancelled back gesture into
+ * a change that takes effect at midnight.
+ */
+public final class RotinasActivity extends AppCompatActivity {
+
+    private static final int PEDIDO_NOTIFICACOES = 17;
+    private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
+
+    private SettingsUi ui;
+    private RotinasStore store;
+    private String salvo = "";
+
+    private EditText texto;
+    private TextView aviso;
+    private TextView diaTitulo;
+    private TextView diaResumo;
+    private TextView erros;
+    private TextView ponte;
+    private TextView salvar;
+    private TextView cota;
+    private LinearLayout status;
+    private LinearLayout dia;
+    private LinearLayout blocos;
+    private LinearLayout rascunho;
+    private FrameLayout switchHost;
+    private RecentsGesture recentsGesture;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        ThemeHelper.applyNightMode(this);
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_rotinas);
+
+        ui = new SettingsUi(this);
+        store = new RotinasStore(this);
+
+        EdgeGestureLayout root = findViewById(R.id.root);
+        ViewGroup previewHost = findViewById(R.id.preview_host);
+        texto = findViewById(R.id.rotinas_texto);
+        aviso = findViewById(R.id.rotinas_aviso);
+        diaTitulo = findViewById(R.id.rotinas_dia_titulo);
+        diaResumo = findViewById(R.id.rotinas_dia_resumo);
+        erros = findViewById(R.id.rotinas_erros);
+        ponte = findViewById(R.id.rotinas_editor_ponte);
+        salvar = findViewById(R.id.rotinas_salvar);
+        cota = findViewById(R.id.rotinas_cota);
+        status = findViewById(R.id.rotinas_status);
+        dia = findViewById(R.id.rotinas_dia);
+        blocos = findViewById(R.id.rotinas_blocos);
+        rascunho = findViewById(R.id.rotinas_rascunho);
+        switchHost = findViewById(R.id.rotinas_switch);
+
+        // The keyboard is reserved here, not with adjustResize: the window stays
+        // edge to edge on every screen of this app, and the text being written
+        // must not end up under the keys.
+        ThemeHelper.applyInsets(this, root, 26, 30, 18, null, true);
+        ThemeHelper.applySystemBars(this);
+        ThemeHelper.paint(this, root, false);
+        aplicarTipografia();
+
+        // After every findViewById: the preview inflates a tree with repeated ids.
+        recentsGesture = new RecentsGesture(this, root, previewHost);
+        recentsGesture.bind();
+
+        salvo = store.textoParaEditar();
+        texto.setText(salvo);
+        texto.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                atualizarEditor();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        aviso.setOnClickListener(v -> Modo.atualizar(this));
+        salvar.setOnClickListener(v -> salvar());
+
+        montarTela();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        recentsGesture.bind();
+        recentsGesture.reset();
+        sincronizarTexto();
+        // Access and enforcement can change in the system settings while this
+        // screen is stopped: the status board is rebuilt from the source.
+        montarTela();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!alterado()) {
+            super.onBackPressed();
+            return;
+        }
+        final AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_voltar_titulo)
+                .setMessage(R.string.rotinas_voltar_msg)
+                .setPositiveButton(R.string.action_save, null)
+                .setNegativeButton(R.string.action_discard, (d, which) -> finish())
+                .setNeutralButton(R.string.action_cancel, null)
+                .create();
+        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    if (salvar()) {
+                        dialogo.dismiss();
+                        finish();
+                    }
+                }));
+        dialogo.show();
+    }
+
+    /** Font and color for the fixed tree; the rows born later bring their own. */
+    private void aplicarTipografia() {
+        TextView title = findViewById(R.id.rotinas_title);
+        title.setTypeface(FontCombo.getTitleFont(this));
+
+        int foreground = ThemeHelper.getHomeForegroundColor(this);
+        int[] ids = {
+                R.id.rotinas_aviso, R.id.rotinas_dia_titulo, R.id.rotinas_dia_resumo,
+                R.id.rotinas_editor_titulo, R.id.rotinas_editor_ponte,
+                R.id.rotinas_erros, R.id.rotinas_blocos_titulo, R.id.rotinas_cota,
+                R.id.rotinas_texto, R.id.rotinas_salvar};
+        for (int id : ids) {
+            TextView view = findViewById(id);
+            view.setTypeface(FontCombo.getInterfaceFont(this));
+            view.setTextColor(foreground);
+        }
+
+        for (int id : new int[]{R.id.rotinas_aviso, R.id.rotinas_dia_resumo,
+                R.id.rotinas_editor_ponte, R.id.rotinas_erros, R.id.rotinas_cota}) {
+            findViewById(id).setAlpha(0.7f);
+        }
+        salvar.setAlpha(0.4f);
+    }
+
+    /**
+     * A draft can be promoted, or a block saved, while this screen is stopped.
+     * Only an untouched field is reloaded: what the person typed by hand wins.
+     */
+    private void sincronizarTexto() {
+        String doStore = store.textoParaEditar();
+        if (!alterado() && !doStore.equals(salvo)) {
+            salvo = doStore;
+            texto.setText(doStore);
+        }
+    }
+
+    private boolean alterado() {
+        return !texto.getText().toString().equals(salvo);
+    }
+
+    /** Everything that depends on the stored state, not on the field being typed. */
+    private void montarTela() {
+        Modo.Permissao permissao = Modo.agora(this);
+        montarStatus(permissao.status);
+        montarSwitch();
+        montarDia(permissao);
+        montarBlocos();
+        montarCota();
+        montarRascunho();
+        atualizarEditor();
+    }
+
+    /** The field and its footer: parser errors, the bridge notice and the save state. */
+    private void atualizarEditor() {
+        String atual = texto.getText().toString();
+        Agenda agenda = RotinaParser.parse(atual);
+        if (agenda.erros().isEmpty()) {
+            erros.setVisibility(View.GONE);
+        } else {
+            erros.setVisibility(View.VISIBLE);
+            erros.setText(TextUtils.join("\n", agenda.erros()));
+        }
+
+        ponte.setVisibility(store.ligadas() ? View.VISIBLE : View.GONE);
+        boolean pode = !atual.equals(salvo) && agenda.erros().isEmpty();
+        salvar.setEnabled(pode);
+        salvar.setAlpha(pode ? 1f : 0.4f);
+        salvar.setClickable(pode);
+        salvar.setFocusable(pode);
+    }
+
+    // --------------------------------------------------------------- status
+
+    private void montarStatus(@NonNull Modo.Status estado) {
+        status.removeAllViews();
+        status.addView(ui.option(getString(R.string.rotinas_status_dnd),
+                getString(estado.dndAcesso
+                        ? R.string.rotinas_status_concedido
+                        : R.string.rotinas_status_nao_concedido),
+                () -> ModoDnd.pedirAcesso(this)));
+        status.addView(ui.option(getString(R.string.rotinas_status_alarme),
+                getString(estado.alarmeExato
+                        ? R.string.rotinas_status_permitido
+                        : R.string.rotinas_status_nao_permitido),
+                this::abrirAlarmeExato));
+        status.addView(ui.option(getString(R.string.rotinas_status_shizuku),
+                getString(estado.shizuku
+                        ? R.string.rotinas_status_rodando
+                        : R.string.rotinas_status_parado),
+                this::abrirShizuku));
+        status.addView(ui.option(getString(R.string.rotinas_status_acessibilidade),
+                getString(estado.acessibilidade
+                        ? R.string.rotinas_state_on
+                        : R.string.rotinas_state_off),
+                this::abrirAcessibilidade));
+        status.addView(linhaInfo(getString(R.string.rotinas_status_enforcement),
+                getString(estado.enforcementParcial
+                        ? R.string.rotinas_status_partial
+                        : R.string.rotinas_status_full)));
+        if (estado.suspensosPendentes > 0) {
+            status.addView(ui.option(getString(R.string.rotinas_status_pendentes),
+                    getString(R.string.rotinas_status_pendentes_n, estado.suspensosPendentes),
+                    () -> Modo.atualizar(this)));
+        }
+
+        String primeiroAviso = primeiroAviso(estado);
+        if (primeiroAviso == null) {
+            aviso.setVisibility(View.GONE);
+        } else {
+            aviso.setVisibility(View.VISIBLE);
+            aviso.setText(primeiroAviso);
+        }
+    }
+
+    /** The one warning worth the top line, in the order that blocks most first. */
+    @Nullable
+    private String primeiroAviso(@NonNull Modo.Status estado) {
+        boolean rascunhoInvalido = estado.rascunhoInvalido
+                || (store.temRascunho() && !store.agendaRascunho().erros().isEmpty());
+        if (rascunhoInvalido) {
+            return getString(R.string.rotinas_aviso_rascunho);
+        }
+        if (estado.enforcementParcial) {
+            return getString(R.string.rotinas_aviso_parcial);
+        }
+        if (estado.suspensosPendentes > 0) {
+            return getString(R.string.rotinas_aviso_suspensos, estado.suspensosPendentes);
+        }
+        if (!estado.dndAcesso) {
+            return getString(R.string.rotinas_aviso_dnd);
+        }
+        if (!estado.alarmeExato) {
+            return getString(R.string.rotinas_aviso_alarme);
+        }
+        return null;
+    }
+
+    @NonNull
+    private View linhaInfo(@NonNull String titulo, @NonNull String valor) {
+        LinearLayout linha = new LinearLayout(this);
+        linha.setOrientation(LinearLayout.VERTICAL);
+        linha.addView(ui.label(titulo, R.dimen.settings_row_size, false));
+        linha.addView(ui.label(valor, R.dimen.settings_summary_size, true));
+        return linha;
+    }
+
+    private void abrirAlarmeExato() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return;
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                    .setData(Uri.parse("package:" + getPackageName())));
+        } catch (RuntimeException semTela) {
+            // The status line already says what is missing.
+        }
+    }
+
+    private void abrirShizuku() {
+        Intent abrir = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE);
+        if (abrir == null) {
+            return;
+        }
+        try {
+            startActivity(abrir);
+        } catch (RuntimeException semTela) {
+            // Shizuku is installed but has no launcher entry on this ROM.
+        }
+    }
+
+    private void abrirAcessibilidade() {
+        try {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        } catch (RuntimeException semTela) {
+            // The status line already says what is missing.
+        }
+    }
+
+    // --------------------------------------------------------------- switch
+
+    private void montarSwitch() {
+        switchHost.removeAllViews();
+        int total = store.agendaAtiva().perfis().size();
+        String resumo = getString(R.string.rotinas_switch_resumo, total,
+                getString(store.ligadas()
+                        ? R.string.rotinas_state_on
+                        : R.string.rotinas_state_off));
+        switchHost.addView(ui.toggle(getString(R.string.rotinas_switch_titulo), resumo,
+                store.ligadas(), this::alternarRotinas));
+    }
+
+    private void alternarRotinas(boolean ligado) {
+        // The row is redrawn from the stored value before anything else: a
+        // cancelled dialog must not leave the switch showing a state that was
+        // never saved.
+        montarSwitch();
+        if (ligado == store.ligadas()) {
+            return;
+        }
+        if (ligado) {
+            if (Modo.definirLigadas(this, true)) {
+                pedirNotificacoes();
+                recarregar();
+            } else {
+                mostrarErrosAtivos();
+                montarSwitch();
+            }
+            return;
+        }
+        AtritoDialog.abrir(this,
+                getString(R.string.rotinas_desligar_titulo),
+                getString(R.string.rotinas_desligar_msg),
+                getString(R.string.rotinas_desligar_frase),
+                getString(R.string.rotinas_desligar_botao),
+                () -> {
+                    Modo.definirLigadas(this, false);
+                    recarregar();
+                });
+    }
+
+    private void pedirNotificacoes() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this,
+                Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    PEDIDO_NOTIFICACOES);
+        }
+    }
+
+    private void mostrarErrosAtivos() {
+        Agenda agenda = RotinaParser.parse(store.ativa());
+        String mensagem = agenda.erros().isEmpty()
+                ? getString(R.string.rotinas_salvar_erro)
+                : TextUtils.join("\n", agenda.erros());
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_salvar_erro)
+                .setMessage(mensagem)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    // ------------------------------------------------------------ day view
+
+    private void montarDia(@NonNull Modo.Permissao permissao) {
+        dia.removeAllViews();
+        List<OcorrenciaDoDia> ocorrencias =
+                RotinaEngine.visaoDoDia(store.agendaAtiva(), LocalDate.now());
+
+        diaTitulo.setText(R.string.rotinas_dia_titulo);
+        String resumo;
+        if (!store.ligadas()) {
+            resumo = getString(R.string.rotinas_dia_desligadas);
+        } else if (ocorrencias.isEmpty()) {
+            resumo = getString(R.string.rotinas_dia_vazio);
+        } else {
+            resumo = textoProxima(permissao);
+            if (resumo == null) {
+                resumo = getString(R.string.rotinas_dia_vazio);
+            }
+        }
+        diaResumo.setText(resumo);
+        diaResumo.setVisibility(View.VISIBLE);
+
+        if (permissao.estado.pulado) {
+            dia.addView(avisoDoDia(getString(R.string.rotinas_dia_pulado)));
+        }
+        if (store.temRascunho()) {
+            dia.addView(avisoDoDia(getString(R.string.rotinas_dia_rascunho)));
+        }
+
+        for (OcorrenciaDoDia ocorrencia : ocorrencias) {
+            String linha = ocorrencia.texto();
+            if (ocorrencia.veioDeOntem) {
+                linha = getString(R.string.rotinas_dia_de_ontem, linha);
+            }
+            if (ocorrencia.continuaAmanha) {
+                linha = getString(R.string.rotinas_dia_ate_amanha, linha);
+            }
+            TextView view = ui.label(linha, R.dimen.settings_row_size, false);
+            view.setPadding(0, dp(4), 0, dp(4));
+            dia.addView(view);
+        }
+    }
+
+    /** The next boundary as the day header: today, tomorrow, or a dated day. */
+    @Nullable
+    private String textoProxima(@NonNull Modo.Permissao permissao) {
+        Estado.Fronteira proxima = permissao.estado.proxima;
+        if (proxima == null) {
+            return null;
+        }
+        LocalDate hoje = LocalDate.now();
+        LocalDate dia = proxima.quando.toLocalDate();
+        String hora = Minutos.texto(proxima.hora);
+        if (dia.equals(hoje)) {
+            return getString(R.string.rotinas_dia_proxima, hora);
+        }
+        if (dia.equals(hoje.plusDays(1))) {
+            return getString(R.string.rotinas_dia_proxima_amanha, hora);
+        }
+        return getString(R.string.rotinas_dia_proxima, dataCurta(dia) + " " + hora);
+    }
+
+    @NonNull
+    private TextView avisoDoDia(@NonNull String mensagem) {
+        TextView view = ui.label(mensagem, R.dimen.settings_summary_size, true);
+        view.setPadding(0, dp(4), 0, dp(4));
+        return view;
+    }
+
+    // --------------------------------------------------------------- blocks
+
+    private void montarBlocos() {
+        blocos.removeAllViews();
+        Agenda agenda = store.agendaParaEditar();
+        if (agenda.perfis().isEmpty()) {
+            blocos.addView(ui.label(getString(R.string.rotinas_sem_blocos),
+                    R.dimen.settings_summary_size, true));
+            return;
+        }
+        Set<String> usados = agenda.blocosUsados();
+        for (Perfil perfil : agenda.perfis()) {
+            String resumo = getString(R.string.rotinas_perfil_resumo,
+                    rotuloDnd(perfil.dnd), perfil.libera.size(), perfil.esconde.size());
+            if (!usados.contains(perfil.nome)) {
+                resumo = getString(R.string.rotinas_bloco_nao_usado, resumo);
+            }
+            blocos.addView(ui.option(perfil.nome, resumo,
+                    () -> startActivity(RotinasAppsActivity.intent(this, perfil.nome))));
+        }
+    }
+
+    @NonNull
+    private String rotuloDnd(@NonNull NivelDnd nivel) {
+        switch (nivel) {
+            case NADA:
+                return getString(R.string.rotinas_dnd_nada);
+            case ALARMES:
+                return getString(R.string.rotinas_dnd_alarmes);
+            case PRIORIDADE:
+                return getString(R.string.rotinas_dnd_prioridade);
+            default:
+                return getString(R.string.rotinas_dnd_nao_mexer);
+        }
+    }
+
+    // ---------------------------------------------------------------- quota
+
+    private void montarCota() {
+        List<CotaBlocos.Registro> registros = store.cotaBlocos();
+        LocalDate hoje = LocalDate.now();
+        LocalDate semana = CotaBlocos.proximoResetSemana(hoje);
+        LocalDate mes = CotaBlocos.proximoResetMes(hoje);
+        LocalDate reset = semana.isBefore(mes) ? semana : mes;
+        cota.setText(getString(R.string.rotinas_cota,
+                CotaBlocos.usadosNaSemana(registros, hoje), CotaBlocos.SEMANA,
+                CotaBlocos.usadosNoMes(registros, hoje), CotaBlocos.MES,
+                dataCurta(reset)));
+    }
+
+    // ---------------------------------------------------------------- draft
+
+    private void montarRascunho() {
+        rascunho.removeAllViews();
+        if (!store.temRascunho()) {
+            rascunho.setVisibility(View.GONE);
+            return;
+        }
+        rascunho.setVisibility(View.VISIBLE);
+        rascunho.addView(ui.label(getString(R.string.rotinas_rascunho_titulo),
+                R.dimen.settings_row_size, false));
+        if (store.rascunhoFalhou()) {
+            rascunho.addView(ui.label(getString(R.string.rotinas_rascunho_falhou),
+                    R.dimen.settings_summary_size, true));
+        } else {
+            rascunho.addView(ui.label(getString(R.string.rotinas_rascunho_em,
+                            dataDoRascunho()), R.dimen.settings_summary_size, true));
+        }
+        rascunho.addView(ui.option(getString(R.string.rotinas_rascunho_descartar), "",
+                this::confirmarDescarte));
+    }
+
+    private void confirmarDescarte() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.rotinas_rascunho_descartar_confirm)
+                .setPositiveButton(R.string.action_discard, (d, which) -> {
+                    store.limparRascunho();
+                    Modo.invalidarCache();
+                    Modo.atualizar(this);
+                    recarregar();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    @NonNull
+    private String dataDoRascunho() {
+        long millis = store.rascunhoEm();
+        LocalDate dia = millis > 0L
+                ? Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+                : LocalDate.now().plusDays(1);
+        return dataCurta(dia);
+    }
+
+    @NonNull
+    private String dataCurta(@NonNull LocalDate dia) {
+        return ClockFormatter.dateNumeric(this,
+                dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+    }
+
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
+
+    // ---------------------------------------------------------------- save
+
+    /** Reloads the editable text and every section that depends on the store. */
+    private void recarregar() {
+        salvo = store.textoParaEditar();
+        texto.setText(salvo);
+        montarTela();
+    }
+
+    /** False only when the store refused the text; the screen stays open. */
+    private boolean salvar() {
+        String atual = texto.getText().toString();
+        if (atual.equals(salvo)) {
+            return true;
+        }
+        Modo.ResultadoSalvar resultado = Modo.salvarRotina(this, atual);
+        if (!resultado.ok) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rotinas_salvar_erro)
+                    .setMessage(resultado.erro)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return false;
+        }
+        salvo = atual;
+        Toast.makeText(this, resultado.valeAmanha
+                ? R.string.rotinas_salvo_amanha
+                : R.string.rotinas_salvo_agora, Toast.LENGTH_SHORT).show();
+        recarregar();
+        return true;
+    }
+}

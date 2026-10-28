@@ -27,8 +27,15 @@ import com.minimal.launcher.apps.AppListAdapter;
 import com.minimal.launcher.apps.AppListCallback;
 import com.minimal.launcher.apps.AppMenu;
 import com.minimal.launcher.apps.FavoritesStore;
+import com.minimal.launcher.rotinas.AtritoDialog;
+import com.minimal.launcher.rotinas.Estado;
+import com.minimal.launcher.rotinas.Minutos;
+import com.minimal.launcher.rotinas.Modo;
+import com.minimal.launcher.rotinas.NivelDnd;
+import com.minimal.launcher.rotinas.RotinasActivity;
 import com.minimal.launcher.settings.SettingsActivity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -51,6 +58,10 @@ public final class HomeActivity extends AppCompatActivity
     private TextView clock;
     private TextView clockMinutes;
     private TextView date;
+    /** The routine that is on, under the clock; gone when there is none. */
+    private TextView modoLine;
+    /** The first warning, when there is one; the routines screen lists them all. */
+    private TextView avisoLine;
     private RecyclerView favoritesList;
 
     private Prefs prefs;
@@ -90,6 +101,8 @@ public final class HomeActivity extends AppCompatActivity
         clock = findViewById(R.id.clock);
         clockMinutes = findViewById(R.id.clock_minutes);
         date = findViewById(R.id.date);
+        modoLine = findViewById(R.id.modo_line);
+        avisoLine = findViewById(R.id.home_aviso);
         favoritesList = findViewById(R.id.favorites_list);
 
         ThemeHelper.applyInsets(this, root, 26, 22, 12);
@@ -133,6 +146,13 @@ public final class HomeActivity extends AppCompatActivity
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         });
+
+        // The line of the routine is the door out of it: it opens the wait and the
+        // phrase, which is the only way out a block has. Without a block it opens
+        // the routines screen, which is where the switch lives.
+        modoLine.setOnClickListener(v -> sairDoBloco());
+        avisoLine.setOnClickListener(v ->
+                startActivity(new Intent(this, RotinasActivity.class)));
 
         // The previews come after every findViewById: they inflate the same
         // screens and have repeated ids.
@@ -193,6 +213,9 @@ public final class HomeActivity extends AppCompatActivity
         ThemeHelper.applySystemBars(this);
         // Insets and window size may have changed while the screen was stopped.
         applyHomeMetrics();
+        // Coming back from another app is when a block most likely started or
+        // ended: the state is checked here, not only on the minute tick.
+        Modo.atualizar(this);
         updateClock();
         // Favorites may have been added in search or removed from the menu.
         favoritesAdapter.setItems(visibleFavorites());
@@ -226,10 +249,125 @@ public final class HomeActivity extends AppCompatActivity
 
     @Override
     public void onSystemTimeChanged() {
+        // The minute is the heartbeat of the schedule: the block that starts now
+        // gets applied here, and the one that just ended gives the phone back.
+        Modo.atualizar(this);
         updateClock();
     }
 
+    /**
+     * The line that says which routine is on: the block and when it ends, the
+     * skipped mark, the other blocks sharing the instant, or the setup state
+     * while routines are off.
+     */
+    private void updateModoLine(@NonNull Modo.Permissao permissao) {
+        Estado estado = permissao.estado;
+        String perfil = estado.perfilPrincipal;
+
+        if (!permissao.status.ligadas) {
+            // The fallback example is not a saved text: on a fresh install the
+            // line stays hidden until there is something to turn back on.
+            if (prefs.getRotinasAtiva().trim().isEmpty()) {
+                mostrarModoLine(View.GONE);
+                return;
+            }
+            modoLine.setText(R.string.modo_line_desligadas);
+            mostrarModoLine(View.VISIBLE);
+            return;
+        }
+        if (perfil == null) {
+            mostrarModoLine(View.GONE);
+            return;
+        }
+        if (estado.pulado) {
+            modoLine.setText(getString(R.string.modo_line_pulado, perfil));
+        } else {
+            int outros = Math.max(0, estado.ativas.size() - 1);
+            if (estado.proxima == null) {
+                modoLine.setText(outros == 0
+                        ? perfil
+                        : getString(R.string.modo_line_mais_sem_hora, perfil, outros));
+            } else {
+                String hora = Minutos.texto(estado.proxima.hora);
+                modoLine.setText(outros == 0
+                        ? getString(R.string.modo_line_ate, perfil, hora)
+                        : getString(R.string.modo_line_mais, perfil, outros, hora));
+            }
+        }
+        mostrarModoLine(View.VISIBLE);
+    }
+
+    /** The first warning only: the routines screen is where each one is explained. */
+    private void updateAviso(@NonNull Modo.Permissao permissao) {
+        Modo.Status status = permissao.status;
+        String texto;
+        if (status.rascunhoInvalido) {
+            texto = getString(R.string.rotinas_aviso_rascunho);
+        } else if (status.avisoDnd) {
+            texto = getString(R.string.rotinas_aviso_dnd_reposto);
+        } else if (status.enforcementParcial) {
+            texto = getString(R.string.rotinas_aviso_parcial);
+        } else if (status.suspensosPendentes > 0) {
+            texto = getString(R.string.rotinas_aviso_suspensos, status.suspensosPendentes);
+        } else if (!status.dndAcesso && permissao.estado.dnd != NivelDnd.NAO_MEXER) {
+            texto = getString(R.string.rotinas_aviso_dnd);
+        } else if (!status.alarmeExato) {
+            texto = getString(R.string.rotinas_aviso_alarme);
+        } else {
+            texto = null;
+        }
+        if (texto == null) {
+            mostrarAviso(View.GONE);
+            return;
+        }
+        avisoLine.setText(texto);
+        mostrarAviso(View.VISIBLE);
+    }
+
+    /** Showing or hiding the line changes the clock's band: it is recomputed here. */
+    private void mostrarModoLine(int visibilidade) {
+        if (modoLine.getVisibility() == visibilidade) {
+            return;
+        }
+        modoLine.setVisibility(visibilidade);
+        applyClockAutosize();
+    }
+
+    /** Same band account as the routine line: the warning also takes from the clock. */
+    private void mostrarAviso(int visibilidade) {
+        if (avisoLine.getVisibility() == visibilidade) {
+            return;
+        }
+        avisoLine.setVisibility(visibilidade);
+        applyClockAutosize();
+    }
+
+    /** Out of the block: the wait and the phrase; outside it, the routines screen. */
+    private void sairDoBloco() {
+        Modo.Permissao permissao = Modo.agora(this);
+        String perfil = permissao.estado.perfilPrincipal;
+        if (perfil == null || permissao.estado.pulado) {
+            startActivity(new Intent(this, RotinasActivity.class));
+            return;
+        }
+        // Opening the way out is what clears the warning: the person is standing
+        // in the door.
+        Modo.limparAviso(this);
+        AtritoDialog.abrir(this,
+                getString(R.string.saida_titulo, perfil),
+                getString(R.string.saida_msg),
+                getString(R.string.rotinas_frase_saida),
+                getString(R.string.saida_confirmar),
+                () -> {
+                    Modo.pular(this);
+                    recreate();
+                });
+    }
+
     private void updateClock() {
+        Modo.Permissao permissao = Modo.agora(this);
+        updateModoLine(permissao);
+        updateAviso(permissao);
         long now = System.currentTimeMillis();
         boolean stacked = Prefs.CLOCK_STACKED.equals(prefs.getClockFormat());
         if (stacked) {
@@ -405,6 +543,33 @@ public final class HomeActivity extends AppCompatActivity
         return (int) Math.ceil(metrics.descent - metrics.ascent);
     }
 
+    /** Height of the routine line, measured from the font and not from the view:
+     *  the value is needed before the first layout, when the view has no height. */
+    private int modoLinePx() {
+        return lineHeightPx(R.dimen.mode_line_size) + clockDateGapPx();
+    }
+
+    /**
+     * The warning may wrap to two lines; the band reserves both before the first
+     * layout, when the view has no line count yet. Under-reserving here would let
+     * the warning push the clock out on the very frame it appears.
+     */
+    private int avisoLinePx() {
+        return 2 * lineHeightPx(R.dimen.home_aviso_size) + clockDateGapPx();
+    }
+
+    private int lineHeightPx(int dimen) {
+        TextPaint paint = new TextPaint(modoLine.getPaint());
+        paint.setTextSize(getResources().getDimension(dimen)
+                * LauncherUtils.getFontScale(this));
+        Paint.FontMetrics metrics = paint.getFontMetrics();
+        return (int) Math.ceil(metrics.descent - metrics.ascent);
+    }
+
+    private int clockDateGapPx() {
+        return getResources().getDimensionPixelSize(R.dimen.clock_date_gap);
+    }
+
     private float maxDateSizePx() {
         return getResources().getDimension(R.dimen.date_size)
                 * LauncherUtils.getFontScale(this);
@@ -462,6 +627,12 @@ public final class HomeActivity extends AppCompatActivity
                 : FontCombo.getClockFont(this));
         clockMinutes.setTypeface(FontCombo.getClockFont(this));
         date.setTypeface(FontCombo.getInterfaceFont(this));
+        modoLine.setTypeface(FontCombo.getInterfaceFont(this));
+        modoLine.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.mode_line_size) * scale);
+        avisoLine.setTypeface(FontCombo.getInterfaceFont(this));
+        avisoLine.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.home_aviso_size) * scale);
     }
 
     /**
@@ -470,7 +641,12 @@ public final class HomeActivity extends AppCompatActivity
      * never receives a negative band.
      */
     private void applyClockAutosize() {
-        int available = Math.max(1, headerHeightPx - dateLinePx());
+        // The routine line and the warning live inside the block and take their
+        // band from the clock: a band of zero is what pushing it out looks like.
+        int daRotina = modoLine.getVisibility() == View.VISIBLE ? modoLinePx() : 0;
+        int doAviso = avisoLine.getVisibility() == View.VISIBLE ? avisoLinePx() : 0;
+        int available = Math.max(1,
+                headerHeightPx - dateLinePx() - daRotina - doAviso);
         int band = Prefs.CLOCK_STACKED.equals(prefs.getClockFormat())
                 ? Math.max(1, available / 2)
                 : available;
@@ -494,9 +670,21 @@ public final class HomeActivity extends AppCompatActivity
     @NonNull
     private List<AppEntry> visibleFavorites() {
         List<AppEntry> all = favoritesStore.getFavorites();
-        int count = LauncherUtils.favoritesToShow(fitFavorites, all.size(),
+        // Hidden apps leave the screen too: a favorite that opens during the block
+        // is the block not working.
+        Modo.Permissao permissao = Modo.agora(this);
+        List<AppEntry> visiveis = all;
+        if (!permissao.semRestricao()) {
+            visiveis = new ArrayList<>(all.size());
+            for (AppEntry entry : all) {
+                if (permissao.permitido(entry.packageName)) {
+                    visiveis.add(entry);
+                }
+            }
+        }
+        int count = LauncherUtils.favoritesToShow(fitFavorites, visiveis.size(),
                 LauncherUtils.FAVORITES_MIN, LauncherUtils.FAVORITES_MAX);
-        return all.size() <= count ? all : all.subList(0, count);
+        return visiveis.size() <= count ? visiveis : visiveis.subList(0, count);
     }
 
     @Override

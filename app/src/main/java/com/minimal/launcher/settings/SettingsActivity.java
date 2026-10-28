@@ -24,6 +24,9 @@ import com.minimal.launcher.R;
 import com.minimal.launcher.RecentsGesture;
 import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.WallpaperHelper;
+import com.minimal.launcher.rotinas.Modo;
+import com.minimal.launcher.rotinas.RotinasActivity;
+import com.minimal.launcher.rotinas.RotinasStore;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -180,6 +183,10 @@ public final class SettingsActivity extends AppCompatActivity {
         gesturesSummary(),
         () -> startActivity(new Intent(this, GestureSettingsActivity.class))));
 
+    rows.addView(ui.option(getString(R.string.settings_rotinas_title),
+        rotinasSummary(),
+        () -> startActivity(new Intent(this, RotinasActivity.class))));
+
     rows.addView(ui.toggle(getString(R.string.settings_wallpaper_title),
         getString(R.string.settings_wallpaper_summary),
         prefs.isWallpaperFollowingColor(),
@@ -237,6 +244,11 @@ public final class SettingsActivity extends AppCompatActivity {
     // The stored wallpaper is the imported preference's, and the screen changes
     // color.
     WallpaperHelper.applyIfNeeded(this);
+    // An imported schedule may have to be on right now. The state of what was
+    // applied lives in a file, out of the preferences, exactly so that an import
+    // cannot leave the phone silent with nobody to undo it.
+    Modo.invalidarCache();
+    Modo.atualizar(this);
     notify(R.string.settings_import_done);
     recreate();
   }
@@ -246,6 +258,19 @@ public final class SettingsActivity extends AppCompatActivity {
   }
 
   // --------------------------------------------------------------- labels
+
+  /** How many blocks the schedule has and whether routines are on. */
+  private String rotinasSummary() {
+    int blocos = new RotinasStore(this).agendaAtiva().perfis().size();
+    String estado = getString(prefs.isRotinasLigadas()
+        ? R.string.rotinas_state_on : R.string.rotinas_state_off);
+    if (blocos == 0) {
+      return getString(R.string.rotinas_summary_state_none, estado);
+    }
+    return blocos == 1
+        ? getString(R.string.rotinas_summary_state_one, estado)
+        : getString(R.string.rotinas_summary_state_blocks, estado, blocos);
+  }
 
   private String gesturesSummary() {
     // The summary is a sentence; the dialog labels are the ones that start with a

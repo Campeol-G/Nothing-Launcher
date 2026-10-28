@@ -1,0 +1,154 @@
+package com.minimal.launcher.rotinas;
+
+import androidx.annotation.NonNull;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The way back: changing a block from the tap screen means editing the text,
+ * because the text is the single source of truth. Only that block's definition
+ * is rewritten — comments, indentation and the routines stay exactly as the
+ * person typed them.
+ */
+public final class RotinaWriter {
+
+    private static final String INDENTACAO = "  ";
+
+    private RotinaWriter() {
+    }
+
+    /**
+     * Rewrites the definition of one block. Returns the text unchanged when the
+     * block is not in it: the caller only edits blocks the parser found, and a
+     * silent rewrite of the wrong block would be worse.
+     */
+    @NonNull
+    public static String definirBloco(@NonNull String texto, @NonNull String nome,
+                                      @NonNull NivelDnd dnd, @NonNull List<String> libera,
+                                      @NonNull List<String> esconde) {
+        String[] linhas = texto.split("\n", -1);
+        int inicio = -1;
+        for (int indice = 0; indice < linhas.length; indice++) {
+            if (nomeDoBloco(linhas[indice]).equals(nome)) {
+                inicio = indice;
+                break;
+            }
+        }
+        if (inicio < 0) {
+            return texto;
+        }
+
+        int fim = inicio + 1;
+        while (fim < linhas.length && !cabecalho(linhas[fim])) {
+            fim++;
+        }
+
+        int primeiroConfig = -1;
+        for (int indice = inicio + 1; indice < fim; indice++) {
+            if (configuracao(linhas[indice])) {
+                primeiroConfig = indice;
+                break;
+            }
+        }
+
+        List<String> novas = new ArrayList<>(linhas.length + 3);
+        for (int indice = 0; indice <= inicio; indice++) {
+            novas.add(linhas[indice]);
+        }
+
+        if (primeiroConfig < 0) {
+            adicionarConfig(novas, dnd, libera, esconde);
+            for (int indice = inicio + 1; indice < fim; indice++) {
+                novas.add(linhas[indice]);
+            }
+        } else {
+            for (int indice = inicio + 1; indice < fim; indice++) {
+                if (configuracao(linhas[indice])) {
+                    if (indice == primeiroConfig) {
+                        adicionarConfig(novas, dnd, libera, esconde);
+                    }
+                    continue;
+                }
+                novas.add(linhas[indice]);
+            }
+        }
+        for (int indice = fim; indice < linhas.length; indice++) {
+            novas.add(linhas[indice]);
+        }
+        return String.join("\n", novas);
+    }
+
+    private static void adicionarConfig(@NonNull List<String> destino, @NonNull NivelDnd dnd,
+                                        @NonNull List<String> libera,
+                                        @NonNull List<String> esconde) {
+        if (dnd != NivelDnd.NAO_MEXER) {
+            destino.add(INDENTACAO + "dnd: " + texto(dnd));
+        }
+        adicionarLista(destino, "libera", libera);
+        adicionarLista(destino, "esconde", esconde);
+    }
+
+    private static void adicionarLista(@NonNull List<String> destino, @NonNull String chave,
+                                       @NonNull List<String> nomes) {
+        List<String> limpos = limpar(nomes);
+        if (!limpos.isEmpty()) {
+            destino.add(INDENTACAO + chave + ": " + String.join(", ", limpos));
+        }
+    }
+
+    @NonNull
+    private static List<String> limpar(@NonNull List<String> nomes) {
+        Set<String> unicos = new LinkedHashSet<>();
+        for (String nome : nomes) {
+            String limpo = nome.trim();
+            if (!limpo.isEmpty()) {
+                unicos.add(limpo);
+            }
+        }
+        return new ArrayList<>(unicos);
+    }
+
+    @NonNull
+    private static String texto(@NonNull NivelDnd dnd) {
+        switch (dnd) {
+            case NADA:
+                return "nada";
+            case ALARMES:
+                return "alarmes";
+            case PRIORIDADE:
+                return "prioridade";
+            default:
+                return "nao mexer";
+        }
+    }
+
+    /** The name after `bloco`, or an empty string when the line is not a block. */
+    @NonNull
+    private static String nomeDoBloco(@NonNull String linha) {
+        String limpa = linha.trim();
+        if (!limpa.startsWith("bloco") || limpa.length() == "bloco".length()
+                || !Character.isWhitespace(limpa.charAt("bloco".length()))) {
+            return "";
+        }
+        return limpa.substring("bloco".length() + 1).trim();
+    }
+
+    private static boolean cabecalho(@NonNull String linha) {
+        String limpa = linha.trim();
+        return secao(limpa, "bloco") || secao(limpa, "rotina");
+    }
+
+    private static boolean secao(@NonNull String linha, @NonNull String palavra) {
+        return linha.equals(palavra)
+                || (linha.startsWith(palavra) && linha.length() > palavra.length()
+                && Character.isWhitespace(linha.charAt(palavra.length())));
+    }
+
+    private static boolean configuracao(@NonNull String linha) {
+        String chave = RotinaParser.chaveDaLinha(linha);
+        return chave != null && RotinaParser.CHAVES.contains(chave);
+    }
+}

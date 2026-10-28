@@ -26,6 +26,7 @@ import com.minimal.launcher.SlideAnimation;
 import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.apps.AppEntry;
 import com.minimal.launcher.apps.AppRepository;
+import com.minimal.launcher.rotinas.Modo;
 
 import android.widget.TextView;
 
@@ -266,7 +267,14 @@ public final class RecentAppsActivity extends AppCompatActivity
             return;
         }
         shown.clear();
-        shown.addAll(entries);
+        // An app the routine hides is not in this list either: the screen shows
+        // what can be returned to, and a hidden app cannot.
+        Modo.Permissao permissao = Modo.agora(this);
+        for (AppEntry entry : entries) {
+            if (permissao.permitido(entry.packageName)) {
+                shown.add(entry);
+            }
+        }
         publish();
     }
 

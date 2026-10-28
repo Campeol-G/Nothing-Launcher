@@ -8,6 +8,8 @@ import android.content.IntentFilter;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.minimal.launcher.rotinas.Modo;
+
 /** Keeps the app list and the favorites consistent with what is installed. Registered
  *  by LauncherApp: without it, an uninstalled app would stay in favorites forever. */
 public final class PackageChangeReceiver extends BroadcastReceiver {
@@ -45,6 +47,10 @@ public final class PackageChangeReceiver extends BroadcastReceiver {
             // have gone off the air.
             repository.invalidate();
             repository.preload();
+            // An app that appeared or vanished mid-block changes what the block can
+            // hide and what it must free: reconcile now, not at the next minute tick.
+            Modo.invalidarCache();
+            Modo.atualizar(context);
             pruneFavorites(context);
             return;
         }
@@ -53,6 +59,8 @@ public final class PackageChangeReceiver extends BroadcastReceiver {
         // Reloads in the background: whoever installed or uninstalled an app waits
         // until the next search, not until the next keypress.
         repository.preload();
+        Modo.invalidarCache();
+        Modo.atualizar(context);
 
         boolean removed = Intent.ACTION_PACKAGE_REMOVED.equals(action)
                 && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false);

@@ -46,6 +46,15 @@
     <dimen name="search_bar_top_margin">10dp</dimen>
     <dimen name="search_bar_inner_padding">14dp</dimen>
     <dimen name="search_more_top_padding">2dp</dimen>
+    <!--
+      The line that says which routine is on, under the clock: smaller than an app
+      name, because it is a state and not a target — and it steals band from the
+      clock while it is visible.
+    -->
+    <dimen name="mode_line_size">15sp</dimen>
+    <dimen name="home_aviso_size">12sp</dimen>
+    <dimen name="rotinas_hint_padding">12dp</dimen>
+    <dimen name="rotinas_section_gap">18dp</dimen>
     <dimen name="settings_row_padding_v">14dp</dimen>
     <dimen name="settings_section_padding">26dp</dimen>
 </resources>

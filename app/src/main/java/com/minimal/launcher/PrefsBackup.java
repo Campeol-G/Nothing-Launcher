@@ -6,6 +6,10 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.minimal.launcher.rotinas.Agenda;
+import com.minimal.launcher.rotinas.CotaBlocos;
+import com.minimal.launcher.rotinas.RotinaParser;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -27,6 +31,14 @@ import java.util.Map;
 public final class PrefsBackup {
 
     private static final String FILE = "prefs_backup.txt";
+
+    private static final String ROTINAS_ATIVA = "rotinas_ativa";
+    private static final String ROTINAS_RASCUNHO = "rotinas_rascunho";
+    private static final String ROTINAS_RASCUNHO_EM = "rotinas_rascunho_em";
+    private static final String ROTINAS_RASCUNHO_FALHOU = "rotinas_rascunho_falhou";
+    private static final String ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
+    private static final String ROTINAS_SKIP = "rotinas_skip";
+    private static final String ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
 
     /** The listener lives here: SharedPreferences only keeps a weak reference. */
     @Nullable
@@ -116,6 +128,13 @@ public final class PrefsBackup {
         if (values.isEmpty()) {
             return 0;
         }
+        Map<String, Object> preparado = prepararImportacao(values);
+        if (preparado == null) {
+            // An invalid schedule rejects the whole import: applying the other keys
+            // while silently dropping the schedule would be worse than refusing.
+            return 0;
+        }
+        values = preparado;
         importing = true;
         try {
             apply(prefs(context), values);
@@ -124,6 +143,56 @@ public final class PrefsBackup {
         }
         save(context);
         return values.size();
+    }
+
+    /**
+     * Cleans a backup before it touches the preferences: the schedule must parse,
+     * drafts and skips belong to the phone they came from, and the quota is
+     * normalized so a hand-edited file cannot break the counter.
+     *
+     * @return the map to apply, or null when the import must be rejected whole.
+     */
+    @Nullable
+    static Map<String, Object> prepararImportacao(@NonNull Map<String, Object> values) {
+        Map<String, Object> limpo = new HashMap<>(values);
+
+        Object ativa = limpo.get(ROTINAS_ATIVA);
+        if (ativa != null) {
+            if (!(ativa instanceof String)) {
+                return null;
+            }
+            String texto = (String) ativa;
+            if (!texto.trim().isEmpty()) {
+                Agenda agenda = RotinaParser.parse(texto);
+                if (!agenda.erros().isEmpty()) {
+                    return null;
+                }
+            }
+        }
+
+        // A draft would be promoted on the importing phone at the next midnight,
+        // and a skip would suppress somebody else's block today.
+        limpo.remove(ROTINAS_RASCUNHO);
+        limpo.remove(ROTINAS_RASCUNHO_EM);
+        limpo.remove(ROTINAS_RASCUNHO_FALHOU);
+        limpo.remove(ROTINAS_SKIP);
+        limpo.remove(ROTINAS_AVISO_DND);
+
+        Object cota = limpo.get(ROTINAS_COTA_BLOCOS);
+        if (cota instanceof String) {
+            String normalizada = CotaBlocos.serializar(CotaBlocos.parse((String) cota));
+            if (normalizada.isEmpty()) {
+                limpo.remove(ROTINAS_COTA_BLOCOS);
+            } else {
+                limpo.put(ROTINAS_COTA_BLOCOS, normalizada);
+            }
+        } else if (cota != null) {
+            // A number or boolean here is not the line format; dropping the quota is
+            // safer than letting the first edit crash while counting.
+            limpo.remove(ROTINAS_COTA_BLOCOS);
+        }
+
+        return limpo;
     }
 
     // -------------------------------------------------------------- format

@@ -1,0 +1,277 @@
+# Rotinas — resumo da Fase 1
+
+Branch: `feature/rotinas`. A Fase 1 está num commit local; não houve push.
+Resumo atualizado em 28/10/2026.
+
+Aparelho dos testes destrutivos: **Samsung SM-M526B**, Android 13 (SDK 33), ADB Wi-Fi
+(`adb-RXCT7023JAX-sfiUTD`).
+Shizuku: **13.6.0.r1086.2650830c**.
+Alarme exato: **concedido** (`SCHEDULE_EXACT_ALARM: allow`,
+`exactAllowReason=permission`, `window=0`).
+App descartável: **Brawl Stars** (`com.supercell.brawlstars`, `.GameApp`).
+
+---
+
+## 1. O que a feature é
+
+A agenda é escrita em **texto**. Um **bloco** descreve um comportamento e não tem
+horário; uma **rotina** aponta para o bloco nos dias e horários escolhidos:
+
+```
+bloco estudo
+  dnd: alarmes
+  libera: telefone, notas
+  esconde: instagram, tiktok
+
+rotina normal
+  seg-sex 08:00-12:00 estudo
+  sab-dom 09:00-11:00 estudo
+```
+
+- Blocos são globais e reutilizáveis: o mesmo bloco pode aparecer em várias
+  rotinas e dias. Bloco sem comportamento não é aceito.
+- Dias: `seg`, `ter`, `qua`, `qui`, `sex`, `sab`, `dom`; listas (`seg,qua`) e
+  faixas (`seg-sex`). Sem dia, a rotina vale todos os dias.
+- `HH:MM-HH:MM`; `24:00` é meia-noite; fim menor que o início atravessa a
+  meia-noite e o lado de cada dia pertence ao bloco. Na visão do dia, a entrada
+  é partida na meia-noite (`from yesterday` / `until tomorrow`).
+- `dnd:` aceita `nada`, `alarmes`, `prioridade` e `nao mexer`.
+- `esconde:` e `libera:` são comportamentos do bloco, não uma lista fixa de apps.
+
+### Atrito e limites da Fase 1
+
+- Editar um bloco usado **não muda o bloco em vigor na hora**: vale a partir da
+  próxima meia-noite, como rascunho. A cota é **3 blocos por semana** e
+  **9 por mês**; reeditar o mesmo bloco no mesmo dia conta uma vez só. A cota de
+  **alteração de rotina (2/6)** só entra na Fase 3; na Fase 1 o editor de texto
+  grava direto.
+- **Skip** (`pular hoje`): pula somente a ocorrência ativa, inclusive a metade
+  depois da meia-noite de uma entrada que atravessa o dia. O próximo bloco do
+  mesmo dia continua valendo. A chave guarda a data de início da ocorrência.
+- **Desligar rotinas** (`desligar rotinas`): para tudo e devolve o telefone;
+  texto e blocos continuam guardados. Religar reaplica o que estiver ativo.
+- Os dois usam **60 s de espera + frase digitada**. Colar, selecionar e sugestões
+  estão bloqueados no campo; o botão só habilita com a frase exata.
+- Alterar a **rotina** (não o bloco) com frase e cota 2/6 é Fase 3; pausa
+  planejada é Fase 2. Na Fase 1 o editor de rotina grava direto.
+
+---
+
+## 2. O que a Fase 1 entrega
+
+### Motor (puro, sem Android — JUnit)
+
+- `Dias`, `RotinaParser`, `RotinaWriter` — dias, blocos, rotinas, comentários e
+  reescrita preservando o resto do texto.
+- `Rotina`, `Agenda`, `Perfil`, `Estado`, `NivelDnd`, `OcorrenciaDoDia` — modelo
+  e resposta para um instante. Blocos sobrepostos se somam: o mais restritivo
+  vence.
+- `RotinaEngine` — ocorrência ativa, próxima fronteira e estado do dia.
+- `Rascunho`, `CotaBlocos` — vigência na meia-noite e cota 3/9.
+- `DndPlano` — decisão pura de aplicar, reafirmar, restaurar ou limpar, incluindo
+  a diferença entre "o telefone esqueceu no reboot" e "alguém mudou na mão".
+
+### Persistência e importação
+
+- Chaves novas no `Prefs`: `rotinas_ativa`, `rotinas_rascunho`,
+  `rotinas_rascunho_em`, `rotinas_rascunho_falhou`, `rotinas_ligadas`,
+  `rotinas_cota_blocos`, `rotinas_skip` e `rotinas_aviso_dnd`; `rotinas` é a
+  chave antiga, lida só enquanto a migração não grava a nova.
+- Exportar/importar configurações cobre todas elas. Importação inválida é
+  rejeitada e mantém o texto anterior; importação válida vira o texto ativo e
+  limpa rascunho, skip e aviso.
+- O estado do que foi aplicado ao telefone fica em arquivo próprio,
+  `files/modo_aplicado.txt` (DND aplicado/antes/boot) e `files/suspensos.txt`
+  (pacotes suspensos com horário). Esses arquivos **não entram no backup** de
+  propósito: eles descrevem o que este telefone tem agora; importar o estado de
+  outro aparelho restauraria um DND ou uma suspensão que não existem aqui, e o
+  caminho de volta ficaria errado. O backup leva a intenção (texto, rascunho,
+  skip), não o efeito aplicado.
+
+### Enforcement
+
+- **DND** pela API oficial: aplica o filtro do bloco, grava o valor anterior
+  **antes** da chamada ao sistema e restaura no fim. Mudança manual durante o
+  bloco é reafirmada no tique seguinte e a home avisa; mudança manual no último
+  minuto vence e não é sobrescrita. O registro usa a **contagem de boot** do
+  sistema (`Settings.Global.BOOT_COUNT`), não relógio menos uptime.
+- **Suspensão de apps** via Shizuku (`pm suspend` / `pm unsuspend`), com registro
+  gravado antes da chamada e reconciliação no início, nas fronteiras e ao voltar
+  para a home. Sem Shizuku, o **guard de acessibilidade** devolve para a home
+  quando um app escondido é aberto.
+- App suspenso não abre pelo launcher, por outro launcher ou por `am start` — o
+  próprio sistema mostra `SuspendedAppActivity` (o caminho por notificação não
+  pôde ser sintetizado no teste, mas passa pela mesma suspensão do sistema). Com
+  o fallback de acessibilidade, o app pode abrir por um instante e é devolvido
+  para a home; ele não é morto.
+- **Fronteiras com a tela apagada**: `SCHEDULE_EXACT_ALARM` + alarme exato;
+  sem a permissão, o alarme vira inexato e a tela de rotinas avisa. Testado em
+  `Dozing`/`DOZE_SUSPEND`.
+- **Reboot**: o launcher é o app home e reconcilia no arranque; o app suspenso
+  continua suspenso com o registro até o Shizuku voltar. A limitação fica visível
+  (`Blocks are only hiding apps`).
+
+### Telas e textos
+
+- **Home**: linha do bloco (`perfil · until HH:MM`, `+N`, `· skipped today`,
+  `Routines off`) e linha de aviso com prioridade (falha de rascunho > DND
+  reposto > suspensos pendentes > enforcement parcial > DND sem acesso). Tocar
+  na linha sem bloco abre as rotinas; com bloco, abre o atrito de saída.
+- **Rotinas**: quadro de status (DND, alarme exato, Shizuku, guard, enforcement,
+  pendências), visão de hoje com as entradas partidas na meia-noite, lista de
+  blocos com uso e cota, rascunho pendente, editor de texto e switch de ligar/
+  desligar com o atrito.
+- **Editor de bloco**: DND, `libera`/`esconde` por toque, apps protegidos
+  (launcher, telefone, Configurações, relógio, Shizuku, teclado, System UI e
+  instalador) sempre liberados, cota e confirmação "amanhã à meia-noite" ou
+  "agora" conforme as rotinas estejam ligadas/desligadas.
+- Strings de UI e erros em **inglês**; tokens de dia em português; frases de
+  atrito `pular hoje` e `desligar rotinas`.
+- O editor de bloco ainda se chama `RotinasAppsActivity` por compatibilidade;
+  renomear mexe em manifesto, intent e chamadas, então fica para a Fase 4/5.
+
+### Fora de escopo (Fases 2–4)
+
+- Fase 2: pausa planejada, rotina de pausa, extensões, cooldown.
+- Fase 3: alteração de rotina com 60 s + frase + cota 2/6.
+- Fase 4: grade semanal com arrasto de blocos.
+
+---
+
+## 3. Verificação
+
+### Gate
+
+- `gradle :app:testDebugUnitTest` — **228 testes, 0 falhas, 0 erros** depois da
+  limpeza (eram 229 antes de remover o teste do construtor diário).
+- `gradle :app:assembleDebug` — build OK; APK debug instala e abre como home.
+
+### Testes de aparelho
+
+Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
+`Europe/Paris` e já em **29/10/2026**, depois restaurado para
+`America/Sao_Paulo`.
+
+| Teste | Comando | Esperado | Observado |
+|-------|---------|----------|-----------|
+| Suíte JVM | `gradle :app:testDebugUnitTest` | tudo passa | 229 testes no aceite; 228 depois da limpeza, 0 falhas |
+| Build, instalação e home | `gradle :app:assembleDebug`; `adb install -r`; Home | instala e abre como home | OK; launcher é o home padrão |
+| Parser e formato novo | digitar `12:30-18:00 estudo` sem `rotina normal`; depois o formato `bloco`/`rotina normal` | erro no primeiro, Save desabilitado; válido habilita | `line 1: schedule line outside a routine; add 'rotina normal' above`; formato novo salvou |
+| Visão do dia com meia-noite | bloco `noturno` `23:00-07:00` | partir em `00:00` com `from yesterday`/`until tomorrow` | `00:00–07:00 noturno · from yesterday`, `23:00–24:00 noturno · until tomorrow` |
+| Editor de bloco e rascunho | editar bloco usado com rotinas ligadas | grava rascunho para amanhã 00:00; ativo e cota intactos | `The block will apply tomorrow at 00:00.`; só `rotinas_rascunho` mudou |
+| Rascunho na meia-noite | esperar o vencimento de um rascunho válido; depois salvar um inválido | válido vira ativo e notifica; inválido mantém o ativo e marca falha | válido: notificação `The schedule from 28/10/2026 is now active.`; inválido: notificação de falha e texto ativo preservado |
+| Cota 3/9 | editar 3 blocos usados, tentar o 4º, reeditar um dos 3 | 1/3 → 3/3; 4º recusado; reedição permitida | recusa `Block edit limit reached. Next reset: 2026-11-02.`; reedição manteve 3/3 |
+| Importação | exportar; importar texto inválido; importar válido com rascunho/skip | inválido rejeitado e ativo mantido; válido vira ativo e limpa rascunho/skip | `Invalid file` manteve o texto; `Settings restored` aplicou e limpou |
+| Alarme exato e fallback | `dumpsys alarm`; `cmd appops set com.minimal.launcher SCHEDULE_EXACT_ALARM ignore` | `window=0`; sem permissão, janela maior e aviso na tela | `FRONTEIRA` às 18:35 com `window=0 exactAllowReason=permission`; negado virou `window=+6m26s91ms` com aviso |
+| Suspensão real | bloco escondendo Brawl Stars | `suspended=true` e registro | `suspended=true`; `com.supercell.brawlstars|1793223456585` |
+| Caminhos de abertura | `am start`, busca do launcher, One UI, `monkey` | bloqueados ou escondidos | `SuspendedAppActivity` em `am start` e `monkey`; busca sem resultado; One UI caiu nas Configurações. Notificação não sintetizável (`need uid=1000`) |
+| Tela apagada | manter a tela apagada na fronteira | aplica e libera em Doze | 18:57/19:00 com `Dozing`/`DOZE_SUSPEND`; suspendeu, alarme exato disparou, liberou |
+| Reboot com bloco ativo | `adb reboot` com Brawl suspenso | reconcilia, mantém linha e alarme | boot 223→224; Brawl seguiu `suspended=true` com registro; `20:35` reagendado; Shizuku parado; aviso parcial |
+| Limitação de enforcement | parar Shizuku e desligar acessibilidade | app abre; aviso parcial visível | `Blocks are only hiding apps`; Brawl abriu |
+| Guard de acessibilidade | ligar o guard e abrir Brawl | volta para a home | log `accessibility returned com.supercell.brawlstars`; `HomeActivity` na frente |
+| DND: reafirmação | mudar o DND na mão durante o bloco | próximo tique reafirma e avisa | filtro 1→4; registro `4/1/223`; aviso `Do Not Disturb was changed and put back` |
+| DND: morte do processo | `force-stop`, mudar na mão, reabrir | reconcilia ao voltar | filtro 4→1 (manual)→4; registro preservado |
+| DND: fim do bloco | deixar o bloco terminar | restaura o valor anterior | filtro 4→1; registro e aviso limpos |
+| DND: último minuto | mudar na mão no último minuto | escolha manual vence | filtro ficou em 3; registro limpo; sem sobrescrita |
+| Skip | tocar na linha, esperar 60 s, frase errada, colar, frase certa | botão só com a frase; pula só a ocorrência | contagem 60→0; `pular` manteve `SKIP NOW` desabilitado; colar não entrou; `pular hoje` pulou; chave `2026-10-28||19:40-19:44|skip agora` |
+| Próximo bloco após skip | esperar o bloco seguinte | próximo bloco vale normalmente | `skip depois` aplicou às 19:46 com DND 4 e Brawl suspenso |
+| Desligar e religar | switch das rotinas | desliga restaurando tudo; religa reaplicando; texto guardado | DND 1, Brawl liberado, registros limpos, texto preservado; ao religar voltou DND 4 + suspensão |
+| Skip na madrugada | bloco `23:50-00:20`, pular depois da meia-noite | continua pulado no lado do dia seguinte | 00:15 ainda pulado, filtro 1, Brawl livre, chave `2026-10-28||23:50-00:20|noite` |
+
+### Limitações conhecidas
+
+- Sem Shizuku e sem o guard, o bloco **só esconde** os apps; o aviso parcial
+  aparece na home e na tela de rotinas.
+- O guard de acessibilidade devolve para a home, mas não mata o app.
+- Com o Shizuku parado após um reboot, um app suspenso continua suspenso com o
+  registro até o Shizuku voltar; a pendência fica visível.
+- O caminho do bloco **terminando durante o boot** não foi executado; o caminho
+  testado foi o bloco ainda ativo depois do reboot.
+- Achado cosmético: a tela de rotinas pode manter `1 apps are still suspended`
+  logo depois de desligar, porque a liberação é assíncrona e a tela relê o status
+  antes de ela terminar. O estado real fica correto na hora; a contagem some no
+  próximo `onResume`.
+- A home pode mostrar o aviso de DND um tique depois da reafirmação, pelo mesmo
+  motivo (aplicação assíncrona).
+
+### Riscos em aberto
+
+- **Persistência do `pm suspend` no reboot.** Neste aparelho a suspensão
+  sobreviveu ao reboot e a reconciliação rodou. Se uma ROM limpar a suspensão, o
+  pior caso é o app voltar a ser suspenso no arranque; se o Shizuku estiver
+  parado, ele fica suspenso com o registro até o Shizuku voltar.
+- **Alarme exato no target 37.** Aqui `SCHEDULE_EXACT_ALARM` veio concedido. Se
+  vier negado, o plano cai para alarme inexato e a tela avisa; o atraso possível
+  é o custo, não a perda do bloco.
+- **`MATCH_SUSPENDED` em ROMs Samsung.** O SDK público não expõe a flag; a lista
+  usa flags 0 mais o fallback de `suspensos.txt`. Neste aparelho a One UI ainda
+  lista o app suspenso, mas abrir cai nas Configurações ou em
+  `SuspendedAppActivity`; uma ROM que esconda o app da consulta depende só do
+  fallback.
+- **Status na main thread.** A leitura de `suspensos.txt` e o `pingBinder` são
+  pequenos e acontecem no tique de minuto; se aparecer engasgo, o próximo passo
+  é calcular fora da main e publicar na home.
+
+---
+
+## 4. Bugs encontrados e corrigidos
+
+1. **Estado do DND vivia nas prefs** — importar configurações substitui o arquivo
+   inteiro e apagava "o que eu apliquei", deixando o telefone mudo sem caminho
+   de volta. Corrigido com `ModoEstado` em arquivo próprio, gravado antes da
+   chamada ao sistema.
+2. **Plural** — `1 blocks` virou `1 block`.
+3. **Skip nunca casava** — o parser antigo tratava a data inicial da chave como
+   prefixo de validade e a removia, então o skip não batia com a ocorrência. A
+   chave agora chega inteira ao motor; a data inicial limita o skip à ocorrência
+   e cobre a madrugada.
+4. **Boot id instável** — `relógio de parede - uptime` varia alguns
+   milissegundos dentro do mesmo boot; o registro era lido como "de um boot
+   anterior" e o aviso de DND sumia. Trocado por `Settings.Global.BOOT_COUNT`
+   (0 = desconhecido), com teste primeiro (`ModoEstadoTest`) e correção depois.
+
+---
+
+## 5. Estado do aparelho de teste — limpo
+
+- Prefs restauradas byte a byte de `/tmp/opencode/prefs-before-task18.xml`.
+- DND em **1** (normal); `zen_mode` sem resíduo de teste.
+- Brawl Stars `suspended=false`; `suspensos.txt` e `modo_aplicado.txt` ausentes.
+- Shizuku parado; guard de acessibilidade desligado e serviço desvinculado.
+- Fuso de volta para `America/Sao_Paulo` com `auto_time_zone=1`; boot count 224.
+- Home sem linha de rotina.
+- Permissões que ficaram: acesso ao Não Perturbe (necessário para a feature) e
+  alarme exato. `POST_NOTIFICATIONS` foi revogada após os testes de notificação.
+
+---
+
+## 6. O que falta
+
+- [ ] **Fase 2** — pausa planejada, rotina de pausa, extensões, cooldown.
+- [ ] **Fase 3** — alteração de rotina com 60 s + frase + cota 2/6 e ajuste.
+- [ ] **Fase 4** — grade semanal.
+- [x] **Limpeza (Task 20)** — shims, strings sem uso e `SaidaDoBloco.java`
+  (sem chamador) removidos; grep de shims vazio; gate final verde com 228 testes.
+- [ ] **Correção cosmética** — a tela de rotinas pode manter a contagem de
+  suspensos por um instante depois de desligar; o estado real já está correto.
+- [ ] **README e `docs/notas-tecnicas.md`** — a feature ainda não aparece neles.
+- [x] **Commit local** — Task 2–20 num commit local, sem push.
+
+---
+
+## 7. Como testar à mão
+
+1. Configurações → **Routines** → escrever um bloco e uma rotina cobrindo o
+   horário de agora.
+2. Conceder o acesso ao Não Perturbe pela linha do quadro de status. Para
+   suspender de verdade, iniciar o Shizuku; sem ele, ligar o guard de
+   acessibilidade.
+3. Voltar para a home: a linha do bloco aparece abaixo do relógio.
+4. Tentar desligar o DND na barra de notificações: no próximo minuto ele volta e
+   a home avisa.
+5. Tentar abrir o app escondido pela busca, pelos favoritos, pelos recentes e por
+   outro launcher.
+6. Tocar na linha do bloco → esperar 60 s → digitar `pular hoje` → o telefone
+   volta ao normal até o próximo bloco; o texto não muda.
+7. Na tela de rotinas, desligar o switch → esperar 60 s → digitar
+   `desligar rotinas` → tudo é devolvido e o texto continua guardado.
