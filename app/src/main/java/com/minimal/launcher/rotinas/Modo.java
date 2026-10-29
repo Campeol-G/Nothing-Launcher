@@ -480,6 +480,16 @@ public final class Modo {
             Log.modo("rascunho inválido não promovido: " + String.join(" | ", agenda.erros()));
             return;
         }
+        if (store.pausa().existe() && DiferencaRotinas.iguais(
+                agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
+            // Promoting this would erase the difference the pause stands on.
+            if (!store.rascunhoFalhou()) {
+                store.setRascunhoFalhou(true);
+                Notificacoes.falhou(context);
+            }
+            Log.modo("rascunho iguala as rotinas com pausa: não promovido");
+            return;
+        }
         store.salvarNoAtivo(texto);
         prefs.setRotinasSkip("");
         invalidarCache();

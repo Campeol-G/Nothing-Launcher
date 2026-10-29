@@ -50,7 +50,7 @@ public final class AlarmeRotinas extends BroadcastReceiver {
         }
 
         LocalDateTime proxima = RotinaEngine.proximaFronteira(
-                store.agendaAtiva(), LocalDateTime.now(), rascunhoEm);
+                store.agendaAtiva(), LocalDateTime.now(), rascunhoEm, store.pausa());
         if (proxima == null) {
             cancelar(app);
             return;
