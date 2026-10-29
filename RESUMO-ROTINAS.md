@@ -1,7 +1,7 @@
-# Rotinas — resumo da Fase 1
+# Rotinas — resumo das Fases 1 e 2
 
-Branch: `feature/rotinas`. A Fase 1 está num commit local; não houve push.
-Resumo atualizado em 28/10/2026.
+Branch: `feature/rotinas`. Fases 1 e 2 em commits locais; sem push.
+Resumo atualizado em 29/10/2026.
 
 Aparelho dos testes destrutivos: **Samsung SM-M526B**, Android 13 (SDK 33), ADB Wi-Fi
 (`adb-RXCT7023JAX-sfiUTD`).
@@ -52,8 +52,21 @@ rotina normal
   texto e blocos continuam guardados. Religar reaplica o que estiver ativo.
 - Os dois usam **60 s de espera + frase digitada**. Colar, selecionar e sugestões
   estão bloqueados no campo; o botão só habilita com a frase exata.
-- Alterar a **rotina** (não o bloco) com frase e cota 2/6 é Fase 3; pausa
-  planejada é Fase 2. Na Fase 1 o editor de rotina grava direto.
+- Alterar a **rotina** (não o bloco) com frase e cota 2/6 é Fase 3; na Fase 1
+  o editor de rotina grava direto.
+
+### Pausa planejada (Fase 2)
+
+- Uma **pausa** é um período futuro em que a `rotina pausa` substitui a
+  `rotina normal`; no fim, a normal volta sozinha. Precedência: desligadas >
+  pausa > normal; o skip age por cima de tudo.
+- Regras: mín 2 dias, começa amanhã ou depois, teto de 45 dias no total, uma
+  por vez, próxima só 3+ dias após o fim anterior. Antes de começar edita ou
+  cancela (só confirmação); depois de começar trava — só estende (até 3× de
+  1–7 dias) e aceita no máx 2 edições na rotina.
+- A rotina de pausa é obrigatória e semanticamente diferente da normal (vazia
+  vale; iguais é rejeitado). Criar a pausa não pede nada (criar já é o atrito);
+  estender pede 60 s de espera, sem frase.
 
 ---
 
@@ -130,11 +143,48 @@ rotina normal
 - O editor de bloco ainda se chama `RotinasAppsActivity` por compatibilidade;
   renomear mexe em manifesto, intent e chamadas, então fica para a Fase 4/5.
 
-### Fora de escopo (Fases 2–4)
+### Fora de escopo (Fases 3–4)
 
-- Fase 2: pausa planejada, rotina de pausa, extensões, cooldown.
-- Fase 3: alteração de rotina com 60 s + frase + cota 2/6.
+- Fase 3: alteração de rotina com 60 s + frase + cota 2/6, ajustes temporários,
+  troca de dia.
 - Fase 4: grade semanal com arrasto de blocos.
+
+## 2A. O que a Fase 2 entrega
+
+### Modelo (puro, sem Android — JUnit)
+
+- `Pausa` — início/fim (`LocalDate`), extensões e edições; lê ISO `yyyy-MM-dd`.
+- `PausaRegras` — 2 dias mín, início ≥ amanhã, total ≤ 45, uma por vez,
+  cooldown +3 dias, extensão 1–7 dias até 3×, edição ativa até 2×.
+- `DiferencaRotinas` — normal×pausa como conjuntos de
+  `dias|horários|regras-efetivas` (via `Perfil.assinatura`); ordem, comentários
+  e nomes de bloco não contam.
+- `RotinaEngine` — rotina efetiva por data (pausa ativa → `agenda.pausa()`) e
+  fronteiras incluindo o início/fim da pausa; o skip continua por cima.
+
+### Persistência e importação
+
+- Chaves novas: `rotinas_pausa_inicio`, `rotinas_pausa_fim` (ISO),
+  `rotinas_pausa_extensoes`, `rotinas_pausa_edicoes`,
+  `rotinas_pausa_anterior_fim` (para o cooldown).
+- Importação valida a pausa: datas malformadas derrubam as chaves; total > 45
+  ou rotinas iguais rejeitam o arquivo inteiro.
+
+### Enforcement e travas
+
+- `Status.pausaLinha` (`until 31/10` ativa, `starts 05/11` futura).
+- Salvar texto que iguala as rotinas com pausa é recusado; com pausa ativa,
+  mexer na seção de pausa ou nos blocos dela consome 1 de 2 edições (a 3ª é
+  recusada); o editor de bloco recusa bloco usado pela pausa ativa.
+- Rascunho vencido que igualaria as rotinas não promove (marca falha e avisa).
+- Pausa terminada se limpa sozinha no próximo passe (guardando o fim anterior).
+
+### Telas
+
+- Seção de pausa nas rotinas: estado, planejar (dois DatePickers + confirmação
+  simples), estender (1–7 dias + espera de 60 s sem frase), cancelar futuro.
+  A visão do dia usa a rotina efetiva; a home mostra `Pause ...` sem bloco
+  ativo e abre as rotinas no toque.
 
 ---
 
@@ -142,8 +192,8 @@ rotina normal
 
 ### Gate
 
-- `gradle :app:testDebugUnitTest` — **228 testes, 0 falhas, 0 erros** depois da
-  limpeza (eram 229 antes de remover o teste do construtor diário).
+- `gradle :app:testDebugUnitTest` — **252 testes, 0 falhas, 0 erros** (Fase 2:
+  +24 testes de pausa; 228 da Fase 1 intactos).
 - `gradle :app:assembleDebug` — build OK; APK debug instala e abre como home.
 
 ### Testes de aparelho
@@ -177,6 +227,17 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
 | Próximo bloco após skip | esperar o bloco seguinte | próximo bloco vale normalmente | `skip depois` aplicou às 19:46 com DND 4 e Brawl suspenso |
 | Desligar e religar | switch das rotinas | desliga restaurando tudo; religa reaplicando; texto guardado | DND 1, Brawl liberado, registros limpos, texto preservado; ao religar voltou DND 4 + suspensão |
 | Skip na madrugada | bloco `23:50-00:20`, pular depois da meia-noite | continua pulado no lado do dia seguinte | 00:15 ainda pulado, filtro 1, Brawl livre, chave `2026-10-28||23:50-00:20|noite` |
+| Pausa: rotina efetiva | pausa cobrindo hoje via prefs | home mostra a pausa | `pausado · until 23:59`, Brawl suspenso, DND 4 |
+| Pausa: travas | salvar texto que iguala; editar bloco da pausa | recusas | `Pause routine must differ from the normal one`; `Block is used by the active pause` |
+| Pausa: orçamento | 2 edições com pausa ativa + 3ª tentativa | 2 passam, 3ª recusa | edições 0→1→2; `Pause routine can be edited twice at most` |
+| Pausa: planejar/cancelar | UI: pausa de 2 dias a partir de amanhã; depois cancelar | salva, mostra, limpa + guarda fim anterior | `Pause 05/11/2026–06/11/2026`; cancelar bancou `anteriorFim` |
+| Pausa: cooldown | planejar começando < 3 dias após o fim anterior | recusa | `Next pause starts 3 days after the previous one` |
+| Pausa: estender | Extend +1 dia, espera de 60 s sem frase | fim +1, contador 1, tela atualiza sozinha | `Pausing until 01/11/2026 · extended 1/3 · edits 0/2` |
+| Pausa: fim | fronteira 00:00 com pausa ativa | libera, restaura DND, limpa, reagenda | filtro 4→1, Brawl livre, `anteriorFim` bancado, próxima 06:00 exata |
+| Pausa: alarme | `dumpsys alarm` com pausa futura | FRONTEIRA na meia-noite de início | `origWhen=2026-10-30 00:00:00.000 window=0 exact` |
+| Pausa: rascunho que iguala | rascunho vencido que iguala as rotinas | não promove, marca falha, mantém ativo | log `iguala as rotinas com pausa: não promovido` |
+| Pausa: home | pausa futura sem bloco ativo | linha de pausa; toque abre rotinas | `Pause starts 05/11` → `RotinasActivity` |
+| Pausa: importação (JVM) | `PrefsBackupTest`: válida, igual, > 45 dias, datas ruins | mantém / rejeita / rejeita / limpa chaves | 4 testes verdes |
 
 ### Limitações conhecidas
 
@@ -247,7 +308,7 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
 
 ## 6. O que falta
 
-- [ ] **Fase 2** — pausa planejada, rotina de pausa, extensões, cooldown.
+- [x] **Fase 2** — pausa planejada, rotina de pausa, extensões, cooldown e travas (29/10/2026, verificado no aparelho).
 - [ ] **Fase 3** — alteração de rotina com 60 s + frase + cota 2/6 e ajuste.
 - [ ] **Fase 4** — grade semanal.
 - [x] **Limpeza (Task 20)** — shims, strings sem uso e `SaidaDoBloco.java`
@@ -256,7 +317,7 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
   de suspensos depois de desligar; corrigida com refresh pós-passe e verificada
   no aparelho. Resta só o aviso de DND da home, que pode atrasar um tique.
 - [ ] **README e `docs/notas-tecnicas.md`** — a feature ainda não aparece neles.
-- [x] **Commit local** — Task 2–20 num commit local, sem push.
+- [x] **Commit local** — Fases 1 e 2 em commits locais, sem push.
 
 ---
 
