@@ -276,6 +276,12 @@ public final class HomeActivity extends AppCompatActivity
             return;
         }
         if (perfil == null) {
+            if (!permissao.status.pausaLinha.isEmpty()) {
+                modoLine.setText(getString(R.string.modo_line_pausa,
+                        permissao.status.pausaLinha));
+                mostrarModoLine(View.VISIBLE);
+                return;
+            }
             mostrarModoLine(View.GONE);
             return;
         }
