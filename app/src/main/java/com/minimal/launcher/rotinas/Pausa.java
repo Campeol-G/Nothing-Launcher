@@ -63,6 +63,18 @@ public final class Pausa {
         return new Pausa(inicio, novoFim, extensoes + 1, edicoes);
     }
 
+    /** A pause with the same counters on new dates (editing a future pause). */
+    @NonNull
+    public Pausa comDatas(@NonNull LocalDate inicio, @NonNull LocalDate fim) {
+        return new Pausa(inicio, fim, extensoes, edicoes);
+    }
+
+    /** A brand-new pause: no extensions spent, no edits spent. */
+    @NonNull
+    public static Pausa nova(@NonNull LocalDate inicio, @NonNull LocalDate fim) {
+        return new Pausa(inicio, fim, 0, 0);
+    }
+
     /** Both ends count: a pause from Monday to Friday is five days off. */
     public boolean ativaEm(@NonNull LocalDate data) {
         return existe() && !data.isBefore(inicio) && !data.isAfter(fim);

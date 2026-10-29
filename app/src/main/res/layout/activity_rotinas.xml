@@ -184,6 +184,13 @@
                     android:orientation="vertical"
                     android:paddingTop="@dimen/rotinas_section_gap"
                     android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/rotinas_pausa"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/rotinas_section_gap" />
             </LinearLayout>
         </ScrollView>
     </com.minimal.launcher.EdgeGestureLayout>

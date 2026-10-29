@@ -441,6 +441,13 @@ public final class Modo {
             Prefs prefs = new Prefs(app);
             promoverRascunho(app, store, prefs);
 
+            Pausa pausa = store.pausa();
+            if (pausa.existe() && pausa.fim.isBefore(LocalDate.now())) {
+                // An ended pause is dead weight; clearing also banks the
+                // cooldown date for the next one.
+                store.limparPausa();
+            }
+
             Permissao permissao = agora(app);
             boolean devolveuTudo = devolverSuspensoes(app, permissao);
             aplicarDnd(app, prefs, permissao);

@@ -67,6 +67,7 @@ public final class RotinasActivity extends AppCompatActivity {
     private LinearLayout dia;
     private LinearLayout blocos;
     private LinearLayout rascunho;
+    private LinearLayout pausa;
     private FrameLayout switchHost;
     private RecentsGesture recentsGesture;
 
@@ -93,6 +94,7 @@ public final class RotinasActivity extends AppCompatActivity {
         dia = findViewById(R.id.rotinas_dia);
         blocos = findViewById(R.id.rotinas_blocos);
         rascunho = findViewById(R.id.rotinas_rascunho);
+        pausa = findViewById(R.id.rotinas_pausa);
         switchHost = findViewById(R.id.rotinas_switch);
 
         // The keyboard is reserved here, not with adjustResize: the window stays
@@ -213,6 +215,7 @@ public final class RotinasActivity extends AppCompatActivity {
         montarBlocos();
         montarCota();
         montarRascunho();
+        montarPausa();
         atualizarEditor();
     }
 
@@ -409,8 +412,10 @@ public final class RotinasActivity extends AppCompatActivity {
 
     private void montarDia(@NonNull Modo.Permissao permissao) {
         dia.removeAllViews();
-        List<OcorrenciaDoDia> ocorrencias =
-                RotinaEngine.visaoDoDia(store.agendaAtiva(), LocalDate.now());
+        LocalDate hoje = LocalDate.now();
+        Agenda agenda = store.agendaAtiva();
+        List<Rotina> entradas = store.pausa().ativaEm(hoje) ? agenda.pausa() : agenda.normal();
+        List<OcorrenciaDoDia> ocorrencias = RotinaEngine.visaoDoDia(entradas, hoje);
 
         diaTitulo.setText(R.string.rotinas_dia_titulo);
         String resumo;
@@ -557,6 +562,165 @@ public final class RotinasActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();
+    }
+
+    // ---------------------------------------------------------------- pause
+
+    /** The planned pause: status, plan, extend or cancel. Dates change only
+     * while the pause is still in the future; an active pause only extends. */
+    private void montarPausa() {
+        pausa.removeAllViews();
+        Pausa atual = store.pausa();
+        LocalDate hoje = LocalDate.now();
+        pausa.addView(ui.label(getString(R.string.rotinas_pausa_titulo),
+                R.dimen.settings_row_size, false));
+        if (!atual.existe() || (!atual.ativaEm(hoje) && !atual.futuraEm(hoje))) {
+            pausa.addView(ui.label(getString(R.string.rotinas_pausa_nenhuma),
+                    R.dimen.settings_summary_size, true));
+            pausa.addView(ui.option(getString(R.string.rotinas_pausa_planejar), "",
+                    this::planejarPausa));
+            if (atual.existe()) {
+                // An ended pause clears itself on the next pass.
+                Modo.atualizar(this, this::montarTelaSeVisivel);
+            }
+            return;
+        }
+        if (atual.ativaEm(hoje)) {
+            pausa.addView(ui.label(getString(R.string.rotinas_pausa_ativa,
+                            dataCurta(atual.fim), atual.extensoes, atual.edicoes),
+                    R.dimen.settings_summary_size, true));
+            pausa.addView(ui.option(getString(R.string.rotinas_pausa_estender), "",
+                    this::estenderPausa));
+            return;
+        }
+        pausa.addView(ui.label(getString(R.string.rotinas_pausa_futura,
+                        dataCurta(atual.inicio), dataCurta(atual.fim)),
+                R.dimen.settings_summary_size, true));
+        pausa.addView(ui.option(getString(R.string.rotinas_pausa_editar), "",
+                this::planejarPausa));
+        pausa.addView(ui.option(getString(R.string.rotinas_pausa_cancelar), "",
+                this::confirmarCancelarPausa));
+    }
+
+    /** Plan a new pause, or move a future one: two dates, then confirmation. */
+    private void planejarPausa() {
+        Pausa atual = store.pausa();
+        LocalDate hoje = LocalDate.now();
+        if (atual.existe() && !atual.futuraEm(hoje)) {
+            return;
+        }
+        LocalDate inicioInicial = atual.existe() ? atual.inicio : hoje.plusDays(1);
+        escolherData(getString(R.string.rotinas_pausa_inicio_titulo), inicioInicial,
+                hoje.plusDays(1), null, inicio -> {
+                    LocalDate fimInicial = atual.existe() && !atual.fim.isBefore(inicio.plusDays(1))
+                            ? atual.fim : inicio.plusDays(1);
+                    escolherData(getString(R.string.rotinas_pausa_fim_titulo), fimInicial,
+                            inicio.plusDays(1), inicio.plusDays(PausaRegras.MAXIMO_DIAS - 1),
+                            fim -> confirmarPausa(inicio, fim));
+                });
+    }
+
+    private void confirmarPausa(@NonNull LocalDate inicio, @NonNull LocalDate fim) {
+        LocalDate hoje = LocalDate.now();
+        String erro = PausaRegras.validarCriacao(inicio, fim, hoje, store.anteriorFimPausa());
+        Agenda agenda = store.agendaAtiva();
+        if (erro == null && DiferencaRotinas.iguais(
+                agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
+            erro = "Pause routine must differ from the normal one";
+        }
+        if (erro != null) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rotinas_salvar_erro)
+                    .setMessage(erro)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_pausa_confirm_titulo)
+                .setMessage(getString(R.string.rotinas_pausa_confirm,
+                        dataCurta(inicio), dataCurta(fim)))
+                .setPositiveButton(R.string.rotinas_pausa_planejar, (d, which) -> {
+                    Pausa atual = store.pausa();
+                    store.salvarPausa(atual.existe()
+                            ? atual.comDatas(inicio, fim) : Pausa.nova(inicio, fim));
+                    Modo.invalidarCache();
+                    Modo.atualizar(this, this::recarregarSeVisivel);
+                    recarregar();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void confirmarCancelarPausa() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.rotinas_pausa_cancelar_confirm)
+                .setPositiveButton(R.string.rotinas_pausa_cancelar, (d, which) -> {
+                    store.limparPausa();
+                    Modo.invalidarCache();
+                    Modo.atualizar(this, this::recarregarSeVisivel);
+                    recarregar();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    /** An active pause extends 1–7 days after a 60-second wait, no phrase. */
+    private void estenderPausa() {
+        Pausa atual = store.pausa();
+        if (!atual.ativaEm(LocalDate.now())) {
+            return;
+        }
+        String[] itens = new String[PausaRegras.EXTENSAO_MAXIMA];
+        itens[0] = getString(R.string.rotinas_pausa_dia);
+        for (int i = 1; i < itens.length; i++) {
+            itens[i] = getString(R.string.rotinas_pausa_dias, i + 1);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_pausa_estender_titulo)
+                .setItems(itens, (d, qual) -> confirmarExtensao(qual + 1))
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void confirmarExtensao(int dias) {
+        Pausa atual = store.pausa();
+        String erro = PausaRegras.validarExtensao(atual, dias);
+        if (erro != null) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rotinas_salvar_erro)
+                    .setMessage(erro)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        LocalDate novoFim = atual.fim.plusDays(dias);
+        AtritoDialog.abrirEspera(this,
+                getString(R.string.rotinas_pausa_estender),
+                getString(R.string.rotinas_pausa_estender_msg, dataCurta(novoFim)),
+                getString(R.string.rotinas_pausa_estender),
+                () -> {
+                    store.salvarPausa(store.pausa().estendida(novoFim));
+                    Modo.invalidarCache();
+                    Modo.atualizar(this, this::recarregarSeVisivel);
+                    recarregar();
+                });
+    }
+
+    private void escolherData(@NonNull String titulo, @NonNull LocalDate inicial,
+                              @NonNull LocalDate min, @Nullable LocalDate max,
+                              @NonNull java.util.function.Consumer<LocalDate> aoEscolher) {
+        android.app.DatePickerDialog dialogo = new android.app.DatePickerDialog(this,
+                (v, ano, mes, dia) -> aoEscolher.accept(LocalDate.of(ano, mes + 1, dia)),
+                inicial.getYear(), inicial.getMonthValue() - 1, inicial.getDayOfMonth());
+        dialogo.setTitle(titulo);
+        dialogo.getDatePicker().setMinDate(
+                min.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        if (max != null) {
+            dialogo.getDatePicker().setMaxDate(
+                    max.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        }
+        dialogo.show();
     }
 
     @NonNull
