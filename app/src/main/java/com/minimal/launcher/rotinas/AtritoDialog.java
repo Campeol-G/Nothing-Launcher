@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
 import com.minimal.launcher.FontCombo;
@@ -51,6 +52,33 @@ public final class AtritoDialog {
         campo.setTextColor(foreground);
         campo.setHintTextColor(foreground);
 
+        abrirInterno(activity, titulo, mensagem, botao, campo,
+                () -> {
+                    String escrito = campo.getText() == null
+                            ? "" : campo.getText().toString().trim();
+                    return escrito.equalsIgnoreCase(frase.trim());
+                }, aoConfirmar);
+    }
+
+    /**
+     * The wait without the phrase: 60 seconds of looking at the message, then
+     * confirm. Extending a pause is already a deliberate act; it only needs to
+     * be slow, not typed.
+     */
+    public static void abrirEspera(@NonNull Activity activity, @NonNull String titulo,
+                                   @NonNull String mensagem, @NonNull String botao,
+                                   @NonNull Runnable aoConfirmar) {
+        abrirInterno(activity, titulo, mensagem, botao, null, () -> true, aoConfirmar);
+    }
+
+    /** The dialog itself; a null field means no phrase is asked. */
+    private static void abrirInterno(@NonNull Activity activity, @NonNull String titulo,
+                                     @NonNull String mensagem, @NonNull String botao,
+                                     @Nullable CampoFrase campo, @NonNull Liberacao extra,
+                                     @NonNull Runnable aoConfirmar) {
+        int foreground = ThemeHelper.getHomeForegroundColor(activity);
+        float rowSize = activity.getResources().getDimension(R.dimen.settings_row_size);
+
         final TextView texto = new TextView(activity);
         texto.setTypeface(FontCombo.getInterfaceFont(activity));
         texto.setTextSize(TypedValue.COMPLEX_UNIT_PX, rowSize);
@@ -67,11 +95,13 @@ public final class AtritoDialog {
         corpo.addView(texto, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams campoParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        campoParams.setMargins(0, vertical, 0, 0);
-        corpo.addView(campo, campoParams);
+        if (campo != null) {
+            LinearLayout.LayoutParams campoParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            campoParams.setMargins(0, vertical, 0, 0);
+            corpo.addView(campo, campoParams);
+        }
 
         final AlertDialog dialogo = new AlertDialog.Builder(activity)
                 .setTitle(titulo)
@@ -86,10 +116,7 @@ public final class AtritoDialog {
         final long fim = SystemClock.elapsedRealtime() + ESPERA_MS;
         final boolean[] liberado = {false};
 
-        final Runnable atualizarBotao = () -> {
-            String escrito = campo.getText() == null ? "" : campo.getText().toString().trim();
-            positivo.setEnabled(liberado[0] && escrito.equalsIgnoreCase(frase.trim()));
-        };
+        final Runnable atualizarBotao = () -> positivo.setEnabled(liberado[0] && extra.liberado());
 
         final Runnable tick = new Runnable() {
             @Override
@@ -123,7 +150,9 @@ public final class AtritoDialog {
             }
         };
 
-        campo.addTextChangedListener(watcher);
+        if (campo != null) {
+            campo.addTextChangedListener(watcher);
+        }
         positivo.setEnabled(false);
         positivo.setOnClickListener(v -> {
             if (!positivo.isEnabled()) {
@@ -134,8 +163,15 @@ public final class AtritoDialog {
         });
         dialogo.setOnDismissListener(d -> {
             handler.removeCallbacks(tick);
-            campo.removeTextChangedListener(watcher);
+            if (campo != null) {
+                campo.removeTextChangedListener(watcher);
+            }
         });
         handler.post(tick);
+    }
+
+    /** Extra gate on top of the countdown; the phrase check for {@link #abrir}. */
+    private interface Liberacao {
+        boolean liberado();
     }
 }
