@@ -51,6 +51,18 @@ public final class Pausa {
         return inicio != null && fim != null;
     }
 
+    /** A pause with one more routine edit spent. */
+    @NonNull
+    public Pausa comEdicao() {
+        return new Pausa(inicio, fim, extensoes, edicoes + 1);
+    }
+
+    /** A pause extended to a new end, counting one extension. */
+    @NonNull
+    public Pausa estendida(@NonNull LocalDate novoFim) {
+        return new Pausa(inicio, novoFim, extensoes + 1, edicoes);
+    }
+
     /** Both ends count: a pause from Monday to Friday is five days off. */
     public boolean ativaEm(@NonNull LocalDate data) {
         return existe() && !data.isBefore(inicio) && !data.isAfter(fim);

@@ -58,10 +58,14 @@ public final class Modo {
         public final boolean rascunhoInvalido;
         public final boolean avisoDnd;
         public final boolean alarmeExato;
+        /** `until 31/10` when active, `starts 02/11` when future, empty when none. */
+        @NonNull
+        public final String pausaLinha;
 
         private Status(boolean ligadas, boolean dndAcesso, boolean shizuku,
                        boolean acessibilidade, int suspensosPendentes,
-                       boolean rascunhoInvalido, boolean avisoDnd, boolean alarmeExato) {
+                       boolean rascunhoInvalido, boolean avisoDnd, boolean alarmeExato,
+                       @NonNull String pausaLinha) {
             this.ligadas = ligadas;
             this.dndAcesso = dndAcesso;
             this.shizuku = shizuku;
@@ -71,6 +75,7 @@ public final class Modo {
             this.rascunhoInvalido = rascunhoInvalido;
             this.avisoDnd = avisoDnd;
             this.alarmeExato = alarmeExato;
+            this.pausaLinha = pausaLinha;
         }
     }
 
@@ -217,9 +222,12 @@ public final class Modo {
         // date, so it expires with the occurrence and covers an overnight tail.
         String pulada = prefs.getRotinasSkip();
         String texto = ligadas ? store.ativa() : "";
+        Pausa pausa = store.pausa();
 
         String chave = texto + "|" + hoje + "|" + agora.getHour() + ':' + agora.getMinute()
-                + "|" + (pulada == null ? "" : pulada) + "|" + ligadas;
+                + "|" + (pulada == null ? "" : pulada) + "|" + ligadas
+                + "|" + pausa.inicio + "|" + pausa.fim + "|" + pausa.extensoes
+                + "|" + pausa.edicoes;
 
         Cacheado local;
         int geracaoVista;
@@ -228,7 +236,7 @@ public final class Modo {
             geracaoVista = geracao;
         }
         if (local == null) {
-            local = calcular(app, store, ligadas, agora, pulada);
+            local = calcular(app, store, ligadas, agora, pulada, pausa);
             synchronized (TRAVA) {
                 // A write may have invalidated the cache while this was being
                 // computed: publishing it then would hide the new text until the
@@ -241,7 +249,7 @@ public final class Modo {
         }
 
         Set<String> desejados = efetivos(local.estado, local.escondidos);
-        Status status = status(app, prefs, store, desejados);
+        Status status = status(app, prefs, store, desejados, pausa, hoje);
         return new Permissao(local.estado, local.liberados, local.escondidos,
                 local.sempreLiberados, local.ignorados, status);
     }
@@ -255,7 +263,7 @@ public final class Modo {
     @NonNull
     private static Cacheado calcular(@NonNull Context context, @NonNull RotinasStore store,
                                      boolean ligadas, @NonNull LocalDateTime agora,
-                                     @Nullable String pulada) {
+                                     @Nullable String pulada, @NonNull Pausa pausa) {
         if (!ligadas) {
             // Setup mode: the text is not even parsed, and editing it costs nothing.
             return new Cacheado(Estado.vazio(), Collections.emptySet(), Collections.emptySet(),
@@ -263,7 +271,7 @@ public final class Modo {
         }
 
         Agenda agenda = RotinaParser.parse(store.ativa());
-        Estado estado = RotinaEngine.ativo(agenda, agora, pulada);
+        Estado estado = RotinaEngine.ativo(agenda, agora, pulada, pausa);
         Set<String> seguros = AppsSeguros.pacotes(context);
         Set<String> liberados = new LinkedHashSet<>();
         Set<String> escondidos = new LinkedHashSet<>();
@@ -305,7 +313,8 @@ public final class Modo {
 
     @NonNull
     private static Status status(@NonNull Context context, @NonNull Prefs prefs,
-                                 @NonNull RotinasStore store, @NonNull Set<String> escondidos) {
+                                 @NonNull RotinasStore store, @NonNull Set<String> escondidos,
+                                 @NonNull Pausa pausa, @NonNull LocalDate hoje) {
         boolean ligadas = prefs.isRotinasLigadas();
         boolean shizuku = ShizukuModo.disponivel();
         List<SuspensosRegistro> registros = Suspensos.ler(context);
@@ -319,7 +328,28 @@ public final class Modo {
         }
         return new Status(ligadas, ModoDnd.concedido(context), shizuku,
                 ServicoBloqueio.ativo(context), pendentes,
-                store.rascunhoFalhou(), prefs.isRotinasAvisoDnd(), alarmeExato(context));
+                store.rascunhoFalhou(), prefs.isRotinasAvisoDnd(), alarmeExato(context),
+                linhaPausa(pausa, hoje));
+    }
+
+    /** What the home and the routines screen show about the pause, if any. */
+    @NonNull
+    private static String linhaPausa(@NonNull Pausa pausa, @NonNull LocalDate hoje) {
+        if (!pausa.existe()) {
+            return "";
+        }
+        if (pausa.ativaEm(hoje)) {
+            return "until " + diaMes(pausa.fim);
+        }
+        if (pausa.futuraEm(hoje)) {
+            return "starts " + diaMes(pausa.inicio);
+        }
+        return "";
+    }
+
+    @NonNull
+    private static String diaMes(@NonNull LocalDate data) {
+        return String.format(Locale.ROOT, "%02d/%02d", data.getDayOfMonth(), data.getMonthValue());
     }
 
     /** Whether the system will honor an exact boundary, or only an approximate one. */
@@ -633,6 +663,10 @@ public final class Modo {
 
         LocalDateTime agora = LocalDateTime.now();
         LocalDate hoje = agora.toLocalDate();
+        Pausa pausa = store.pausa();
+        if (pausa.ativaEm(hoje) && usaBloco(agenda.pausa(), bloco)) {
+            return ResultadoSalvar.erro("Block is used by the active pause");
+        }
         boolean usado = agenda.blocosUsados().contains(bloco);
         List<CotaBlocos.Registro> registros = store.cotaBlocos();
         if (usado && !CotaBlocos.podeEditar(registros, bloco, hoje)) {
@@ -663,6 +697,19 @@ public final class Modo {
 
         RotinasStore store = new RotinasStore(context);
         Prefs prefs = new Prefs(context);
+        Pausa pausa = store.pausa();
+        LocalDate hoje = LocalDate.now();
+        if (pausa.existe()) {
+            if (DiferencaRotinas.iguais(agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
+                return ResultadoSalvar.erro("Pause routine must differ from the normal one");
+            }
+            if (prefs.isRotinasLigadas() && pausa.ativaEm(hoje) && pausaMudou(store, agenda)) {
+                if (!PausaRegras.podeEditarAtiva(pausa)) {
+                    return ResultadoSalvar.erro("Pause routine can be edited twice at most");
+                }
+                store.salvarPausa(pausa.comEdicao());
+            }
+        }
         if (!prefs.isRotinasLigadas()) {
             store.salvarNoAtivo(texto);
             invalidarCache();
@@ -675,6 +722,62 @@ public final class Modo {
         invalidarCache();
         atualizar(context);
         return ResultadoSalvar.salvoAmanha(agora.toLocalDate().plusDays(1));
+    }
+
+    /** Any entry of the list points at this block. */
+    private static boolean usaBloco(@NonNull List<Rotina> entradas, @NonNull String bloco) {
+        for (Rotina entrada : entradas) {
+            if (entrada.perfil.equals(bloco)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Did the save touch the pause side: its entries, or the rules of a block
+     * it uses. Touching anything else (the normal routine, an unused block) is
+     * not a pause edit.
+     */
+    private static boolean pausaMudou(@NonNull RotinasStore store, @NonNull Agenda nova) {
+        Agenda antiga = RotinaParser.parse(store.ativa());
+        if (!mesmasEntradas(antiga.pausa(), nova.pausa())) {
+            return true;
+        }
+        Set<String> blocos = new LinkedHashSet<>();
+        for (Rotina entrada : antiga.pausa()) {
+            blocos.add(entrada.perfil);
+        }
+        for (Rotina entrada : nova.pausa()) {
+            blocos.add(entrada.perfil);
+        }
+        for (String bloco : blocos) {
+            if (!assinatura(antiga.perfil(bloco)).equals(assinatura(nova.perfil(bloco)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean mesmasEntradas(@NonNull List<Rotina> antes,
+                                          @NonNull List<Rotina> depois) {
+        if (antes.size() != depois.size()) {
+            return false;
+        }
+        for (int i = 0; i < antes.size(); i++) {
+            Rotina a = antes.get(i);
+            Rotina b = depois.get(i);
+            if (!a.dias.equals(b.dias) || a.inicioMin != b.inicioMin
+                    || a.fimMin != b.fimMin || !a.perfil.equals(b.perfil)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @NonNull
+    private static String assinatura(@Nullable Perfil perfil) {
+        return perfil == null ? "" : perfil.assinatura();
     }
 
     @NonNull
