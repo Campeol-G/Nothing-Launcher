@@ -130,7 +130,11 @@ public final class RotinaEngine {
                                                  @NonNull LocalDateTime agora,
                                                  @Nullable Long rascunhoEm,
                                                  @NonNull Pausa pausa) {
-        Estado.Fronteira fronteira = proximaFronteira(agenda, agora);
+        // While a pause runs, its routine sets the boundaries: waking for the
+        // normal routine's hours would apply the wrong block after sleep.
+        List<Rotina> entradas = pausa.ativaEm(agora.toLocalDate())
+                ? agenda.pausa() : agenda.normal();
+        Estado.Fronteira fronteira = proximaFronteira(entradas, agora);
         LocalDateTime menor = fronteira == null ? null : fronteira.quando;
         if (rascunhoEm != null) {
             LocalDateTime promocao = LocalDateTime.ofInstant(

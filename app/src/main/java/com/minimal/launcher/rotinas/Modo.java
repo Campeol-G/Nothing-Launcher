@@ -671,6 +671,10 @@ public final class Modo {
 
         RotinasStore store = new RotinasStore(context);
         Prefs prefs = new Prefs(context);
+        if (store.pausa().existe() && DiferencaRotinas.iguais(
+                agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
+            return ResultadoSalvar.erro("Pause routine must differ from the normal one");
+        }
         if (!prefs.isRotinasLigadas()) {
             store.salvarNoAtivo(texto);
             invalidarCache();

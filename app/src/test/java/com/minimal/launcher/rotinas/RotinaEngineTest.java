@@ -305,4 +305,15 @@ public class RotinaEngineTest {
         assertEquals(SEGUNDA.plusDays(1).atStartOfDay(),
                 RotinaEngine.proximaFronteira(agenda, em(0, 23, 30), null, pausaTerQua()));
     }
+
+    @Test public void pausaAtivaAgendaSuasFronteiras() {
+        Agenda agenda = agenda("bloco estudo\n  dnd: alarmes\n"
+                + "bloco livre\n  dnd: prioridade\n"
+                + "rotina normal\n  seg 00:00-23:59 estudo\n"
+                + "rotina pausa\n  seg 08:00-12:00 livre\n");
+        Pausa pausa = Pausa.ler("2026-10-26", "2026-10-26", 0, 0);
+
+        assertEquals(SEGUNDA.atTime(8, 0),
+                RotinaEngine.proximaFronteira(agenda, em(0, 7, 0), null, pausa));
+    }
 }

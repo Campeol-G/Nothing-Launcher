@@ -656,7 +656,7 @@ public final class RotinasActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.rotinas_pausa_cancelar_confirm)
                 .setPositiveButton(R.string.rotinas_pausa_cancelar, (d, which) -> {
-                    store.limparPausa();
+                    store.cancelarPausa();
                     Modo.invalidarCache();
                     Modo.atualizar(this, this::recarregarSeVisivel);
                     recarregar();

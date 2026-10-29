@@ -165,7 +165,7 @@ public final class RotinasStore {
 
     public void salvarPausa(@NonNull Pausa pausa) {
         if (!pausa.existe()) {
-            limparPausa();
+            cancelarPausa();
             return;
         }
         prefs.setRotinasPausaInicio(pausa.inicio.toString());
@@ -183,6 +183,14 @@ public final class RotinasStore {
         if (atual.existe()) {
             prefs.setRotinasPausaAnteriorFim(atual.fim.toString());
         }
+        cancelarPausa();
+    }
+
+    /**
+     * Drops a pause that never ran: cancelling a future pause removes the
+     * record, and a removed record counts for no cooldown.
+     */
+    public void cancelarPausa() {
         prefs.setRotinasPausaInicio("");
         prefs.setRotinasPausaFim("");
         prefs.setRotinasPausaExtensoes(0);
