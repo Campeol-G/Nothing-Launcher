@@ -192,8 +192,8 @@ rotina normal
 
 ### Gate
 
-- `gradle :app:testDebugUnitTest` — **252 testes, 0 falhas, 0 erros** (Fase 2:
-  +24 testes de pausa; 228 da Fase 1 intactos).
+- `gradle :app:testDebugUnitTest` — **253 testes, 0 falhas, 0 erros** (Fase 2:
+  +25 testes de pausa; 228 da Fase 1 intactos).
 - `gradle :app:assembleDebug` — build OK; APK debug instala e abre como home.
 
 ### Testes de aparelho
@@ -230,7 +230,7 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
 | Pausa: rotina efetiva | pausa cobrindo hoje via prefs | home mostra a pausa | `pausado · until 23:59`, Brawl suspenso, DND 4 |
 | Pausa: travas | salvar texto que iguala; editar bloco da pausa | recusas | `Pause routine must differ from the normal one`; `Block is used by the active pause` |
 | Pausa: orçamento | 2 edições com pausa ativa + 3ª tentativa | 2 passam, 3ª recusa | edições 0→1→2; `Pause routine can be edited twice at most` |
-| Pausa: planejar/cancelar | UI: pausa de 2 dias a partir de amanhã; depois cancelar | salva, mostra, limpa + guarda fim anterior | `Pause 05/11/2026–06/11/2026`; cancelar bancou `anteriorFim` |
+| Pausa: planejar/cancelar | UI: pausa de 2 dias a partir de amanhã; depois cancelar | salva, mostra, limpa sem cooldown | `Pause 05/11/2026–06/11/2026`; cancelar zerou tudo (só pausa terminada banca `anteriorFim`) |
 | Pausa: cooldown | planejar começando < 3 dias após o fim anterior | recusa | `Next pause starts 3 days after the previous one` |
 | Pausa: estender | Extend +1 dia, espera de 60 s sem frase | fim +1, contador 1, tela atualiza sozinha | `Pausing until 01/11/2026 · extended 1/3 · edits 0/2` |
 | Pausa: fim | fronteira 00:00 com pausa ativa | libera, restaura DND, limpa, reagenda | filtro 4→1, Brawl livre, `anteriorFim` bancado, próxima 06:00 exata |
