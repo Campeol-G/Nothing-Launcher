@@ -8,6 +8,9 @@ import androidx.annotation.Nullable;
 
 import com.minimal.launcher.rotinas.Agenda;
 import com.minimal.launcher.rotinas.CotaBlocos;
+import com.minimal.launcher.rotinas.DiferencaRotinas;
+import com.minimal.launcher.rotinas.Pausa;
+import com.minimal.launcher.rotinas.PausaRegras;
 import com.minimal.launcher.rotinas.RotinaParser;
 
 import java.io.ByteArrayOutputStream;
@@ -39,6 +42,11 @@ public final class PrefsBackup {
     private static final String ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
     private static final String ROTINAS_SKIP = "rotinas_skip";
     private static final String ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
+    private static final String ROTINAS_PAUSA_INICIO = "rotinas_pausa_inicio";
+    private static final String ROTINAS_PAUSA_FIM = "rotinas_pausa_fim";
+    private static final String ROTINAS_PAUSA_EXTENSOES = "rotinas_pausa_extensoes";
+    private static final String ROTINAS_PAUSA_EDICOES = "rotinas_pausa_edicoes";
+    private static final String ROTINAS_PAUSA_ANTERIOR_FIM = "rotinas_pausa_anterior_fim";
 
     /** The listener lives here: SharedPreferences only keeps a weak reference. */
     @Nullable
@@ -192,7 +200,69 @@ public final class PrefsBackup {
             limpo.remove(ROTINAS_COTA_BLOCOS);
         }
 
+        if (!pausaValida(limpo)) {
+            return null;
+        }
+
         return limpo;
+    }
+
+    /**
+     * A pause rides along only as a consistent set: well-formed dates within the
+     * 45-day cap and routines that actually differ. Garbage dates drop the keys
+     * (like a bad quota line); a pause that changes nothing rejects the file.
+     */
+    private static boolean pausaValida(@NonNull Map<String, Object> limpo) {
+        Object inicio = limpo.get(ROTINAS_PAUSA_INICIO);
+        Object fim = limpo.get(ROTINAS_PAUSA_FIM);
+        String inicioIso = inicio instanceof String ? ((String) inicio).trim() : "";
+        String fimIso = fim instanceof String ? ((String) fim).trim() : "";
+        if (inicioIso.isEmpty() && fimIso.isEmpty()) {
+            removerPausa(limpo);
+            return true;
+        }
+        Pausa pausa = Pausa.ler(inicioIso, fimIso,
+                inteiro(limpo.get(ROTINAS_PAUSA_EXTENSOES)),
+                inteiro(limpo.get(ROTINAS_PAUSA_EDICOES)));
+        if (!pausa.existe()) {
+            removerPausa(limpo);
+            return true;
+        }
+        if (pausa.diasTotal() > PausaRegras.MAXIMO_DIAS) {
+            return false;
+        }
+        Object ativa = limpo.get(ROTINAS_ATIVA);
+        if (ativa instanceof String) {
+            Agenda agenda = RotinaParser.parse((String) ativa);
+            if (DiferencaRotinas.iguais(agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
+                return false;
+            }
+        }
+        limpo.put(ROTINAS_PAUSA_INICIO, inicioIso);
+        limpo.put(ROTINAS_PAUSA_FIM, fimIso);
+        limpo.put(ROTINAS_PAUSA_EXTENSOES, pausa.extensoes);
+        limpo.put(ROTINAS_PAUSA_EDICOES, pausa.edicoes);
+        Object anterior = limpo.get(ROTINAS_PAUSA_ANTERIOR_FIM);
+        if (anterior instanceof String && !((String) anterior).trim().isEmpty()
+                && Pausa.ler((String) anterior, (String) anterior, 0, 0).inicio == null) {
+            limpo.remove(ROTINAS_PAUSA_ANTERIOR_FIM);
+        }
+        return true;
+    }
+
+    private static void removerPausa(@NonNull Map<String, Object> limpo) {
+        limpo.remove(ROTINAS_PAUSA_INICIO);
+        limpo.remove(ROTINAS_PAUSA_FIM);
+        limpo.remove(ROTINAS_PAUSA_EXTENSOES);
+        limpo.remove(ROTINAS_PAUSA_EDICOES);
+        limpo.remove(ROTINAS_PAUSA_ANTERIOR_FIM);
+    }
+
+    private static int inteiro(@Nullable Object valor) {
+        if (valor instanceof Number) {
+            return Math.max(0, ((Number) valor).intValue());
+        }
+        return 0;
     }
 
     // -------------------------------------------------------------- format

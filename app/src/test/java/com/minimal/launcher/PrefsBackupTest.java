@@ -126,4 +126,69 @@ public class PrefsBackupTest {
         assertNotNull(preparado);
         assertNull(preparado.get("rotinas_cota_blocos"));
     }
+
+    private static String textoPausaDiferente() {
+        return "bloco estudo\n  dnd: alarmes\n"
+                + "bloco livre\n  dnd: prioridade\n"
+                + "rotina normal\n  seg 08:00-12:00 estudo\n"
+                + "rotina pausa\n  seg 08:00-12:00 livre\n";
+    }
+
+    private static Map<String, Object> comPausaValida() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa", textoPausaDiferente());
+        values.put("rotinas_pausa_inicio", "2026-11-02");
+        values.put("rotinas_pausa_fim", "2026-11-06");
+        values.put("rotinas_pausa_extensoes", 1);
+        values.put("rotinas_pausa_edicoes", 0);
+        return values;
+    }
+
+    @Test
+    public void importacaoMantemPausaValida() {
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(comPausaValida());
+
+        assertNotNull(preparado);
+        assertEquals("2026-11-02", preparado.get("rotinas_pausa_inicio"));
+        assertEquals("2026-11-06", preparado.get("rotinas_pausa_fim"));
+        assertEquals(1, preparado.get("rotinas_pausa_extensoes"));
+        assertEquals(0, preparado.get("rotinas_pausa_edicoes"));
+        assertEquals(textoPausaDiferente(), preparado.get("rotinas_ativa"));
+    }
+
+    @Test
+    public void importacaoRejeitaPausaIgual() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa",
+                "bloco estudo\n  dnd: alarmes\n"
+                        + "rotina normal\n  seg 08:00-12:00 estudo\n"
+                        + "rotina pausa\n  seg 08:00-12:00 estudo\n");
+        values.put("rotinas_pausa_inicio", "2026-11-02");
+        values.put("rotinas_pausa_fim", "2026-11-06");
+
+        assertNull(PrefsBackup.prepararImportacao(values));
+    }
+
+    @Test
+    public void importacaoRejeitaPausaAcimaDe45() {
+        Map<String, Object> values = comPausaValida();
+        values.put("rotinas_pausa_fim", "2026-12-18");
+
+        assertNull(PrefsBackup.prepararImportacao(values));
+    }
+
+    @Test
+    public void importacaoDescartaPausaComDataRuim() {
+        Map<String, Object> values = comPausaValida();
+        values.put("rotinas_pausa_fim", "32-13-2026");
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals(textoPausaDiferente(), preparado.get("rotinas_ativa"));
+        assertNull(preparado.get("rotinas_pausa_inicio"));
+        assertNull(preparado.get("rotinas_pausa_fim"));
+        assertNull(preparado.get("rotinas_pausa_extensoes"));
+        assertNull(preparado.get("rotinas_pausa_edicoes"));
+    }
 }
