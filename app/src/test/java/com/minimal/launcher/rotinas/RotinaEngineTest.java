@@ -268,4 +268,41 @@ public class RotinaEngineTest {
         assertEquals(meiaNoite, RotinaEngine.proximaFronteira(agenda(""),
                 em(0, 13, 0), millis(meiaNoite)));
     }
+
+    private static String comPausa(String normal, String pausa) {
+        return "bloco estudo\n  dnd: alarmes\n"
+                + "bloco livre\n  dnd: alarmes\n  libera: telefone\n"
+                + "rotina normal\n  " + normal + "\n"
+                + "rotina pausa\n  " + pausa + "\n";
+    }
+
+    private static Pausa pausaTerQua() {
+        return Pausa.ler("2026-10-27", "2026-10-28", 0, 0);
+    }
+
+    @Test public void pausaTrocaARotinaEfetiva() {
+        Agenda agenda = agenda(comPausa("seg 23:00-07:00 estudo", "seg-dom 00:00-23:59 livre"));
+
+        Estado segunda = RotinaEngine.ativo(agenda, em(0, 23, 0), null, pausaTerQua());
+        assertEquals("estudo", segunda.perfilPrincipal);
+
+        Estado terca = RotinaEngine.ativo(agenda, em(1, 0, 30), null, pausaTerQua());
+        assertEquals("livre", terca.perfilPrincipal);
+    }
+
+    @Test public void pausaVaziaNaoLigaNada() {
+        Agenda vazia = agenda("bloco livre\n  dnd: nao mexer\n"
+                + "rotina normal\n  seg 23:00-07:00 estudo\n"
+                + "rotina pausa\n");
+        Estado terca = RotinaEngine.ativo(vazia, em(1, 0, 30), null, pausaTerQua());
+
+        assertFalse(terca.ativo());
+    }
+
+    @Test public void fronteiraIncluiInicioDaPausa() {
+        Agenda agenda = agenda(comPausa("seg 23:00-07:00 estudo", "seg-dom 00:00-23:59 livre"));
+
+        assertEquals(SEGUNDA.plusDays(1).atStartOfDay(),
+                RotinaEngine.proximaFronteira(agenda, em(0, 23, 30), null, pausaTerQua()));
+    }
 }

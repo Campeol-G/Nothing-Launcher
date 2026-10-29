@@ -34,7 +34,19 @@ public final class RotinaEngine {
     @NonNull
     public static Estado ativo(@NonNull Agenda agenda, @NonNull LocalDateTime agora,
                                @Nullable String chavePulada) {
-        return ativo(agenda.normal(), agenda.perfisMap(), agora, chavePulada);
+        return ativo(agenda, agora, chavePulada, Pausa.nenhuma());
+    }
+
+    /**
+     * The effective routine for the date: while a pause covers it, the pause
+     * routine runs instead of the normal one. The skip stays on top of either.
+     */
+    @NonNull
+    public static Estado ativo(@NonNull Agenda agenda, @NonNull LocalDateTime agora,
+                               @Nullable String chavePulada, @NonNull Pausa pausa) {
+        List<Rotina> entradas = pausa.ativaEm(agora.toLocalDate())
+                ? agenda.pausa() : agenda.normal();
+        return ativo(entradas, agenda.perfisMap(), agora, chavePulada);
     }
 
     @NonNull
@@ -106,12 +118,28 @@ public final class RotinaEngine {
     public static LocalDateTime proximaFronteira(@NonNull Agenda agenda,
                                                  @NonNull LocalDateTime agora,
                                                  @Nullable Long rascunhoEm) {
+        return proximaFronteira(agenda, agora, rascunhoEm, Pausa.nenhuma());
+    }
+
+    /**
+     * The next instant worth waking the phone for: a schedule boundary, the
+     * draft midnight, or a pause starting or ending — whichever comes first.
+     */
+    @Nullable
+    public static LocalDateTime proximaFronteira(@NonNull Agenda agenda,
+                                                 @NonNull LocalDateTime agora,
+                                                 @Nullable Long rascunhoEm,
+                                                 @NonNull Pausa pausa) {
         Estado.Fronteira fronteira = proximaFronteira(agenda, agora);
         LocalDateTime menor = fronteira == null ? null : fronteira.quando;
         if (rascunhoEm != null) {
             LocalDateTime promocao = LocalDateTime.ofInstant(
                     Instant.ofEpochMilli(rascunhoEm), ZoneId.systemDefault());
             menor = menor(menor, promocao, agora);
+        }
+        if (pausa.existe()) {
+            menor = menor(menor, pausa.inicio.atStartOfDay(), agora);
+            menor = menor(menor, pausa.fim.plusDays(1).atStartOfDay(), agora);
         }
         return menor;
     }
