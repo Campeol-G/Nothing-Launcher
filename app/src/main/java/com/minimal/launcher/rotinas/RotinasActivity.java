@@ -124,7 +124,7 @@ public final class RotinasActivity extends AppCompatActivity {
             }
         });
 
-        aviso.setOnClickListener(v -> Modo.atualizar(this));
+        aviso.setOnClickListener(v -> Modo.atualizar(this, this::montarTelaSeVisivel));
         salvar.setOnClickListener(v -> salvar());
 
         montarTela();
@@ -266,7 +266,7 @@ public final class RotinasActivity extends AppCompatActivity {
         if (estado.suspensosPendentes > 0) {
             status.addView(ui.option(getString(R.string.rotinas_status_pendentes),
                     getString(R.string.rotinas_status_pendentes_n, estado.suspensosPendentes),
-                    () -> Modo.atualizar(this)));
+                    () -> Modo.atualizar(this, this::montarTelaSeVisivel)));
         }
 
         String primeiroAviso = primeiroAviso(estado);
@@ -364,7 +364,7 @@ public final class RotinasActivity extends AppCompatActivity {
             return;
         }
         if (ligado) {
-            if (Modo.definirLigadas(this, true)) {
+            if (Modo.definirLigadas(this, true, this::recarregarSeVisivel)) {
                 pedirNotificacoes();
                 recarregar();
             } else {
@@ -379,7 +379,7 @@ public final class RotinasActivity extends AppCompatActivity {
                 getString(R.string.rotinas_desligar_frase),
                 getString(R.string.rotinas_desligar_botao),
                 () -> {
-                    Modo.definirLigadas(this, false);
+                    Modo.definirLigadas(this, false, this::recarregarSeVisivel);
                     recarregar();
                 });
     }
@@ -552,7 +552,7 @@ public final class RotinasActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.action_discard, (d, which) -> {
                     store.limparRascunho();
                     Modo.invalidarCache();
-                    Modo.atualizar(this);
+                    Modo.atualizar(this, this::recarregarSeVisivel);
                     recarregar();
                 })
                 .setNegativeButton(R.string.action_cancel, null)
@@ -587,6 +587,20 @@ public final class RotinasActivity extends AppCompatActivity {
         montarTela();
     }
 
+    /** The pass runs off the main thread: refresh again when it lands. */
+    private void recarregarSeVisivel() {
+        if (!isFinishing() && !isDestroyed()) {
+            recarregar();
+        }
+    }
+
+    /** Same refresh without touching the field the person may be typing in. */
+    private void montarTelaSeVisivel() {
+        if (!isFinishing() && !isDestroyed()) {
+            montarTela();
+        }
+    }
+
     /** False only when the store refused the text; the screen stays open. */
     private boolean salvar() {
         String atual = texto.getText().toString();
@@ -607,6 +621,7 @@ public final class RotinasActivity extends AppCompatActivity {
                 ? R.string.rotinas_salvo_amanha
                 : R.string.rotinas_salvo_agora, Toast.LENGTH_SHORT).show();
         recarregar();
+        Modo.atualizar(this, this::montarTelaSeVisivel);
         return true;
     }
 }

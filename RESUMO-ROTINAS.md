@@ -187,10 +187,10 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
   registro até o Shizuku voltar; a pendência fica visível.
 - O caminho do bloco **terminando durante o boot** não foi executado; o caminho
   testado foi o bloco ainda ativo depois do reboot.
-- Achado cosmético: a tela de rotinas pode manter `1 apps are still suspended`
-  logo depois de desligar, porque a liberação é assíncrona e a tela relê o status
-  antes de ela terminar. O estado real fica correto na hora; a contagem some no
-  próximo `onResume`.
+- Corrigido em 29/10/2026: a tela de rotinas mantinha `1 apps are still
+  suspended` logo depois de desligar, porque lia o status antes da liberação
+  assíncrona terminar e nada atualizava depois. Agora a tela recarrega quando o
+  passe termina (`Modo.atualizar` com callback na main thread).
 - A home pode mostrar o aviso de DND um tique depois da reafirmação, pelo mesmo
   motivo (aplicação assíncrona).
 
@@ -252,8 +252,9 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
 - [ ] **Fase 4** — grade semanal.
 - [x] **Limpeza (Task 20)** — shims, strings sem uso e `SaidaDoBloco.java`
   (sem chamador) removidos; grep de shims vazio; gate final verde com 228 testes.
-- [ ] **Correção cosmética** — a tela de rotinas pode manter a contagem de
-  suspensos por um instante depois de desligar; o estado real já está correto.
+- [x] **Contagem cosmética (29/10/2026)** — a tela de rotinas mantinha a contagem
+  de suspensos depois de desligar; corrigida com refresh pós-passe e verificada
+  no aparelho. Resta só o aviso de DND da home, que pode atrasar um tique.
 - [ ] **README e `docs/notas-tecnicas.md`** — a feature ainda não aparece neles.
 - [x] **Commit local** — Task 2–20 num commit local, sem push.
 

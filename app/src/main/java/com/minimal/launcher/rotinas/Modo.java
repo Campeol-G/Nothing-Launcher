@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -190,6 +192,8 @@ public final class Modo {
 
     private static final Object RECONCILIA = new Object();
     private static final AtomicBoolean PENDENTE = new AtomicBoolean(false);
+    /** Callbacks waiting for the pass to finish; drained by the last pass only. */
+    private static final List<Runnable> DEPOIS = new ArrayList<>();
     private static final ExecutorService RECONCILIADOR =
             Executors.newSingleThreadExecutor(runnable -> {
                 Thread thread = new Thread(runnable, "rotinas");
@@ -341,7 +345,22 @@ public final class Modo {
      * coalesced: a burst of minute ticks and activity resumes becomes one pass.
      */
     public static void atualizar(@NonNull Context context) {
+        atualizar(context, null);
+    }
+
+    /**
+     * Same pass, then the callback on the main thread. The callback waits for
+     * the last pass: a screen that reads the status right after asking (the
+     * routines screen after turning off) would otherwise show the apps as
+     * still suspended until the next resume.
+     */
+    public static void atualizar(@NonNull Context context, @Nullable Runnable depois) {
         Context app = context.getApplicationContext();
+        if (depois != null) {
+            synchronized (DEPOIS) {
+                DEPOIS.add(depois);
+            }
+        }
         if (!PENDENTE.compareAndSet(false, true)) {
             return;
         }
@@ -354,6 +373,28 @@ public final class Modo {
             } catch (RuntimeException falhou) {
                 Log.modo("reconciliação falhou: " + falhou);
             }
+            // A pass queued while this one ran reads fresher state: let it drain
+            // the callbacks instead of showing this pass's older answer.
+            if (PENDENTE.get()) {
+                return;
+            }
+            List<Runnable> prontos;
+            synchronized (DEPOIS) {
+                if (DEPOIS.isEmpty()) {
+                    return;
+                }
+                prontos = new ArrayList<>(DEPOIS);
+                DEPOIS.clear();
+            }
+            new Handler(Looper.getMainLooper()).post(() -> {
+                for (Runnable tarefa : prontos) {
+                    try {
+                        tarefa.run();
+                    } catch (RuntimeException falhou) {
+                        Log.modo("atualização da tela falhou: " + falhou);
+                    }
+                }
+            });
         });
     }
 
@@ -656,6 +697,16 @@ public final class Modo {
      * over at once, the skip disappears, and everything applied comes back.
      */
     public static boolean definirLigadas(@NonNull Context context, boolean ligadas) {
+        return definirLigadas(context, ligadas, null);
+    }
+
+    /**
+     * Same switch, then the callback on the main thread once the release or
+     * reapply finished. Without it the caller reads the status before the
+     * background pass ends and shows a stale pending count.
+     */
+    public static boolean definirLigadas(@NonNull Context context, boolean ligadas,
+                                         @Nullable Runnable depois) {
         RotinasStore store = new RotinasStore(context);
         Prefs prefs = new Prefs(context);
 
@@ -672,7 +723,7 @@ public final class Modo {
             store.setSkip("");
             store.setAvisoDnd(false);
             invalidarCache();
-            atualizar(context);
+            atualizar(context, depois);
             return true;
         }
 
@@ -682,7 +733,7 @@ public final class Modo {
         store.setLigadas(true);
         promoverRascunho(context, store, prefs);
         invalidarCache();
-        atualizar(context);
+        atualizar(context, depois);
         return true;
     }
 
