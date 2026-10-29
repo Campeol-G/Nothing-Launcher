@@ -60,6 +60,11 @@ public final class Prefs {
     private static final String KEY_ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
     private static final String KEY_ROTINAS_SKIP = "rotinas_skip";
     private static final String KEY_ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
+    private static final String KEY_ROTINAS_PAUSA_INICIO = "rotinas_pausa_inicio";
+    private static final String KEY_ROTINAS_PAUSA_FIM = "rotinas_pausa_fim";
+    private static final String KEY_ROTINAS_PAUSA_EXTENSOES = "rotinas_pausa_extensoes";
+    private static final String KEY_ROTINAS_PAUSA_EDICOES = "rotinas_pausa_edicoes";
+    private static final String KEY_ROTINAS_PAUSA_ANTERIOR_FIM = "rotinas_pausa_anterior_fim";
 
     /** Font scales offered in settings, from smallest to largest. */
     public static final float[] FONT_SCALES = {1.0f, 1.2f, 1.45f, 1.75f, 2.1f};
@@ -263,6 +268,49 @@ public final class Prefs {
 
     public void setRotinasAvisoDnd(boolean value) {
         prefs.edit().putBoolean(KEY_ROTINAS_AVISO_DND, value).apply();
+    }
+
+    /** First day off, ISO `yyyy-MM-dd`; empty means no pause. */
+    public String getRotinasPausaInicio() {
+        return prefs.getString(KEY_ROTINAS_PAUSA_INICIO, "");
+    }
+
+    public void setRotinasPausaInicio(String value) {
+        prefs.edit().putString(KEY_ROTINAS_PAUSA_INICIO, value).apply();
+    }
+
+    /** Last day off, ISO `yyyy-MM-dd`; empty means no pause. */
+    public String getRotinasPausaFim() {
+        return prefs.getString(KEY_ROTINAS_PAUSA_FIM, "");
+    }
+
+    public void setRotinasPausaFim(String value) {
+        prefs.edit().putString(KEY_ROTINAS_PAUSA_FIM, value).apply();
+    }
+
+    public int getRotinasPausaExtensoes() {
+        return prefs.getInt(KEY_ROTINAS_PAUSA_EXTENSOES, 0);
+    }
+
+    public void setRotinasPausaExtensoes(int value) {
+        prefs.edit().putInt(KEY_ROTINAS_PAUSA_EXTENSOES, value).apply();
+    }
+
+    public int getRotinasPausaEdicoes() {
+        return prefs.getInt(KEY_ROTINAS_PAUSA_EDICOES, 0);
+    }
+
+    public void setRotinasPausaEdicoes(int value) {
+        prefs.edit().putInt(KEY_ROTINAS_PAUSA_EDICOES, value).apply();
+    }
+
+    /** End of the previous pause, for the cooldown; empty means none. */
+    public String getRotinasPausaAnteriorFim() {
+        return prefs.getString(KEY_ROTINAS_PAUSA_ANTERIOR_FIM, "");
+    }
+
+    public void setRotinasPausaAnteriorFim(String value) {
+        prefs.edit().putString(KEY_ROTINAS_PAUSA_ANTERIOR_FIM, value).apply();
     }
 
     // -------------------------------------------------------------- gestures

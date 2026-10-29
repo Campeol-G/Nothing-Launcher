@@ -3,6 +3,7 @@ package com.minimal.launcher.rotinas;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.minimal.launcher.Prefs;
 
@@ -151,5 +152,57 @@ public final class RotinasStore {
 
     public void setAvisoDnd(boolean valor) {
         prefs.setRotinasAvisoDnd(valor);
+    }
+
+    // ---------------------------------------------------------------- pause
+
+    /** The planned pause, or none when the keys are empty or malformed. */
+    @NonNull
+    public Pausa pausa() {
+        return Pausa.ler(prefs.getRotinasPausaInicio(), prefs.getRotinasPausaFim(),
+                prefs.getRotinasPausaExtensoes(), prefs.getRotinasPausaEdicoes());
+    }
+
+    public void salvarPausa(@NonNull Pausa pausa) {
+        if (!pausa.existe()) {
+            limparPausa();
+            return;
+        }
+        prefs.setRotinasPausaInicio(pausa.inicio.toString());
+        prefs.setRotinasPausaFim(pausa.fim.toString());
+        prefs.setRotinasPausaExtensoes(pausa.extensoes);
+        prefs.setRotinasPausaEdicoes(pausa.edicoes);
+    }
+
+    /**
+     * Drops the pause but keeps its end for the cooldown: the next pause may
+     * only start three days after this one ended.
+     */
+    public void limparPausa() {
+        Pausa atual = pausa();
+        if (atual.existe()) {
+            prefs.setRotinasPausaAnteriorFim(atual.fim.toString());
+        }
+        prefs.setRotinasPausaInicio("");
+        prefs.setRotinasPausaFim("");
+        prefs.setRotinasPausaExtensoes(0);
+        prefs.setRotinasPausaEdicoes(0);
+    }
+
+    @Nullable
+    public java.time.LocalDate anteriorFimPausa() {
+        String iso = prefs.getRotinasPausaAnteriorFim();
+        if (iso == null || iso.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return java.time.LocalDate.parse(iso.trim());
+        } catch (java.time.format.DateTimeParseException invalida) {
+            return null;
+        }
+    }
+
+    public void setAnteriorFimPausa(@Nullable java.time.LocalDate fim) {
+        prefs.setRotinasPausaAnteriorFim(fim == null ? "" : fim.toString());
     }
 }
