@@ -58,6 +58,8 @@ public final class Prefs {
     private static final String KEY_ROTINAS_RASCUNHO_FALHOU = "rotinas_rascunho_falhou";
     private static final String KEY_ROTINAS_LIGADAS = "rotinas_ligadas";
     private static final String KEY_ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
+    private static final String KEY_ROTINAS_COTA_ROTINAS = "rotinas_cota_rotinas";
+    private static final String KEY_ROTINAS_AJUSTES = "rotinas_ajustes";
     private static final String KEY_ROTINAS_SKIP = "rotinas_skip";
     private static final String KEY_ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
     private static final String KEY_ROTINAS_PAUSA_INICIO = "rotinas_pausa_inicio";
@@ -250,6 +252,24 @@ public final class Prefs {
 
     public void setRotinasCotaBlocos(String value) {
         prefs.edit().putString(KEY_ROTINAS_COTA_BLOCOS, value).apply();
+    }
+
+    /** The routine edit log, in the {@code CotaRotinas} line format. */
+    public String getRotinasCotaRotinas() {
+        return prefs.getString(KEY_ROTINAS_COTA_ROTINAS, "");
+    }
+
+    public void setRotinasCotaRotinas(String value) {
+        prefs.edit().putString(KEY_ROTINAS_COTA_ROTINAS, value).apply();
+    }
+
+    /** Day adjustments and swaps, in the {@code Ajustes} line format. */
+    public String getRotinasAjustes() {
+        return prefs.getString(KEY_ROTINAS_AJUSTES, "");
+    }
+
+    public void setRotinasAjustes(String value) {
+        prefs.edit().putString(KEY_ROTINAS_AJUSTES, value).apply();
     }
 
     /** Key of the occurrence skipped today, or empty. */

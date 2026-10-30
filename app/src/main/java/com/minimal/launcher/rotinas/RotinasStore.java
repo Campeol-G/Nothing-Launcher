@@ -146,6 +146,24 @@ public final class RotinasStore {
         prefs.setRotinasCotaBlocos(CotaBlocos.serializar(registros));
     }
 
+    @NonNull
+    public List<CotaRotinas.Registro> cotaRotinas() {
+        return CotaRotinas.parse(prefs.getRotinasCotaRotinas());
+    }
+
+    public void setCotaRotinas(@NonNull List<CotaRotinas.Registro> registros) {
+        prefs.setRotinasCotaRotinas(CotaRotinas.serializar(registros));
+    }
+
+    @NonNull
+    public String ajustesBrutos() {
+        return prefs.getRotinasAjustes();
+    }
+
+    public void setAjustesBrutos(@NonNull String texto) {
+        prefs.setRotinasAjustes(texto);
+    }
+
     public boolean avisoDnd() {
         return prefs.isRotinasAvisoDnd();
     }
