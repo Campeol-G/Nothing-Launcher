@@ -1,7 +1,7 @@
-# Rotinas — resumo das Fases 1 e 2
+# Rotinas — resumo das Fases 1, 2 e 3
 
-Branch: `feature/rotinas`. Fases 1 e 2 em commits locais; sem push.
-Resumo atualizado em 29/10/2026.
+Branch: `feature/rotinas`. Fases 1, 2 e 3 em commits locais; sem push.
+Resumo atualizado em 30/10/2026.
 
 Aparelho dos testes destrutivos: **Samsung SM-M526B**, Android 13 (SDK 33), ADB Wi-Fi
 (`adb-RXCT7023JAX-sfiUTD`).
@@ -143,13 +143,75 @@ rotina normal
 - O editor de bloco ainda se chama `RotinasAppsActivity` por compatibilidade;
   renomear mexe em manifesto, intent e chamadas, então fica para a Fase 4/5.
 
-### Fora de escopo (Fases 3–4)
+### Fora de escopo (Fase 4)
 
-- Fase 3: alteração de rotina com 60 s + frase + cota 2/6, ajustes temporários,
-  troca de dia.
 - Fase 4: grade semanal com arrasto de blocos.
 
 ## 2A. O que a Fase 2 entrega
+
+## 2B. O que a Fase 3 entrega
+
+### Modelo (puro, sem Android — JUnit)
+
+- `CotaRotinas` — 2 por semana, 6 por mês, contando uma vez por dia de criação.
+  Pool único: permanente, ajuste, troca e edição da rotina de pausa consomem
+  juntos; segundo save no mesmo dia sai de graça.
+- `Ajustes` — ajuste (snapshot congelado da data, com a cauda de ontem) e troca
+  (duas datas, resolução viva). Parse/serializa com escape (`;` separa, `|`
+  separa campo, `\` escapa); malformada cai fora, resto fica.
+- Validação pura: hoje..+30 dias, datas distintas, sem sobreposição na mesma
+  data, sem troca encadeada, fora de pausa ativa/futura. Dia vazio é recusado
+  (para isso existe o pular dia); linha de madrugada (`23:00-07:00`) é recusada
+  (o ajuste expira no fim da data).
+- `parseDia` — o editor do dia (`HH:MM-HH:MM bloco` por linha): congela as
+  regras do bloco vivo, ignora linha em branco, recusa hora ruim, madrugada e
+  bloco desconhecido.
+- `temEntre`, `semExpirados`, `semInvalidos`, `semData` — cobertura com cauda
+  (ajuste vale na data e na madrugada seguinte; swap nas duas datas e nas duas
+  madrugadas), expiração (ontem fica, anteontem sai) e limpeza do que a pausa
+  engoliu ou do que passou.
+- `Modo.checarRotina` — a decisão pura da permanente: desligadas liberam tudo
+  (modo montagem, sem frase/cota/travas); iguais com pausa recusa; orçamento
+  da pausa (2 edições ativas) vence a cota quando os dois esgotam; futuro de
+  pausa consome só cota, ativa consome cota + orçamento; normal com pausa ativa
+  continua editável sem orçamento.
+- `RotinaEngine` — rotina efetiva por data (desligadas > pausa > ajuste/troca
+  > normal; skip por cima). Troca reancora dias na data vista (a cauda viaja
+  para o dia seguinte); ajuste usa o snapshot congelado (reescrita da normal
+  não muda nada); pausa vence ajuste na mesma data; fronteiras incluem as
+  meias-noites de início/fim de ajuste e troca.
+
+### Persistência e importação
+
+- Chaves novas: `rotinas_cota_rotinas` (linhas `data|millis`) e
+  `rotinas_ajustes` (linhas `A|data|…` e `T|data|data`).
+- Importação normaliza a cota, descarta linha malformada, expira o vencido e
+  descarta o coberto pela pausa importada; texto inválido continua rejeitando
+  o arquivo inteiro.
+
+### Enforcement e travas
+
+- Permanente: 60 s + frase `mudar rotina`, valida antes do atrito (rejeição
+  não consome nada), grava no rascunho da meia-noite e consome 1 da cota.
+  Com desligadas vai direto ao ativo.
+- Ajuste/troca: mesma frase, mesma cota, mas aplicam na hora (nunca passam
+  pelo rascunho). Remover é confirmação simples, sem cota.
+- Criar ou estender pausa sobre data com ajuste/troca é recusado; ajuste em
+  data de pausa é recusado; pausa terminada e ajustes expirados se limpam na
+  reconciliação; religar revalida (descarta expirado e coberto, com aviso).
+- Alarme acorda nas fronteiras de ajuste/troca; home mostra `· adjusted` /
+  `· swapped` (pausa tem precedência no texto; pulo não marca).
+
+### Telas
+
+- Dia com navegação (anterior/próximo/DatePicker, até 30 dias à frente),
+  "Ajustar este dia" (editor pré-preenchido, data fixa, cauda congelada
+  visível) e "Trocar dia" (segundo DatePicker), lista de mudanças com remoção,
+  linha de cota 2/6 e 3/9 lado a lado.
+- Editor de texto virou editor de rotina (todo save = alteração de rotina);
+  a ponte "a frase chega depois" saiu — a frase chegou.
+
+---
 
 ### Modelo (puro, sem Android — JUnit)
 
@@ -192,8 +254,9 @@ rotina normal
 
 ### Gate
 
-- `gradle :app:testDebugUnitTest` — **253 testes, 0 falhas, 0 erros** (Fase 2:
-  +25 testes de pausa; 228 da Fase 1 intactos).
+- `gradle :app:testDebugUnitTest` — **318 testes, 0 falhas, 0 erros** (Fase 3:
+  +65 testes — cota 13, ajustes 23, checar 10, marca 5, motor 8, backup 6;
+  253 da Fase 2 intactos).
 - `gradle :app:assembleDebug` — build OK; APK debug instala e abre como home.
 
 ### Testes de aparelho
@@ -238,6 +301,21 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
 | Pausa: rascunho que iguala | rascunho vencido que iguala as rotinas | não promove, marca falha, mantém ativo | log `iguala as rotinas com pausa: não promovido` |
 | Pausa: home | pausa futura sem bloco ativo | linha de pausa; toque abre rotinas | `Pause starts 05/11` → `RotinasActivity` |
 | Pausa: importação (JVM) | `PrefsBackupTest`: válida, igual, > 45 dias, datas ruins | mantém / rejeita / rejeita / limpa chaves | 4 testes verdes |
+| Rotina: atrito e cota | editar texto com rotinas ligadas; segundo save no dia | `Change the routine?` 60 s + `mudar rotina`; rascunho à meia-noite, cota 1/2, segundo save de graça | diálogo fotografado; `rotinas_rascunho` + `rotinas_cota_rotinas` no dump |
+| Ajuste: criar e remover | dia 31/10 → Adjust → `08:00-12:00 estudo` → 60 s + frase; depois remover | snapshot `A\|2026-10-31\|sab\|08:00-12:00\|…`, home `· adjusted`, cota 1/2; remoção sem atrito, cota intacta, lista some | prefs + telas conferidas |
+| Troca: escrever | dias 31/10 ↔ 03/11 → 60 s + frase | `T\|2026-10-31\|2026-11-03`, mesmo dia de criação não consome de novo | dump de prefs |
+| Troca: recusas | mesma data; data válida depois de cancelar | `Swap dates must be different` na hora; CANCEL após atrito aberto não escreve nem consome | diálogo + dump |
+| Pausa × ajuste | pausa 05–06/11 criada (sem falso-positivo); ajuste em 06/11 | pausa salva de primeira; `That date is inside the planned pause` | telas conferidas |
+| Pausa sobre ajuste | pausa 31/10–03/11 com swap 31/10 ↔ 03/11 | `The pause would cover a day adjustment — remove it first` | diálogo de erro |
+| Home: marcas | ajuste hoje; swap hoje↔amanhã | `estudo · until 23:59 · adjusted` / `· swapped` | fotos da home |
+| Ajuste: expiração e alarme | ajuste amanhã + expirados injetados; reboot de prefs (force-stop) | expirados podados, ajuste mantido, `FRONTEIRA` exata 23:59, home normal | `dumpsys alarm` + dump |
+| Skip sobre rotina | linha da home → 60 s + `pular hoje` | `skipped today` + chave `2026-10-30\|\|00:00-23:59\|estudo` | foto + dump |
+| Rotina: importação (JVM) | válida, malformada, expirada, na pausa, cotas | mantém / descarta linha / descarta / descarta / normaliza | 6 testes verdes |
+
+Todos da Fase 3 em **30/10/2026**, fuso `America/Sao_Paulo`, bateria fraca mas
+carregando. Reboot físico não executado: o caminho de boot é o mesmo
+`reconciliar()` do force-stop (verificado 4×) e o receiver não foi tocado;
+fica para rotina.
 
 ### Limitações conhecidas
 
@@ -295,11 +373,12 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
 
 ## 5. Estado do aparelho de teste — limpo
 
-- Prefs restauradas byte a byte de `/tmp/opencode/prefs-before-task18.xml`.
+- Prefs restauradas byte a byte (baseline `rotinas` vazia, sem chaves de fase).
 - DND em **1** (normal); `zen_mode` sem resíduo de teste.
 - Brawl Stars `suspended=false`; `suspensos.txt` e `modo_aplicado.txt` ausentes.
-- Shizuku parado; guard de acessibilidade desligado e serviço desvinculado.
-- Fuso de volta para `America/Sao_Paulo` com `auto_time_zone=1`; boot count 224.
+- Shizuku rodando (ligou durante a Fase 3); guard de acessibilidade desligado.
+- Fuso em `America/Sao_Paulo` com `auto_time_zone=1`; boot count 224 (sem
+  reboot na Fase 3).
 - Home sem linha de rotina.
 - Permissões que ficaram: acesso ao Não Perturbe (necessário para a feature) e
   alarme exato. `POST_NOTIFICATIONS` foi revogada após os testes de notificação.
@@ -309,7 +388,8 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
 ## 6. O que falta
 
 - [x] **Fase 2** — pausa planejada, rotina de pausa, extensões, cooldown e travas (29/10/2026, verificado no aparelho).
-- [ ] **Fase 3** — alteração de rotina com 60 s + frase + cota 2/6 e ajuste.
+- [x] **Fase 3** — alteração de rotina com 60 s + frase + cota 2/6, ajuste
+  temporário, troca de dia, marcas na home (30/10/2026, verificado no aparelho).
 - [ ] **Fase 4** — grade semanal.
 - [x] **Limpeza (Task 20)** — shims, strings sem uso e `SaidaDoBloco.java`
   (sem chamador) removidos; grep de shims vazio; gate final verde com 228 testes.
@@ -317,7 +397,7 @@ Todos em **28/10/2026**; o teste da madrugada foi feito com o fuso em
   de suspensos depois de desligar; corrigida com refresh pós-passe e verificada
   no aparelho. Resta só o aviso de DND da home, que pode atrasar um tique.
 - [ ] **README e `docs/notas-tecnicas.md`** — a feature ainda não aparece neles.
-- [x] **Commit local** — Fases 1 e 2 em commits locais, sem push.
+- [x] **Commit local** — Fases 1, 2 e 3 em commits locais, sem push.
 
 ---
 
