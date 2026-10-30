@@ -254,9 +254,9 @@ rotina normal
 
 ### Gate
 
-- `gradle :app:testDebugUnitTest` — **318 testes, 0 falhas, 0 erros** (Fase 3:
-  +65 testes — cota 13, ajustes 23, checar 10, marca 5, motor 8, backup 6;
-  253 da Fase 2 intactos).
+- `gradle :app:testDebugUnitTest` — **327 testes, 0 falhas, 0 erros** (Fase 3:
+  +74 testes — cota 13, ajustes 25, checar rotina/ajuste 16, marca 5, motor 8,
+  backup 7; 253 da Fase 2 intactos).
 - `gradle :app:assembleDebug` — build OK; APK debug instala e abre como home.
 
 ### Testes de aparelho
