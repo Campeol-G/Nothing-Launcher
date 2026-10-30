@@ -143,6 +143,90 @@ public final class Ajustes {
     }
 
     /** Null when the adjustment can be created, else the English reason. */
+    /** True when an adjustment or swap owns any date in the range, tails
+     * included: an adjustment owns its date and the next dawn, a swap its two
+     * dates and both dawns after them. */
+    public boolean temEntre(@NonNull LocalDate inicio, @NonNull LocalDate fim) {
+        for (Ajuste ajuste : ajustes.values()) {
+            if (!ajuste.data.plusDays(1).isBefore(inicio)
+                    && !ajuste.data.isAfter(fim)) {
+                return true;
+            }
+        }
+        for (Troca troca : trocas) {
+            for (LocalDate data : new LocalDate[] {
+                    troca.a, troca.a.plusDays(1), troca.b, troca.b.plusDays(1)}) {
+                if (!data.isBefore(inicio) && !data.isAfter(fim)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Drops what cannot apply anymore, keeping the tail that tonight still
+     * owns: yesterday's adjustment and the swap ending yesterday stay. */
+    @NonNull
+    public Ajustes semExpirados(@NonNull LocalDate hoje) {
+        Map<LocalDate, Ajuste> vivos = new LinkedHashMap<>();
+        for (Ajuste ajuste : ajustes.values()) {
+            if (!hoje.isAfter(ajuste.data.plusDays(1))) {
+                vivos.put(ajuste.data, ajuste);
+            }
+        }
+        List<Troca> vivas = new ArrayList<>();
+        for (Troca troca : trocas) {
+            LocalDate ultima = troca.a.isAfter(troca.b) ? troca.a : troca.b;
+            if (!hoje.isAfter(ultima.plusDays(1))) {
+                vivas.add(troca);
+            }
+        }
+        return new Ajustes(vivos, vivas);
+    }
+
+    /** Drops the expired and what a pause now covers; the day view shows what
+     * is left, so nothing vanishes silently. */
+    @NonNull
+    public Ajustes semInvalidos(@NonNull LocalDate hoje, @NonNull Pausa pausa) {
+        Ajustes vivos = semExpirados(hoje);
+        if (!pausa.existe()) {
+            return vivos;
+        }
+        Map<LocalDate, Ajuste> mantidos = new LinkedHashMap<>();
+        for (Ajuste ajuste : vivos.ajustes.values()) {
+            if (!cobrePausa(pausa, ajuste.data) && !cobrePausa(pausa, ajuste.data.plusDays(1))) {
+                mantidos.put(ajuste.data, ajuste);
+            }
+        }
+        List<Troca> mantidas = new ArrayList<>();
+        for (Troca troca : vivos.trocas) {
+            if (!cobrePausa(pausa, troca.a) && !cobrePausa(pausa, troca.a.plusDays(1))
+                    && !cobrePausa(pausa, troca.b) && !cobrePausa(pausa, troca.b.plusDays(1))) {
+                mantidas.add(troca);
+            }
+        }
+        return new Ajustes(mantidos, mantidas);
+    }
+
+    /** Drops the adjustment on the date and the swap touching it, if any. */
+    @NonNull
+    public Ajustes semData(@NonNull LocalDate data) {
+        Map<LocalDate, Ajuste> mantidos = new LinkedHashMap<>(ajustes);
+        mantidos.remove(data);
+        List<Troca> mantidas = new ArrayList<>();
+        for (Troca troca : trocas) {
+            if (!troca.a.equals(data) && !troca.b.equals(data)) {
+                mantidas.add(troca);
+            }
+        }
+        return new Ajustes(mantidos, mantidas);
+    }
+
+    private static boolean cobrePausa(@NonNull Pausa pausa, @NonNull LocalDate data) {
+        return !data.isBefore(pausa.inicio) && !data.isAfter(pausa.fim);
+    }
+
+    /** Null when the adjustment can be created, else the English reason. */
     @Nullable
     public static String validarAjuste(@NonNull LocalDate data,
                                        @NonNull List<Entrada> entradas,

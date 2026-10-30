@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,6 +15,7 @@ import androidx.annotation.Nullable;
 import com.minimal.launcher.ClockFormatter;
 import com.minimal.launcher.Log;
 import com.minimal.launcher.Prefs;
+import com.minimal.launcher.R;
 import com.minimal.launcher.apps.AppEntry;
 import com.minimal.launcher.apps.AppRepository;
 import com.minimal.launcher.apps.AppSearch;
@@ -448,6 +450,13 @@ public final class Modo {
                 store.limparPausa();
             }
 
+            Ajustes ajustes = store.ajustes();
+            Ajustes vivos = ajustes.semExpirados(LocalDate.now());
+            if (vivos.todosAjustes().size() != ajustes.todosAjustes().size()
+                    || vivos.todasTrocas().size() != ajustes.todasTrocas().size()) {
+                store.setAjustes(vivos);
+            }
+
             Permissao permissao = agora(app);
             boolean devolveuTudo = devolverSuspensoes(app, permissao);
             aplicarDnd(app, prefs, permissao);
@@ -779,6 +788,97 @@ public final class Modo {
         return checagem.erro;
     }
 
+    // ---------------------------------------------------------- adjustments
+
+    /**
+     * Validates a day adjustment without writing anything, mirroring
+     * {@link #validarRotina}: the screen runs this before the wait-and-phrase
+     * dialog, and the save runs it again on confirmation.
+     */
+    @Nullable
+    public static String validarAjuste(@NonNull Context context,
+                                       @NonNull LocalDate data,
+                                       @NonNull List<Ajustes.Entrada> entradas) {
+        RotinasStore store = new RotinasStore(context);
+        if (!new Prefs(context).isRotinasLigadas()) {
+            return "Turn routines on to adjust a day.";
+        }
+        return Ajustes.validarAjuste(data, entradas, LocalDate.now(),
+                store.pausa(), store.ajustes());
+    }
+
+    /** Same validation for a day swap. */
+    @Nullable
+    public static String validarTroca(@NonNull Context context,
+                                      @NonNull LocalDate a, @NonNull LocalDate b) {
+        RotinasStore store = new RotinasStore(context);
+        if (!new Prefs(context).isRotinasLigadas()) {
+            return "Turn routines on to swap days.";
+        }
+        return Ajustes.validarTroca(a, b, LocalDate.now(), store.pausa(),
+                store.ajustes());
+    }
+
+    /**
+     * Saves a day adjustment: same wait, phrase and quota as a routine change,
+     * but it applies at once and never touches the draft.
+     */
+    @NonNull
+    public static ResultadoSalvar salvarAjuste(@NonNull Context context,
+                                               @NonNull LocalDate data,
+                                               @NonNull List<Ajustes.Entrada> entradas) {
+        String erro = validarAjuste(context, data, entradas);
+        if (erro != null) {
+            return ResultadoSalvar.erro(erro);
+        }
+        RotinasStore store = new RotinasStore(context);
+        LocalDate hoje = LocalDate.now();
+        store.setCotaRotinas(CotaRotinas.registrar(store.cotaRotinas(), hoje,
+                System.currentTimeMillis()));
+        store.setAjustes(store.ajustes().comAjuste(data, entradas));
+        invalidarCache();
+        atualizar(context);
+        return ResultadoSalvar.salvoAgora();
+    }
+
+    /** Same immediate save for a day swap. */
+    @NonNull
+    public static ResultadoSalvar salvarTroca(@NonNull Context context,
+                                              @NonNull LocalDate a,
+                                              @NonNull LocalDate b) {
+        String erro = validarTroca(context, a, b);
+        if (erro != null) {
+            return ResultadoSalvar.erro(erro);
+        }
+        RotinasStore store = new RotinasStore(context);
+        LocalDate hoje = LocalDate.now();
+        store.setCotaRotinas(CotaRotinas.registrar(store.cotaRotinas(), hoje,
+                System.currentTimeMillis()));
+        store.setAjustes(store.ajustes().comTroca(a, b));
+        invalidarCache();
+        atualizar(context);
+        return ResultadoSalvar.salvoAgora();
+    }
+
+    /**
+     * Removes the adjustment or swap touching the date. Taking a day back is
+     * cheap on purpose: creating it already cost the wait, the phrase and the
+     * quota, and it would expire on its own anyway.
+     */
+    public static void removerAjuste(@NonNull Context context,
+                                     @NonNull LocalDate data) {
+        RotinasStore store = new RotinasStore(context);
+        Ajustes sem = store.ajustes().semData(data);
+        Ajustes antes = store.ajustes();
+        if (sem.todosAjustes().size() == antes.todosAjustes().size()
+                && sem.todasTrocas().size() == antes.todasTrocas().size()) {
+            return;
+        }
+        store.setAjustes(sem);
+        invalidarCache();
+        atualizar(context);
+    }
+
     /** The routine-change decision: parse already passed, nothing is written. */
     @NonNull
     static ChecagemRotina checarRotina(@NonNull Agenda nova, @NonNull Agenda ativa,
@@ -935,6 +1035,14 @@ public final class Modo {
         }
         store.setLigadas(true);
         promoverRascunho(context, store, prefs);
+        Ajustes ajustes = store.ajustes();
+        Ajustes validos = ajustes.semInvalidos(LocalDate.now(), store.pausa());
+        if (validos.todosAjustes().size() != ajustes.todosAjustes().size()
+                || validos.todasTrocas().size() != ajustes.todasTrocas().size()) {
+            store.setAjustes(validos);
+            Toast.makeText(context, R.string.rotinas_ajustes_descartados,
+                    Toast.LENGTH_LONG).show();
+        }
         invalidarCache();
         atualizar(context, depois);
         return true;

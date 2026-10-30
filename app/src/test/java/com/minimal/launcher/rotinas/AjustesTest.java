@@ -1,6 +1,7 @@
 package com.minimal.launcher.rotinas;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -178,5 +179,65 @@ public class AjustesTest {
 
         assertEquals("PRIORIDADE|telefone|",
                 ajustes.ajustePara(data).entradas.get(0).assinatura);
+    }
+
+    @Test public void temEntreAchaDataCoberta() {
+        Ajustes ajustes = Ajustes.vazio()
+                .comAjuste(HOJE.plusDays(6), entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comTroca(HOJE.plusDays(10), HOJE.plusDays(12));
+
+        assertTrue(ajustes.temEntre(HOJE.plusDays(5), HOJE.plusDays(7)));
+        assertTrue(ajustes.temEntre(HOJE.plusDays(11), HOJE.plusDays(11)));
+        assertFalse(ajustes.temEntre(HOJE.plusDays(8), HOJE.plusDays(9)));
+        assertFalse(Ajustes.vazio().temEntre(HOJE, HOJE.plusDays(30)));
+    }
+
+    @Test public void semExpiradosLimpaPassadoEMantemCaudaDeAmanha() {
+        Ajustes ajustes = Ajustes.vazio()
+                .comAjuste(HOJE.minusDays(2), entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comAjuste(HOJE.minusDays(1), entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comAjuste(HOJE, entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comTroca(HOJE.minusDays(3), HOJE.minusDays(2))
+                .comTroca(HOJE.minusDays(2), HOJE.minusDays(1));
+
+        Ajustes limpos = ajustes.semExpirados(HOJE);
+
+        // Yesterday's adjustment still owns tonight's tail; older ones are gone.
+        assertNull(limpos.ajustePara(HOJE.minusDays(2)));
+        assertNotNull(limpos.ajustePara(HOJE.minusDays(1)));
+        assertNotNull(limpos.ajustePara(HOJE));
+        // A swap lives until the dawn after its later date.
+        assertNotNull(limpos.trocaPara(HOJE.minusDays(1)));
+        assertNotNull(limpos.trocaPara(HOJE.minusDays(2)));
+        assertNull(limpos.trocaPara(HOJE.minusDays(3)));
+    }
+
+    @Test public void semInvalidosTiraExpiradoECobertoPelaPausa() {
+        Pausa pausa = Pausa.nova(HOJE.plusDays(5), HOJE.plusDays(9));
+        Ajustes ajustes = Ajustes.vazio()
+                .comAjuste(HOJE.minusDays(2), entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comAjuste(HOJE.plusDays(6), entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comTroca(HOJE.plusDays(2), HOJE.plusDays(7));
+
+        Ajustes limpos = ajustes.semInvalidos(HOJE, pausa);
+
+        assertNull(limpos.ajustePara(HOJE.minusDays(2)));
+        assertNull(limpos.ajustePara(HOJE.plusDays(6)));
+        assertNull(limpos.trocaPara(HOJE.plusDays(2)));
+    }
+
+    @Test public void semDataRemoveAjusteOuTroca() {
+        LocalDate data = HOJE.plusDays(2);
+        Ajustes ajustes = Ajustes.vazio()
+                .comAjuste(data, entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comTroca(HOJE.plusDays(4), HOJE.plusDays(5));
+
+        Ajustes semAjuste = ajustes.semData(data);
+        assertNull(semAjuste.ajustePara(data));
+        assertNotNull(semAjuste.trocaPara(HOJE.plusDays(4)));
+
+        Ajustes semTroca = ajustes.semData(HOJE.plusDays(5));
+        assertNull(semTroca.trocaPara(HOJE.plusDays(4)));
+        assertNotNull(semTroca.ajustePara(data));
     }
 }

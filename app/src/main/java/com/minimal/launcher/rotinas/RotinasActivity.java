@@ -623,6 +623,9 @@ public final class RotinasActivity extends AppCompatActivity {
                 agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
             erro = "Pause routine must differ from the normal one";
         }
+        if (erro == null && store.ajustes().temEntre(inicio, fim)) {
+            erro = getString(R.string.rotinas_pausa_cobre_ajuste);
+        }
         if (erro != null) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.rotinas_salvar_erro)
@@ -681,6 +684,10 @@ public final class RotinasActivity extends AppCompatActivity {
     private void confirmarExtensao(int dias) {
         Pausa atual = store.pausa();
         String erro = PausaRegras.validarExtensao(atual, dias);
+        LocalDate novoFim = atual.fim.plusDays(dias);
+        if (erro == null && store.ajustes().temEntre(atual.fim.plusDays(1), novoFim)) {
+            erro = getString(R.string.rotinas_pausa_cobre_ajuste);
+        }
         if (erro != null) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.rotinas_salvar_erro)
@@ -689,7 +696,6 @@ public final class RotinasActivity extends AppCompatActivity {
                     .show();
             return;
         }
-        LocalDate novoFim = atual.fim.plusDays(dias);
         AtritoDialog.abrirEspera(this,
                 getString(R.string.rotinas_pausa_estender),
                 getString(R.string.rotinas_pausa_estender_msg, dataCurta(novoFim)),

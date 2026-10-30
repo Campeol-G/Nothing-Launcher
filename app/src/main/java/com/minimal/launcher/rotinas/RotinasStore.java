@@ -164,6 +164,15 @@ public final class RotinasStore {
         prefs.setRotinasAjustes(texto);
     }
 
+    @NonNull
+    public Ajustes ajustes() {
+        return Ajustes.parse(prefs.getRotinasAjustes());
+    }
+
+    public void setAjustes(@NonNull Ajustes ajustes) {
+        prefs.setRotinasAjustes(ajustes.serializar());
+    }
+
     public boolean avisoDnd() {
         return prefs.isRotinasAvisoDnd();
     }

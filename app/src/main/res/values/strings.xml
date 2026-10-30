@@ -199,6 +199,8 @@
     <string name="rotinas_desligar_msg">Every block stops and the phone is given back. Your text and blocks are kept.</string>
     <string name="rotinas_desligar_frase">desligar rotinas</string>
     <string name="rotinas_desligar_botao">Turn off</string>
+    <string name="rotinas_ajustes_descartados">Outdated adjustments were dropped.</string>
+    <string name="rotinas_pausa_cobre_ajuste">The pause would cover a day adjustment — remove it first.</string>
     <string name="rotinas_mudar_titulo">Change the routine?</string>
     <string name="rotinas_mudar_msg">The new schedule takes over tomorrow at 00:00. Type the phrase to confirm.</string>
     <string name="rotinas_mudar_frase">mudar rotina</string>
