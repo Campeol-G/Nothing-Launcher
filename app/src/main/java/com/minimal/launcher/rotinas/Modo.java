@@ -814,20 +814,19 @@ public final class Modo {
     // ---------------------------------------------------------- adjustments
 
     /**
-     * Validates a day adjustment without writing anything, mirroring
-     * {@link #validarRotina}: the screen runs this before the wait-and-phrase
-     * dialog, and the save runs it again on confirmation.
+     * Validates a day adjustment without writing anything: bounds plus the
+     * shared routine quota, so a refusal never costs the wait. The screen runs
+     * this before the wait-and-phrase dialog, and the save runs it again on
+     * confirmation.
      */
     @Nullable
     public static String validarAjuste(@NonNull Context context,
                                        @NonNull LocalDate data,
                                        @NonNull List<Ajustes.Entrada> entradas) {
         RotinasStore store = new RotinasStore(context);
-        if (!new Prefs(context).isRotinasLigadas()) {
-            return "Turn routines on to adjust a day.";
-        }
-        return Ajustes.validarAjuste(data, entradas, LocalDate.now(),
-                store.pausa(), store.ajustes());
+        return checarAjuste(data, entradas, new Prefs(context).isRotinasLigadas(),
+                store.pausa(), store.ajustes(), store.cotaRotinas(),
+                LocalDate.now()).erro;
     }
 
     /** Same validation for a day swap. */
@@ -835,11 +834,50 @@ public final class Modo {
     public static String validarTroca(@NonNull Context context,
                                       @NonNull LocalDate a, @NonNull LocalDate b) {
         RotinasStore store = new RotinasStore(context);
-        if (!new Prefs(context).isRotinasLigadas()) {
-            return "Turn routines on to swap days.";
+        return checarTroca(a, b, new Prefs(context).isRotinasLigadas(),
+                store.pausa(), store.ajustes(), store.cotaRotinas(),
+                LocalDate.now()).erro;
+    }
+
+    /** The day-change decision: bounds plus the shared routine quota. */
+    @NonNull
+    static ChecagemRotina checarAjuste(@NonNull LocalDate data,
+                                       @NonNull List<Ajustes.Entrada> entradas,
+                                       boolean ligadas, @NonNull Pausa pausa,
+                                       @NonNull Ajustes atuais,
+                                       @NonNull List<CotaRotinas.Registro> cota,
+                                       @NonNull LocalDate hoje) {
+        if (!ligadas) {
+            return new ChecagemRotina("Turn routines on to adjust a day.", false);
         }
-        return Ajustes.validarTroca(a, b, LocalDate.now(), store.pausa(),
-                store.ajustes());
+        String limites = Ajustes.validarAjuste(data, entradas, hoje, pausa, atuais);
+        if (limites != null) {
+            return new ChecagemRotina(limites, false);
+        }
+        if (!CotaRotinas.podeEditar(cota, hoje)) {
+            return new ChecagemRotina(mensagemCotaRotinas(cota, hoje), false);
+        }
+        return new ChecagemRotina(null, false);
+    }
+
+    /** Same decision for a day swap. */
+    @NonNull
+    static ChecagemRotina checarTroca(@NonNull LocalDate a, @NonNull LocalDate b,
+                                      boolean ligadas, @NonNull Pausa pausa,
+                                      @NonNull Ajustes atuais,
+                                      @NonNull List<CotaRotinas.Registro> cota,
+                                      @NonNull LocalDate hoje) {
+        if (!ligadas) {
+            return new ChecagemRotina("Turn routines on to swap days.", false);
+        }
+        String limites = Ajustes.validarTroca(a, b, hoje, pausa, atuais);
+        if (limites != null) {
+            return new ChecagemRotina(limites, false);
+        }
+        if (!CotaRotinas.podeEditar(cota, hoje)) {
+            return new ChecagemRotina(mensagemCotaRotinas(cota, hoje), false);
+        }
+        return new ChecagemRotina(null, false);
     }
 
     /**

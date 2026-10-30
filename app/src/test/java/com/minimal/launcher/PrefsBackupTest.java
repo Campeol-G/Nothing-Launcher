@@ -237,8 +237,22 @@ public class PrefsBackupTest {
     }
 
     @Test
-    public void importacaoDescartaAjusteNaPausa() {
-        java.time.LocalDate hoje = java.time.LocalDate.now();
+    public void importacaoDescartaSwapSobreAjuste() {
+        java.time.LocalDate data = java.time.LocalDate.now().plusDays(10);
+        java.time.LocalDate outra = java.time.LocalDate.now().plusDays(12);
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa", textoPausaDiferente());
+        values.put("rotinas_ajustes",
+                ajustePara(data) + "T|" + data + "|" + outra + "\n");
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals(ajustePara(data), preparado.get("rotinas_ajustes"));
+    }
+
+    @Test
+    public void importacaoDescartaAjusteNaPausa() {        java.time.LocalDate hoje = java.time.LocalDate.now();
         Map<String, Object> values = new HashMap<>();
         values.put("rotinas_ativa", textoPausaDiferente());
         values.put("rotinas_pausa_inicio", hoje.plusDays(5).toString());

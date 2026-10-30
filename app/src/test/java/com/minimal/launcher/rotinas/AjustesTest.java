@@ -192,6 +192,20 @@ public class AjustesTest {
         assertFalse(Ajustes.vazio().temEntre(HOJE, HOJE.plusDays(30)));
     }
 
+    @Test public void ajusteSoCobreAPropriaData() {
+        // Snapshots never spill past midnight, so a pause starting the next
+        // dawn does not touch them — unlike a swap, whose tail travels.
+        Ajustes ajustes = Ajustes.vazio()
+                .comAjuste(HOJE.plusDays(4), entradas(entrada("seg", "08:00-12:00", "estudo")));
+
+        assertFalse(ajustes.temEntre(HOJE.plusDays(5), HOJE.plusDays(9)));
+
+        Pausa pausa = Pausa.nova(HOJE.plusDays(5), HOJE.plusDays(9));
+        Ajustes limpos = ajustes.semInvalidos(HOJE, pausa);
+
+        assertNotNull(limpos.ajustePara(HOJE.plusDays(4)));
+    }
+
     @Test public void semExpiradosLimpaPassadoEMantemCaudaDeAmanha() {
         Ajustes ajustes = Ajustes.vazio()
                 .comAjuste(HOJE.minusDays(2), entradas(entrada("seg", "08:00-12:00", "estudo")))
@@ -239,6 +253,19 @@ public class AjustesTest {
         Ajustes semTroca = ajustes.semData(HOJE.plusDays(5));
         assertNull(semTroca.trocaPara(HOJE.plusDays(4)));
         assertNotNull(semTroca.ajustePara(data));
+    }
+
+    @Test public void semConflitosTiraSwapSobreAjuste() {
+        LocalDate data = HOJE.plusDays(2);
+        Ajustes ajustes = Ajustes.vazio()
+                .comAjuste(data, entradas(entrada("seg", "08:00-12:00", "estudo")))
+                .comTroca(data, HOJE.plusDays(5));
+
+        Ajustes limpos = ajustes.semConflitos();
+
+        assertNotNull(limpos.ajustePara(data));
+        assertNull(limpos.trocaPara(data));
+        assertNull(limpos.trocaPara(HOJE.plusDays(5)));
     }
 
     private static java.util.Map<String, Perfil> perfis() {

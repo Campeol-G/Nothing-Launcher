@@ -144,13 +144,13 @@ public final class Ajustes {
     }
 
     /** Null when the adjustment can be created, else the English reason. */
-    /** True when an adjustment or swap owns any date in the range, tails
-     * included: an adjustment owns its date and the next dawn, a swap its two
-     * dates and both dawns after them. */
+    /** True when an adjustment or swap owns any date in the range. A swap owns
+     * its two dates and both dawns after them, because its tail travels; an
+     * adjustment owns only its date, because nothing in it spills past
+     * midnight. */
     public boolean temEntre(@NonNull LocalDate inicio, @NonNull LocalDate fim) {
         for (Ajuste ajuste : ajustes.values()) {
-            if (!ajuste.data.plusDays(1).isBefore(inicio)
-                    && !ajuste.data.isAfter(fim)) {
+            if (!ajuste.data.isBefore(inicio) && !ajuste.data.isAfter(fim)) {
                 return true;
             }
         }
@@ -195,7 +195,7 @@ public final class Ajustes {
         }
         Map<LocalDate, Ajuste> mantidos = new LinkedHashMap<>();
         for (Ajuste ajuste : vivos.ajustes.values()) {
-            if (!cobrePausa(pausa, ajuste.data) && !cobrePausa(pausa, ajuste.data.plusDays(1))) {
+            if (!cobrePausa(pausa, ajuste.data)) {
                 mantidos.put(ajuste.data, ajuste);
             }
         }
@@ -207,6 +207,19 @@ public final class Ajustes {
             }
         }
         return new Ajustes(mantidos, mantidas);
+    }
+
+    /** Drops swaps touching an adjustment date: the engine would run the
+     * adjustment anyway, so a listed swap there is a dead row. */
+    @NonNull
+    public Ajustes semConflitos() {
+        List<Troca> vivas = new ArrayList<>();
+        for (Troca troca : trocas) {
+            if (!ajustes.containsKey(troca.a) && !ajustes.containsKey(troca.b)) {
+                vivas.add(troca);
+            }
+        }
+        return new Ajustes(new LinkedHashMap<>(ajustes), vivas);
     }
 
     /** Drops the adjustment on the date and the swap touching it, if any. */

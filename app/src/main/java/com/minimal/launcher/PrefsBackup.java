@@ -234,7 +234,7 @@ public final class PrefsBackup {
                     inteiro(limpo.get(ROTINAS_PAUSA_EXTENSOES)),
                     inteiro(limpo.get(ROTINAS_PAUSA_EDICOES)));
             String normalizados = Ajustes.parse((String) ajustes)
-                    .semInvalidos(LocalDate.now(), pausa).serializar();
+                    .semInvalidos(LocalDate.now(), pausa).semConflitos().serializar();
             if (normalizados.isEmpty()) {
                 limpo.remove(ROTINAS_AJUSTES);
             } else {
