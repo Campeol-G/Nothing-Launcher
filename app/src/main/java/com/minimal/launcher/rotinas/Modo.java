@@ -705,9 +705,10 @@ public final class Modo {
     }
 
     /**
-     * Saves the whole routine text. A routine change is heavier than a block edit
-     * by design, but Phase 1 only bridges it to the midnight draft; the phrase and
-     * quota arrive in a later phase.
+     * Saves the whole routine text. A routine change is heavier than a block
+     * edit by design: with routines on it waits for 60 seconds and the phrase
+     * behind it, spends one of the two weekly hits, and takes over at
+     * midnight.
      */
     @NonNull
     public static ResultadoSalvar salvarRotina(@NonNull Context context, @NonNull String texto) {
@@ -720,16 +721,11 @@ public final class Modo {
         Prefs prefs = new Prefs(context);
         Pausa pausa = store.pausa();
         LocalDate hoje = LocalDate.now();
-        if (pausa.existe()) {
-            if (DiferencaRotinas.iguais(agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
-                return ResultadoSalvar.erro("Pause routine must differ from the normal one");
-            }
-            if (prefs.isRotinasLigadas() && pausa.ativaEm(hoje) && pausaMudou(store, agenda)) {
-                if (!PausaRegras.podeEditarAtiva(pausa)) {
-                    return ResultadoSalvar.erro("Pause routine can be edited twice at most");
-                }
-                store.salvarPausa(pausa.comEdicao());
-            }
+        ChecagemRotina checagem = checarRotina(agenda,
+                RotinaParser.parse(store.ativa()), prefs.isRotinasLigadas(),
+                pausa, store.cotaRotinas(), hoje);
+        if (checagem.erro != null) {
+            return ResultadoSalvar.erro(checagem.erro);
         }
         if (!prefs.isRotinasLigadas()) {
             store.salvarNoAtivo(texto);
@@ -738,11 +734,76 @@ public final class Modo {
             return ResultadoSalvar.salvoAgora();
         }
 
+        if (checagem.orcamento) {
+            store.salvarPausa(pausa.comEdicao());
+        }
+        store.setCotaRotinas(CotaRotinas.registrar(store.cotaRotinas(), hoje,
+                System.currentTimeMillis()));
         LocalDateTime agora = LocalDateTime.now();
         store.salvarRascunho(texto, Rascunho.meiaNoiteDepois(agora));
         invalidarCache();
         atualizar(context);
         return ResultadoSalvar.salvoAmanha(agora.toLocalDate().plusDays(1));
+    }
+
+    /** What a routine-text save may do, decided before anything is written. */
+    public static final class ChecagemRotina {
+        /** Null when the save may go ahead, else the English reason. */
+        @Nullable
+        public final String erro;
+        /** True when the save also spends one of the two active-pause edits. */
+        public final boolean orcamento;
+
+        private ChecagemRotina(@Nullable String erro, boolean orcamento) {
+            this.erro = erro;
+            this.orcamento = orcamento;
+        }
+    }
+
+    /**
+     * Validates the whole routine text without writing anything: the screen
+     * runs this before opening the wait-and-phrase dialog, and the save runs it
+     * again on confirmation. Null means it may go ahead.
+     */
+    @Nullable
+    public static String validarRotina(@NonNull Context context, @NonNull String texto) {
+        Agenda agenda = RotinaParser.parse(texto);
+        if (!agenda.erros().isEmpty()) {
+            return String.join("\n", agenda.erros());
+        }
+        RotinasStore store = new RotinasStore(context);
+        Prefs prefs = new Prefs(context);
+        ChecagemRotina checagem = checarRotina(agenda,
+                RotinaParser.parse(store.ativa()), prefs.isRotinasLigadas(),
+                store.pausa(), store.cotaRotinas(), LocalDate.now());
+        return checagem.erro;
+    }
+
+    /** The routine-change decision: parse already passed, nothing is written. */
+    @NonNull
+    static ChecagemRotina checarRotina(@NonNull Agenda nova, @NonNull Agenda ativa,
+                                       boolean ligadas, @NonNull Pausa pausa,
+                                       @NonNull List<CotaRotinas.Registro> cota,
+                                       @NonNull LocalDate hoje) {
+        if (!ligadas) {
+            return new ChecagemRotina(null, false);
+        }
+        if (pausa.existe() && DiferencaRotinas.iguais(
+                nova.normal(), nova.pausa(), nova.perfisMap())) {
+            return new ChecagemRotina(
+                    "Pause routine must differ from the normal one", false);
+        }
+        boolean orcamento = pausa.ativaEm(hoje) && pausaMudou(ativa, nova);
+        // The pause budget is the tighter promise: a pause edit that spent its
+        // two tries reports that, not the weekly routine count.
+        if (orcamento && !PausaRegras.podeEditarAtiva(pausa)) {
+            return new ChecagemRotina(
+                    "Pause routine can be edited twice at most", false);
+        }
+        if (!CotaRotinas.podeEditar(cota, hoje)) {
+            return new ChecagemRotina(mensagemCotaRotinas(cota, hoje), false);
+        }
+        return new ChecagemRotina(null, orcamento);
     }
 
     /** Any entry of the list points at this block. */
@@ -755,13 +816,16 @@ public final class Modo {
         return false;
     }
 
+    private static boolean pausaMudou(@NonNull RotinasStore store, @NonNull Agenda nova) {
+        return pausaMudou(RotinaParser.parse(store.ativa()), nova);
+    }
+
     /**
      * Did the save touch the pause side: its entries, or the rules of a block
      * it uses. Touching anything else (the normal routine, an unused block) is
      * not a pause edit.
      */
-    private static boolean pausaMudou(@NonNull RotinasStore store, @NonNull Agenda nova) {
-        Agenda antiga = RotinaParser.parse(store.ativa());
+    static boolean pausaMudou(@NonNull Agenda antiga, @NonNull Agenda nova) {
         if (!mesmasEntradas(antiga.pausa(), nova.pausa())) {
             return true;
         }
@@ -812,6 +876,21 @@ public final class Modo {
         if (CotaBlocos.usadosNoMes(registros, hoje) >= CotaBlocos.MES) {
             mensagem.append("; the month resets on ")
                     .append(CotaBlocos.proximoResetMes(hoje));
+        }
+        return mensagem.toString();
+    }
+
+    @NonNull
+    private static String mensagemCotaRotinas(@NonNull List<CotaRotinas.Registro> registros,
+                                              @NonNull LocalDate hoje) {
+        StringBuilder mensagem = new StringBuilder("Routine edit limit reached");
+        if (CotaRotinas.usadosNaSemana(registros, hoje) >= CotaRotinas.SEMANA) {
+            mensagem.append("; the week resets on ")
+                    .append(CotaRotinas.proximoResetSemana(hoje));
+        }
+        if (CotaRotinas.usadosNoMes(registros, hoje) >= CotaRotinas.MES) {
+            mensagem.append("; the month resets on ")
+                    .append(CotaRotinas.proximoResetMes(hoje));
         }
         return mensagem.toString();
     }

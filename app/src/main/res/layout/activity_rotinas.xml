@@ -101,16 +101,6 @@
                     android:text="@string/rotinas_editor_titulo"
                     android:textSize="@dimen/settings_row_size" />
 
-                <TextView
-                    android:id="@+id/rotinas_editor_ponte"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:paddingTop="@dimen/rotinas_hint_padding"
-                    android:text="@string/rotinas_editor_ponte"
-                    android:textSize="@dimen/settings_summary_size"
-                    android:visibility="gone" />
-
                 <!--
                   No background and no cursor drawable, like the search bar: the app
                   has no themed widgets, and an underline from the platform theme

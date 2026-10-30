@@ -60,7 +60,6 @@ public final class RotinasActivity extends AppCompatActivity {
     private TextView diaTitulo;
     private TextView diaResumo;
     private TextView erros;
-    private TextView ponte;
     private TextView salvar;
     private TextView cota;
     private LinearLayout status;
@@ -87,7 +86,6 @@ public final class RotinasActivity extends AppCompatActivity {
         diaTitulo = findViewById(R.id.rotinas_dia_titulo);
         diaResumo = findViewById(R.id.rotinas_dia_resumo);
         erros = findViewById(R.id.rotinas_erros);
-        ponte = findViewById(R.id.rotinas_editor_ponte);
         salvar = findViewById(R.id.rotinas_salvar);
         cota = findViewById(R.id.rotinas_cota);
         status = findViewById(R.id.rotinas_status);
@@ -127,7 +125,7 @@ public final class RotinasActivity extends AppCompatActivity {
         });
 
         aviso.setOnClickListener(v -> Modo.atualizar(this, this::montarTelaSeVisivel));
-        salvar.setOnClickListener(v -> salvar());
+        salvar.setOnClickListener(v -> salvar(null));
 
         montarTela();
     }
@@ -157,12 +155,10 @@ public final class RotinasActivity extends AppCompatActivity {
                 .setNeutralButton(R.string.action_cancel, null)
                 .create();
         dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    if (salvar()) {
-                        dialogo.dismiss();
-                        finish();
-                    }
-                }));
+                .setOnClickListener(v -> salvar(() -> {
+                    dialogo.dismiss();
+                    finish();
+                })));
         dialogo.show();
     }
 
@@ -174,7 +170,7 @@ public final class RotinasActivity extends AppCompatActivity {
         int foreground = ThemeHelper.getHomeForegroundColor(this);
         int[] ids = {
                 R.id.rotinas_aviso, R.id.rotinas_dia_titulo, R.id.rotinas_dia_resumo,
-                R.id.rotinas_editor_titulo, R.id.rotinas_editor_ponte,
+                R.id.rotinas_editor_titulo,
                 R.id.rotinas_erros, R.id.rotinas_blocos_titulo, R.id.rotinas_cota,
                 R.id.rotinas_texto, R.id.rotinas_salvar};
         for (int id : ids) {
@@ -184,7 +180,7 @@ public final class RotinasActivity extends AppCompatActivity {
         }
 
         for (int id : new int[]{R.id.rotinas_aviso, R.id.rotinas_dia_resumo,
-                R.id.rotinas_editor_ponte, R.id.rotinas_erros, R.id.rotinas_cota}) {
+                R.id.rotinas_erros, R.id.rotinas_cota}) {
             findViewById(id).setAlpha(0.7f);
         }
         salvar.setAlpha(0.4f);
@@ -219,7 +215,7 @@ public final class RotinasActivity extends AppCompatActivity {
         atualizarEditor();
     }
 
-    /** The field and its footer: parser errors, the bridge notice and the save state. */
+    /** The field and its footer: parser errors and the save state. */
     private void atualizarEditor() {
         String atual = texto.getText().toString();
         Agenda agenda = RotinaParser.parse(atual);
@@ -230,7 +226,6 @@ public final class RotinasActivity extends AppCompatActivity {
             erros.setText(TextUtils.join("\n", agenda.erros()));
         }
 
-        ponte.setVisibility(store.ligadas() ? View.VISIBLE : View.GONE);
         boolean pode = !atual.equals(salvo) && agenda.erros().isEmpty();
         salvar.setEnabled(pode);
         salvar.setAlpha(pode ? 1f : 0.4f);
@@ -765,12 +760,42 @@ public final class RotinasActivity extends AppCompatActivity {
         }
     }
 
-    /** False only when the store refused the text; the screen stays open. */
-    private boolean salvar() {
+    /**
+     * Saves the field. With routines on, the wait-and-phrase dialog stands
+     * between the tap and the write; {@code aoSalvar} runs only when the text
+     * is stored. Nothing is written on validation errors or on cancel.
+     */
+    private void salvar(@Nullable Runnable aoSalvar) {
         String atual = texto.getText().toString();
         if (atual.equals(salvo)) {
-            return true;
+            if (aoSalvar != null) {
+                aoSalvar.run();
+            }
+            return;
         }
+        String erro = Modo.validarRotina(this, atual);
+        if (erro != null) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rotinas_salvar_erro)
+                    .setMessage(erro)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        if (!store.ligadas()) {
+            gravar(atual, aoSalvar);
+            return;
+        }
+        AtritoDialog.abrir(this,
+                getString(R.string.rotinas_mudar_titulo),
+                getString(R.string.rotinas_mudar_msg),
+                getString(R.string.rotinas_mudar_frase),
+                getString(R.string.rotinas_mudar_botao),
+                () -> gravar(atual, aoSalvar));
+    }
+
+    /** The write itself, after validation and after any friction. */
+    private void gravar(@NonNull String atual, @Nullable Runnable aoSalvar) {
         Modo.ResultadoSalvar resultado = Modo.salvarRotina(this, atual);
         if (!resultado.ok) {
             new AlertDialog.Builder(this)
@@ -778,7 +803,7 @@ public final class RotinasActivity extends AppCompatActivity {
                     .setMessage(resultado.erro)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
-            return false;
+            return;
         }
         salvo = atual;
         Toast.makeText(this, resultado.valeAmanha
@@ -786,6 +811,8 @@ public final class RotinasActivity extends AppCompatActivity {
                 : R.string.rotinas_salvo_agora, Toast.LENGTH_SHORT).show();
         recarregar();
         Modo.atualizar(this, this::montarTelaSeVisivel);
-        return true;
+        if (aoSalvar != null) {
+            aoSalvar.run();
+        }
     }
 }

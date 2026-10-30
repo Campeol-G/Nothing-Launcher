@@ -162,7 +162,6 @@
     <string name="rotinas_dia_ate_amanha">%1$s · until tomorrow</string>
     <string name="rotinas_dia_rascunho">Showing the active schedule. Pending changes apply tomorrow.</string>
     <string name="rotinas_editor_titulo">Schedule text</string>
-    <string name="rotinas_editor_ponte">Routine changes will ask for the phrase in a later update.</string>
     <string name="rotinas_salvar">Save changes</string>
     <string name="rotinas_salvo_amanha">Changes apply tomorrow at 00:00</string>
     <string name="rotinas_salvo_agora">Saved</string>
@@ -200,6 +199,10 @@
     <string name="rotinas_desligar_msg">Every block stops and the phone is given back. Your text and blocks are kept.</string>
     <string name="rotinas_desligar_frase">desligar rotinas</string>
     <string name="rotinas_desligar_botao">Turn off</string>
+    <string name="rotinas_mudar_titulo">Change the routine?</string>
+    <string name="rotinas_mudar_msg">The new schedule takes over tomorrow at 00:00. Type the phrase to confirm.</string>
+    <string name="rotinas_mudar_frase">mudar rotina</string>
+    <string name="rotinas_mudar_botao">Save</string>
     <string name="saida_titulo">Leave %1$s?</string>
     <string name="saida_confirmar">Skip now</string>
     <string name="modo_line_ate">%1$s · until %2$s</string>
