@@ -316,4 +316,135 @@ public class RotinaEngineTest {
         assertEquals(SEGUNDA.atTime(8, 0),
                 RotinaEngine.proximaFronteira(agenda, em(0, 7, 0), null, pausa));
     }
+
+    // ------------------------------------------------------- Task 3: ajustes
+
+    private static Ajustes.Entrada foto(String dias, String horas, String perfil,
+                                        String assinatura) {
+        String[] partes = horas.split("-");
+        return new Ajustes.Entrada(Dias.deTexto(dias),
+                Minutos.deTexto(partes[0], false), Minutos.deTexto(partes[1], true),
+                perfil, assinatura);
+    }
+
+    private static String assinaturaDe(Agenda agenda, String bloco) {
+        return agenda.perfil(bloco).assinatura();
+    }
+
+    private static Ajustes ajusteQuarta(String texto) {
+        Agenda base = agenda(texto);
+        return Ajustes.vazio().comAjuste(SEGUNDA.plusDays(2),
+                java.util.Collections.singletonList(foto("qua", "08:00-12:00",
+                        "estudo", assinaturaDe(base, "estudo"))));
+    }
+
+    @Test public void ajusteUsaFotoCongelada() {
+        String viva = comEstudo("seg-sex 08:00-12:00 estudo");
+        Agenda reescrita = agenda("bloco estudo\n  dnd: prioridade\n"
+                + "rotina normal\n  seg-sex 08:00-12:00 estudo\n");
+        // The snapshot froze total silence with spotify allowed; the live text
+        // asks for alarms with telefone, and the rewrite for priority.
+        Ajustes.Entrada foto = foto("qua", "08:00-12:00", "estudo", "NADA|spotify|");
+        Ajustes ajustes = Ajustes.vazio().comAjuste(SEGUNDA.plusDays(2),
+                java.util.Collections.singletonList(foto));
+
+        Estado comViva = RotinaEngine.ativo(agenda(viva), em(2, 10, 0), null,
+                Pausa.nenhuma(), ajustes);
+        Estado comReescrita = RotinaEngine.ativo(reescrita, em(2, 10, 0), null,
+                Pausa.nenhuma(), ajustes);
+
+        assertEquals(NivelDnd.NADA, comViva.dnd);
+        assertEquals(NivelDnd.NADA, comReescrita.dnd);
+        assertEquals("estudo", comViva.perfilPrincipal);
+        assertTrue(comViva.nomesLiberados.contains("spotify"));
+        assertFalse(comViva.nomesLiberados.contains("telefone"));
+    }
+
+    @Test public void ajusteForaDaDataNaoVale() {
+        Ajustes ajustes = ajusteQuarta(comEstudo("seg-sex 08:00-12:00 estudo"));
+
+        Estado quinta = RotinaEngine.ativo(agenda(comEstudo("seg-sex 08:00-12:00 estudo")),
+                em(3, 10, 0), null, Pausa.nenhuma(), ajustes);
+
+        assertEquals(NivelDnd.ALARMES, quinta.dnd);
+    }
+
+    @Test public void trocaMoveDiaComCauda() {
+        String texto = comEstudo("seg 23:00-07:00 estudo");
+        Ajustes troca = Ajustes.vazio().comTroca(SEGUNDA, SEGUNDA.plusDays(2));
+
+        // Wednesday now runs Monday's night; the tail reaches Thursday dawn.
+        assertTrue(RotinaEngine.ativo(agenda(texto), em(2, 23, 30), null,
+                Pausa.nenhuma(), troca).ativo());
+        assertTrue(RotinaEngine.ativo(agenda(texto), em(3, 0, 30), null,
+                Pausa.nenhuma(), troca).ativo());
+        // And Monday's night is gone from Monday: Tuesday dawn stays quiet.
+        assertFalse(RotinaEngine.ativo(agenda(texto), em(0, 23, 30), null,
+                Pausa.nenhuma(), troca).ativo());
+        assertFalse(RotinaEngine.ativo(agenda(texto), em(1, 0, 30), null,
+                Pausa.nenhuma(), troca).ativo());
+        // A one-time swap: next Monday is the normal night again.
+        assertTrue(RotinaEngine.ativo(agenda(texto), em(7, 23, 30), null,
+                Pausa.nenhuma(), troca).ativo());
+    }
+
+    @Test public void fronteiraAcordaNaMeiaNoiteDoAjuste() {
+        Agenda agenda = agenda("bloco estudo\n  dnd: alarmes\n  libera: telefone\n"
+                + "rotina normal\n");
+        Ajustes ajustes = ajusteQuarta(comEstudo("seg-sex 08:00-12:00 estudo"));
+
+        assertEquals(SEGUNDA.plusDays(2).atStartOfDay(),
+                RotinaEngine.proximaFronteira(agenda, em(1, 12, 0), null,
+                        Pausa.nenhuma(), ajustes));
+    }
+
+    @Test public void pausaVenceAjusteNaMesmaData() {
+        String texto = comPausa("seg-dom 08:00-12:00 estudo", "seg-dom 08:00-12:00 livre");
+        Ajustes ajustes = ajusteQuarta(comEstudo("seg-dom 08:00-12:00 estudo"));
+
+        Estado quarta = RotinaEngine.ativo(agenda(texto), em(2, 10, 0), null,
+                pausaTerQua(), ajustes);
+
+        assertEquals("livre", quarta.perfilPrincipal);
+    }
+
+    @Test public void pularValePorCimaDoAjuste() {
+        String texto = comEstudo("seg-sex 08:00-12:00 estudo");
+        Ajustes ajustes = ajusteQuarta(texto);
+        Estado semPulo = RotinaEngine.ativo(agenda(texto), em(2, 10, 0), null,
+                Pausa.nenhuma(), ajustes);
+
+        Estado pulado = RotinaEngine.ativo(agenda(texto), em(2, 10, 0),
+                semPulo.chave, Pausa.nenhuma(), ajustes);
+
+        assertTrue(semPulo.ativo());
+        assertFalse(pulado.ativo());
+        assertTrue(pulado.pulado);
+    }
+
+    @Test public void visaoDoDiaMostraAjuste() {
+        String texto = comEstudo("seg-sex 08:00-12:00 estudo");
+        Ajustes ajustes = ajusteQuarta(texto);
+
+        List<OcorrenciaDoDia> quarta = RotinaEngine.visaoDoDia(agenda(texto),
+                SEGUNDA.plusDays(2), Pausa.nenhuma(), ajustes);
+
+        assertEquals(1, quarta.size());
+        assertEquals("estudo", quarta.get(0).rotina.perfil);
+        assertEquals(8 * 60, quarta.get(0).inicioMin);
+    }
+
+    @Test public void visaoDoDiaTrocaMostraDiaTrocado() {
+        String texto = comEstudo("sex 15:00-16:00 estudo");
+        Ajustes troca = Ajustes.vazio().comTroca(SEGUNDA.plusDays(2), SEGUNDA.plusDays(4));
+
+        List<OcorrenciaDoDia> quarta = RotinaEngine.visaoDoDia(agenda(texto),
+                SEGUNDA.plusDays(2), Pausa.nenhuma(), troca);
+        List<OcorrenciaDoDia> sexta = RotinaEngine.visaoDoDia(agenda(texto),
+                SEGUNDA.plusDays(4), Pausa.nenhuma(), troca);
+
+        assertEquals(1, quarta.size());
+        assertEquals(15 * 60, quarta.get(0).inicioMin);
+        assertTrue(sexta.isEmpty());
+    }
 }

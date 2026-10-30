@@ -114,12 +114,19 @@ public final class Ajustes {
     /** The other side of the swap, or null when the date is not swapped. */
     @Nullable
     public LocalDate trocaPara(@NonNull LocalDate data) {
+        Troca troca = trocaCom(data);
+        if (troca == null) {
+            return null;
+        }
+        return troca.a.equals(data) ? troca.b : troca.a;
+    }
+
+    /** The swap touching the date, or null when it touches none. */
+    @Nullable
+    public Troca trocaCom(@NonNull LocalDate data) {
         for (Troca troca : trocas) {
-            if (troca.a.equals(data)) {
-                return troca.b;
-            }
-            if (troca.b.equals(data)) {
-                return troca.a;
+            if (troca.a.equals(data) || troca.b.equals(data)) {
+                return troca;
             }
         }
         return null;
