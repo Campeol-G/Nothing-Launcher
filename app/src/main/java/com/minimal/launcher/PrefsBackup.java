@@ -7,11 +7,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.minimal.launcher.rotinas.Agenda;
+import com.minimal.launcher.rotinas.Ajustes;
 import com.minimal.launcher.rotinas.CotaBlocos;
+import com.minimal.launcher.rotinas.CotaRotinas;
 import com.minimal.launcher.rotinas.DiferencaRotinas;
 import com.minimal.launcher.rotinas.Pausa;
 import com.minimal.launcher.rotinas.PausaRegras;
 import com.minimal.launcher.rotinas.RotinaParser;
+import java.time.LocalDate;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -40,6 +43,8 @@ public final class PrefsBackup {
     private static final String ROTINAS_RASCUNHO_EM = "rotinas_rascunho_em";
     private static final String ROTINAS_RASCUNHO_FALHOU = "rotinas_rascunho_falhou";
     private static final String ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
+    private static final String ROTINAS_COTA_ROTINAS = "rotinas_cota_rotinas";
+    private static final String ROTINAS_AJUSTES = "rotinas_ajustes";
     private static final String ROTINAS_SKIP = "rotinas_skip";
     private static final String ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
     private static final String ROTINAS_PAUSA_INICIO = "rotinas_pausa_inicio";
@@ -200,8 +205,43 @@ public final class PrefsBackup {
             limpo.remove(ROTINAS_COTA_BLOCOS);
         }
 
+        Object cotaRotinas = limpo.get(ROTINAS_COTA_ROTINAS);
+        if (cotaRotinas instanceof String) {
+            String normalizada =
+                    CotaRotinas.serializar(CotaRotinas.parse((String) cotaRotinas));
+            if (normalizada.isEmpty()) {
+                limpo.remove(ROTINAS_COTA_ROTINAS);
+            } else {
+                limpo.put(ROTINAS_COTA_ROTINAS, normalizada);
+            }
+        } else if (cotaRotinas != null) {
+            limpo.remove(ROTINAS_COTA_ROTINAS);
+        }
+
         if (!pausaValida(limpo)) {
             return null;
+        }
+
+        // Adjustments ride along only when they can still apply: malformed lines
+        // fall out in the parse, and anything expired or swallowed by the
+        // imported pause falls out here. What stays is exactly what the day
+        // view would show.
+        Object ajustes = limpo.get(ROTINAS_AJUSTES);
+        if (ajustes instanceof String) {
+            Pausa pausa = Pausa.ler(
+                    texto(limpo.get(ROTINAS_PAUSA_INICIO)),
+                    texto(limpo.get(ROTINAS_PAUSA_FIM)),
+                    inteiro(limpo.get(ROTINAS_PAUSA_EXTENSOES)),
+                    inteiro(limpo.get(ROTINAS_PAUSA_EDICOES)));
+            String normalizados = Ajustes.parse((String) ajustes)
+                    .semInvalidos(LocalDate.now(), pausa).serializar();
+            if (normalizados.isEmpty()) {
+                limpo.remove(ROTINAS_AJUSTES);
+            } else {
+                limpo.put(ROTINAS_AJUSTES, normalizados);
+            }
+        } else if (ajustes != null) {
+            limpo.remove(ROTINAS_AJUSTES);
         }
 
         return limpo;
@@ -263,6 +303,11 @@ public final class PrefsBackup {
             return Math.max(0, ((Number) valor).intValue());
         }
         return 0;
+    }
+
+    @NonNull
+    private static String texto(@Nullable Object valor) {
+        return valor instanceof String ? ((String) valor).trim() : "";
     }
 
     // -------------------------------------------------------------- format

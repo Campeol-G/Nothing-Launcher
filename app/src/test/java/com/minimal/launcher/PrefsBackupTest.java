@@ -191,4 +191,91 @@ public class PrefsBackupTest {
         assertNull(preparado.get("rotinas_pausa_extensoes"));
         assertNull(preparado.get("rotinas_pausa_edicoes"));
     }
+
+    private static String ajustePara(java.time.LocalDate data) {
+        return "A|" + data + "|seg|08:00-12:00|estudo|ALARMES\\|telefone\\|\n";
+    }
+
+    @Test
+    public void importacaoMantemAjustesValidos() {
+        java.time.LocalDate futuro = java.time.LocalDate.now().plusDays(10);
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa", textoPausaDiferente());
+        values.put("rotinas_ajustes", ajustePara(futuro));
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals(ajustePara(futuro), preparado.get("rotinas_ajustes"));
+    }
+
+    @Test
+    public void importacaoDescartaAjusteMalformado() {
+        java.time.LocalDate futuro = java.time.LocalDate.now().plusDays(10);
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa", textoPausaDiferente());
+        values.put("rotinas_ajustes",
+                ajustePara(futuro) + "A|data ruim|x\n" + "lixo sem prefixo\n");
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals(ajustePara(futuro), preparado.get("rotinas_ajustes"));
+    }
+
+    @Test
+    public void importacaoDescartaAjusteExpirado() {
+        java.time.LocalDate ontem = java.time.LocalDate.now().minusDays(3);
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa", textoPausaDiferente());
+        values.put("rotinas_ajustes", ajustePara(ontem));
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertNull(preparado.get("rotinas_ajustes"));
+    }
+
+    @Test
+    public void importacaoDescartaAjusteNaPausa() {
+        java.time.LocalDate hoje = java.time.LocalDate.now();
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_ativa", textoPausaDiferente());
+        values.put("rotinas_pausa_inicio", hoje.plusDays(5).toString());
+        values.put("rotinas_pausa_fim", hoje.plusDays(9).toString());
+        values.put("rotinas_ajustes",
+                ajustePara(hoje.plusDays(6)) + ajustePara(hoje.plusDays(12)));
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals(hoje.plusDays(5).toString(),
+                preparado.get("rotinas_pausa_inicio"));
+        assertEquals(ajustePara(hoje.plusDays(12)),
+                preparado.get("rotinas_ajustes"));
+    }
+
+    @Test
+    public void importacaoNormalizaCotaRotinas() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_cota_rotinas",
+                "2026-10-26|1\nsem pipe\n2026-10-27|2\n");
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertEquals("2026-10-26|1\n2026-10-27|2\n",
+                preparado.get("rotinas_cota_rotinas"));
+    }
+
+    @Test
+    public void importacaoRemoveCotaRotinasVazia() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("rotinas_cota_rotinas", "linha malformada\n");
+
+        Map<String, Object> preparado = PrefsBackup.prepararImportacao(values);
+
+        assertNotNull(preparado);
+        assertNull(preparado.get("rotinas_cota_rotinas"));
+    }
 }
