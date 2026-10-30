@@ -32,9 +32,13 @@ import com.minimal.launcher.RecentsGesture;
 import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.settings.SettingsUi;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
@@ -54,6 +58,7 @@ public final class RotinasActivity extends AppCompatActivity {
     private SettingsUi ui;
     private RotinasStore store;
     private String salvo = "";
+    private LocalDate diaVisivel;
 
     private EditText texto;
     private TextView aviso;
@@ -78,6 +83,7 @@ public final class RotinasActivity extends AppCompatActivity {
 
         ui = new SettingsUi(this);
         store = new RotinasStore(this);
+        diaVisivel = LocalDate.now();
 
         EdgeGestureLayout root = findViewById(R.id.root);
         ViewGroup previewHost = findViewById(R.id.preview_host);
@@ -408,30 +414,41 @@ public final class RotinasActivity extends AppCompatActivity {
     private void montarDia(@NonNull Modo.Permissao permissao) {
         dia.removeAllViews();
         LocalDate hoje = LocalDate.now();
+        if (diaVisivel == null) {
+            diaVisivel = hoje;
+        }
+        boolean eHoje = diaVisivel.equals(hoje);
         Agenda agenda = store.agendaAtiva();
-        List<Rotina> entradas = store.pausa().ativaEm(hoje) ? agenda.pausa() : agenda.normal();
-        List<OcorrenciaDoDia> ocorrencias = RotinaEngine.visaoDoDia(entradas, hoje);
+        Ajustes ajustes = store.ajustes();
+        Pausa pausa = store.pausa();
+        List<OcorrenciaDoDia> ocorrencias =
+                RotinaEngine.visaoDoDia(agenda, diaVisivel, pausa, ajustes);
 
-        diaTitulo.setText(R.string.rotinas_dia_titulo);
-        String resumo;
-        if (!store.ligadas()) {
-            resumo = getString(R.string.rotinas_dia_desligadas);
-        } else if (ocorrencias.isEmpty()) {
-            resumo = getString(R.string.rotinas_dia_vazio);
-        } else {
-            resumo = textoProxima(permissao);
-            if (resumo == null) {
+        diaTitulo.setText(eHoje
+                ? getString(R.string.rotinas_dia_titulo)
+                : dataCurta(diaVisivel));
+        if (eHoje) {
+            String resumo;
+            if (!store.ligadas()) {
+                resumo = getString(R.string.rotinas_dia_desligadas);
+            } else if (ocorrencias.isEmpty()) {
                 resumo = getString(R.string.rotinas_dia_vazio);
+            } else {
+                resumo = textoProxima(permissao);
+                if (resumo == null) {
+                    resumo = getString(R.string.rotinas_dia_vazio);
+                }
             }
-        }
-        diaResumo.setText(resumo);
-        diaResumo.setVisibility(View.VISIBLE);
-
-        if (permissao.estado.pulado) {
-            dia.addView(avisoDoDia(getString(R.string.rotinas_dia_pulado)));
-        }
-        if (store.temRascunho()) {
-            dia.addView(avisoDoDia(getString(R.string.rotinas_dia_rascunho)));
+            diaResumo.setText(resumo);
+            diaResumo.setVisibility(View.VISIBLE);
+            if (permissao.estado.pulado) {
+                dia.addView(avisoDoDia(getString(R.string.rotinas_dia_pulado)));
+            }
+            if (store.temRascunho()) {
+                dia.addView(avisoDoDia(getString(R.string.rotinas_dia_rascunho)));
+            }
+        } else {
+            diaResumo.setVisibility(View.GONE);
         }
 
         for (OcorrenciaDoDia ocorrencia : ocorrencias) {
@@ -446,6 +463,237 @@ public final class RotinasActivity extends AppCompatActivity {
             view.setPadding(0, dp(4), 0, dp(4));
             dia.addView(view);
         }
+
+        if (store.ligadas()) {
+            montarNavegacaoDia(hoje);
+            if (!diaVisivel.isBefore(hoje)
+                    && !diaVisivel.isAfter(hoje.plusDays(Ajustes.MAX_DIAS_FUTURO))) {
+                montarAcoesDia(ajustes);
+            }
+            montarAjustes(ajustes);
+        }
+    }
+
+    /** Yesterday, a picker, tomorrow: the day view moves without leaving it. */
+    private void montarNavegacaoDia(@NonNull LocalDate hoje) {
+        LinearLayout linha = new LinearLayout(this);
+        linha.setOrientation(LinearLayout.HORIZONTAL);
+        TextView anterior = ui.label(getString(R.string.rotinas_dia_anterior),
+                R.dimen.settings_summary_size, false);
+        TextView escolher = ui.label(getString(R.string.rotinas_dia_escolher),
+                R.dimen.settings_summary_size, false);
+        TextView proximo = ui.label(getString(R.string.rotinas_dia_proximo),
+                R.dimen.settings_summary_size, false);
+        for (TextView botao : new TextView[] {anterior, escolher, proximo}) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            botao.setLayoutParams(params);
+            botao.setPadding(0, dp(8), 0, dp(8));
+            linha.addView(botao);
+        }
+        anterior.setOnClickListener(v -> {
+            diaVisivel = diaVisivel.minusDays(1);
+            montarTela();
+        });
+        escolher.setOnClickListener(v -> escolherData(
+                getString(R.string.rotinas_dia_escolher), diaVisivel, hoje.minusDays(30),
+                hoje.plusDays(Ajustes.MAX_DIAS_FUTURO), data -> {
+                    diaVisivel = data;
+                    montarTela();
+                }));
+        proximo.setOnClickListener(v -> {
+            diaVisivel = diaVisivel.plusDays(1);
+            montarTela();
+        });
+        dia.addView(linha);
+    }
+
+    /** What the viewed date allows: a snapshot edit, a swap, or only a look. */
+    private void montarAcoesDia(@NonNull Ajustes ajustes) {
+        if (ajustes.temPara(diaVisivel)) {
+            return;
+        }
+        dia.addView(ui.option(getString(R.string.rotinas_dia_ajustar),
+                getString(R.string.rotinas_dia_ajustar_resumo),
+                () -> ajustarDia(diaVisivel)));
+        dia.addView(ui.option(getString(R.string.rotinas_dia_trocar),
+                getString(R.string.rotinas_dia_trocar_resumo),
+                () -> trocarDia(diaVisivel)));
+    }
+
+    /** Every dated change, each removable with a plain confirmation. */
+    private void montarAjustes(@NonNull Ajustes ajustes) {
+        if (ajustes.todosAjustes().isEmpty() && ajustes.todasTrocas().isEmpty()) {
+            return;
+        }
+        dia.addView(ui.label(getString(R.string.rotinas_ajustes_titulo),
+                R.dimen.settings_row_size, false));
+        for (Ajustes.Ajuste ajuste : ajustes.todosAjustes()) {
+            String quando = dataCurta(ajuste.data);
+            LocalDate data = ajuste.data;
+            dia.addView(ui.option(quando, "",
+                    () -> confirmarRemocao(data,
+                            getString(R.string.rotinas_ajuste_remover, quando))));
+        }
+        for (Ajustes.Troca troca : ajustes.todasTrocas()) {
+            String quando = dataCurta(troca.a) + " ↔ " + dataCurta(troca.b);
+            LocalDate data = troca.a;
+            dia.addView(ui.option(quando, "",
+                    () -> confirmarRemocao(data,
+                            getString(R.string.rotinas_ajuste_remover, quando))));
+        }
+    }
+
+    private void confirmarRemocao(@NonNull LocalDate data, @NonNull String mensagem) {
+        new AlertDialog.Builder(this)
+                .setMessage(mensagem)
+                .setPositiveButton(R.string.rotinas_ajuste_remover_botao, (d, which) -> {
+                    Modo.removerAjuste(this, data);
+                    recarregar();
+                    Modo.atualizar(this, this::montarTelaSeVisivel);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    /**
+     * The day as editable text: today's entries pre-filled, yesterday's tail
+     * frozen above the field. The date itself is not editable; an empty result
+     * is refused (clearing a day is the skip's job).
+     */
+    private void ajustarDia(@NonNull LocalDate data) {
+        Agenda agenda = store.agendaAtiva();
+        Ajustes ajustes = store.ajustes();
+        List<OcorrenciaDoDia> ocorrencias =
+                RotinaEngine.visaoDoDia(agenda, data, store.pausa(), ajustes);
+        StringBuilder pre = new StringBuilder();
+        List<Ajustes.Entrada> cauda = new ArrayList<>();
+        List<String> caudaTexto = new ArrayList<>();
+        for (OcorrenciaDoDia ocorrencia : ocorrencias) {
+            if (ocorrencia.dataInicio.equals(data)) {
+                if (pre.length() > 0) {
+                    pre.append('\n');
+                }
+                pre.append(Minutos.texto(ocorrencia.rotina.inicioMin)).append('-')
+                        .append(Minutos.texto(ocorrencia.rotina.fimMin)).append(' ')
+                        .append(ocorrencia.rotina.perfil);
+                continue;
+            }
+            Perfil perfil = agenda.perfil(ocorrencia.rotina.perfil);
+            if (perfil == null) {
+                continue;
+            }
+            // The tail keeps the weekday it showed as, plus its own: removing a
+            // neighboring swap later still leaves a weekday that matches.
+            LocalDate parceiro = ajustes.trocaPara(ocorrencia.dataInicio);
+            DayOfWeek mostrado = parceiro == null
+                    ? ocorrencia.dataInicio.getDayOfWeek()
+                    : parceiro.getDayOfWeek();
+            cauda.add(new Ajustes.Entrada(
+                    EnumSet.of(mostrado, ocorrencia.dataInicio.getDayOfWeek()),
+                    ocorrencia.rotina.inicioMin, ocorrencia.rotina.fimMin,
+                    perfil.nome, perfil.assinatura()));
+            caudaTexto.add(ocorrencia.texto());
+        }
+
+        String mensagem = caudaTexto.isEmpty()
+                ? getString(R.string.rotinas_ajuste_sem_cauda)
+                : getString(R.string.rotinas_ajuste_cauda,
+                        TextUtils.join("\n", caudaTexto));
+        LinearLayout corpo = new LinearLayout(this);
+        corpo.setOrientation(LinearLayout.VERTICAL);
+        int margem = getResources().getDimensionPixelSize(
+                R.dimen.settings_section_padding);
+        corpo.setPadding(margem, 0, margem, 0);
+        TextView dica = new TextView(this);
+        dica.setText(mensagem);
+        corpo.addView(dica);
+        EditText campo = new EditText(this);
+        campo.setText(pre.toString());
+        corpo.addView(campo);
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.rotinas_ajuste_titulo, dataCurta(data)))
+                .setView(corpo)
+                .setPositiveButton(R.string.rotinas_ajuste_salvar, null)
+                .setNegativeButton(R.string.action_cancel, null)
+                .create();
+        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    List<String> linhas = Arrays.asList(
+                            campo.getText().toString().split("\n"));
+                    Ajustes.DiaEditado editado = Ajustes.parseDia(
+                            linhas, data, agenda.perfisMap());
+                    if (editado.erro != null) {
+                        mostrarErro(editado.erro);
+                        return;
+                    }
+                    List<Ajustes.Entrada> foto = new ArrayList<>(cauda);
+                    foto.addAll(editado.entradas);
+                    String erro = Modo.validarAjuste(this, data, foto);
+                    if (erro != null) {
+                        mostrarErro(erro);
+                        return;
+                    }
+                    dialogo.dismiss();
+                    pedirFraseRotina(() -> {
+                        Modo.ResultadoSalvar resultado =
+                                Modo.salvarAjuste(this, data, foto);
+                        if (!resultado.ok) {
+                            mostrarErro(resultado.erro);
+                            return;
+                        }
+                        Toast.makeText(this, R.string.rotinas_salvo_agora,
+                                Toast.LENGTH_SHORT).show();
+                        recarregar();
+                        Modo.atualizar(this, this::montarTelaSeVisivel);
+                    });
+                }));
+        dialogo.show();
+    }
+
+    /** Swaps the viewed day with a picked one, after the same wait and phrase. */
+    private void trocarDia(@NonNull LocalDate data) {
+        LocalDate hoje = LocalDate.now();
+        escolherData(getString(R.string.rotinas_troca_titulo, dataCurta(data)),
+                data.plusDays(1), hoje, hoje.plusDays(Ajustes.MAX_DIAS_FUTURO),
+                outra -> {
+                    String erro = Modo.validarTroca(this, data, outra);
+                    if (erro != null) {
+                        mostrarErro(erro);
+                        return;
+                    }
+                    pedirFraseRotina(() -> {
+                        Modo.ResultadoSalvar resultado =
+                                Modo.salvarTroca(this, data, outra);
+                        if (!resultado.ok) {
+                            mostrarErro(resultado.erro);
+                            return;
+                        }
+                        Toast.makeText(this, R.string.rotinas_salvo_agora,
+                                Toast.LENGTH_SHORT).show();
+                        recarregar();
+                        Modo.atualizar(this, this::montarTelaSeVisivel);
+                    });
+                });
+    }
+
+    /** The 60 seconds and the phrase behind every routine change. */
+    private void pedirFraseRotina(@NonNull Runnable aoConfirmar) {
+        AtritoDialog.abrir(this,
+                getString(R.string.rotinas_mudar_titulo),
+                getString(R.string.rotinas_mudar_msg),
+                getString(R.string.rotinas_mudar_frase),
+                getString(R.string.rotinas_mudar_botao),
+                aoConfirmar);
+    }
+
+    private void mostrarErro(@NonNull String mensagem) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_salvar_erro)
+                .setMessage(mensagem)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     /** The next boundary as the day header: today, tomorrow, or a dated day. */
@@ -518,10 +766,18 @@ public final class RotinasActivity extends AppCompatActivity {
         LocalDate semana = CotaBlocos.proximoResetSemana(hoje);
         LocalDate mes = CotaBlocos.proximoResetMes(hoje);
         LocalDate reset = semana.isBefore(mes) ? semana : mes;
-        cota.setText(getString(R.string.rotinas_cota,
+        String blocos = getString(R.string.rotinas_cota,
                 CotaBlocos.usadosNaSemana(registros, hoje), CotaBlocos.SEMANA,
                 CotaBlocos.usadosNoMes(registros, hoje), CotaBlocos.MES,
-                dataCurta(reset)));
+                dataCurta(reset));
+        List<CotaRotinas.Registro> rotinas = store.cotaRotinas();
+        LocalDate semanaR = CotaRotinas.proximoResetSemana(hoje);
+        LocalDate mesR = CotaRotinas.proximoResetMes(hoje);
+        LocalDate resetR = semanaR.isBefore(mesR) ? semanaR : mesR;
+        cota.setText(blocos + "\n" + getString(R.string.rotinas_cota_rotinas,
+                CotaRotinas.usadosNaSemana(rotinas, hoje), CotaRotinas.SEMANA,
+                CotaRotinas.usadosNoMes(rotinas, hoje), CotaRotinas.MES,
+                dataCurta(resetR)));
     }
 
     // ---------------------------------------------------------------- draft
@@ -792,12 +1048,7 @@ public final class RotinasActivity extends AppCompatActivity {
             gravar(atual, aoSalvar);
             return;
         }
-        AtritoDialog.abrir(this,
-                getString(R.string.rotinas_mudar_titulo),
-                getString(R.string.rotinas_mudar_msg),
-                getString(R.string.rotinas_mudar_frase),
-                getString(R.string.rotinas_mudar_botao),
-                () -> gravar(atual, aoSalvar));
+        pedirFraseRotina(() -> gravar(atual, aoSalvar));
     }
 
     /** The write itself, after validation and after any friction. */

@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -224,6 +225,64 @@ public final class Ajustes {
 
     private static boolean cobrePausa(@NonNull Pausa pausa, @NonNull LocalDate data) {
         return !data.isBefore(pausa.inicio) && !data.isAfter(pausa.fim);
+    }
+
+    /** Null when the adjustment can be created, else the English reason. */
+    /** The day editor's lines, or the English reason they cannot be saved. */
+    public static final class DiaEditado {
+        @NonNull
+        public final List<Entrada> entradas;
+        @Nullable
+        public final String erro;
+
+        private DiaEditado(@NonNull List<Entrada> entradas, @Nullable String erro) {
+            this.entradas = entradas;
+            this.erro = erro;
+        }
+    }
+
+    /**
+     * Reads the day editor: one `HH:MM-HH:MM block` per line for the date. The
+     * rules freeze from the live blocks, like a photo. Blank lines are layout.
+     * Nothing may spill past midnight: the adjustment expires with its date.
+     */
+    @NonNull
+    public static DiaEditado parseDia(@NonNull List<String> linhas,
+                                      @NonNull LocalDate data,
+                                      @NonNull Map<String, Perfil> perfis) {
+        List<Entrada> entradas = new ArrayList<>();
+        for (String linha : linhas) {
+            String limpa = linha.trim();
+            if (limpa.isEmpty()) {
+                continue;
+            }
+            int espaco = limpa.indexOf(' ');
+            if (espaco < 0) {
+                return new DiaEditado(entradas, "Line needs hours and a block: " + limpa);
+            }
+            String horas = limpa.substring(0, espaco);
+            String perfil = limpa.substring(espaco + 1).trim();
+            int traco = horas.indexOf('-');
+            if (traco < 0) {
+                return new DiaEditado(entradas, "Line needs hours and a block: " + limpa);
+            }
+            int inicio = Minutos.deTexto(horas.substring(0, traco), false);
+            int fim = Minutos.deTexto(horas.substring(traco + 1), true);
+            if (inicio < 0 || fim < 0 || inicio == fim) {
+                return new DiaEditado(entradas, "Bad hours: " + horas);
+            }
+            if (fim < inicio) {
+                return new DiaEditado(entradas,
+                        "Entries cannot run past midnight: " + horas);
+            }
+            Perfil bloco = perfis.get(perfil);
+            if (bloco == null) {
+                return new DiaEditado(entradas, "Unknown block: " + perfil);
+            }
+            entradas.add(new Entrada(EnumSet.of(data.getDayOfWeek()),
+                    inicio, fim, bloco.nome, bloco.assinatura()));
+        }
+        return new DiaEditado(entradas, null);
     }
 
     /** Null when the adjustment can be created, else the English reason. */

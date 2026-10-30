@@ -240,4 +240,65 @@ public class AjustesTest {
         assertNull(semTroca.trocaPara(HOJE.plusDays(4)));
         assertNotNull(semTroca.ajustePara(data));
     }
+
+    private static java.util.Map<String, Perfil> perfis() {
+        Perfil estudo = new Perfil("estudo", NivelDnd.ALARMES,
+                java.util.Collections.singletonList("telefone"),
+                java.util.Collections.emptyList());
+        java.util.Map<String, Perfil> mapa = new java.util.LinkedHashMap<>();
+        mapa.put("estudo", estudo);
+        return mapa;
+    }
+
+    @Test public void diaEditadoLeLinhasValidas() {
+        Ajustes.DiaEditado dia = Ajustes.parseDia(
+                java.util.Arrays.asList("08:00-12:00 estudo", "", "  14:00-18:00 estudo  "),
+                HOJE, perfis());
+
+        assertNull(dia.erro);
+        assertEquals(2, dia.entradas.size());
+        assertEquals("estudo", dia.entradas.get(0).perfil);
+        assertEquals(8 * 60, dia.entradas.get(0).inicioMin);
+        assertEquals(java.util.EnumSet.of(HOJE.getDayOfWeek()),
+                dia.entradas.get(0).dias);
+        assertEquals("ALARMES|telefone|", dia.entradas.get(0).assinatura);
+    }
+
+    @Test public void diaEditadoRecusaLinhaSemHora() {
+        Ajustes.DiaEditado dia = Ajustes.parseDia(
+                java.util.Collections.singletonList("estudo"), HOJE, perfis());
+
+        assertNotNull(dia.erro);
+        assertTrue(dia.entradas.isEmpty());
+    }
+
+    @Test public void diaEditadoRecusaHoraInvalida() {
+        Ajustes.DiaEditado dia = Ajustes.parseDia(
+                java.util.Collections.singletonList("08:00-08:00 estudo"), HOJE, perfis());
+
+        assertNotNull(dia.erro);
+    }
+
+    @Test public void diaEditadoRecusaMadrugada() {
+        Ajustes.DiaEditado dia = Ajustes.parseDia(
+                java.util.Collections.singletonList("23:00-07:00 estudo"), HOJE, perfis());
+
+        assertNotNull(dia.erro);
+    }
+
+    @Test public void diaEditadoRecusaBlocoDesconhecido() {
+        Ajustes.DiaEditado dia = Ajustes.parseDia(
+                java.util.Collections.singletonList("08:00-12:00 academia"), HOJE, perfis());
+
+        assertNotNull(dia.erro);
+        assertTrue(dia.erro.contains("academia"));
+    }
+
+    @Test public void diaEditadoVazioNaoEhErro() {
+        Ajustes.DiaEditado dia = Ajustes.parseDia(
+                java.util.Arrays.asList("", "   "), HOJE, perfis());
+
+        assertNull(dia.erro);
+        assertTrue(dia.entradas.isEmpty());
+    }
 }
