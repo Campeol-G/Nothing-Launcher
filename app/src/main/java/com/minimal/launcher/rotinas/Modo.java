@@ -63,11 +63,15 @@ public final class Modo {
         /** `until 31/10` when active, `starts 02/11` when future, empty when none. */
         @NonNull
         public final String pausaLinha;
+        /** `adjusted` or `swapped` when today's routine comes from a day
+         * change, empty otherwise; the pause keeps precedence over both. */
+        @NonNull
+        public final String ajusteMarca;
 
         private Status(boolean ligadas, boolean dndAcesso, boolean shizuku,
                        boolean acessibilidade, int suspensosPendentes,
                        boolean rascunhoInvalido, boolean avisoDnd, boolean alarmeExato,
-                       @NonNull String pausaLinha) {
+                       @NonNull String pausaLinha, @NonNull String ajusteMarca) {
             this.ligadas = ligadas;
             this.dndAcesso = dndAcesso;
             this.shizuku = shizuku;
@@ -78,6 +82,7 @@ public final class Modo {
             this.avisoDnd = avisoDnd;
             this.alarmeExato = alarmeExato;
             this.pausaLinha = pausaLinha;
+            this.ajusteMarca = ajusteMarca;
         }
     }
 
@@ -331,7 +336,25 @@ public final class Modo {
         return new Status(ligadas, ModoDnd.concedido(context), shizuku,
                 ServicoBloqueio.ativo(context), pendentes,
                 store.rascunhoFalhou(), prefs.isRotinasAvisoDnd(), alarmeExato(context),
-                linhaPausa(pausa, hoje));
+                linhaPausa(pausa, hoje),
+                marcaAjuste(ligadas, pausa, store.ajustes(), hoje));
+    }
+
+    /** Where today's routine comes from: a day change, or nothing special. */
+    @NonNull
+    static String marcaAjuste(boolean ligadas, @NonNull Pausa pausa,
+                              @NonNull Ajustes ajustes, @NonNull LocalDate hoje) {
+        if (!ligadas || pausa.ativaEm(hoje)) {
+            return "";
+        }
+        if (ajustes.ajustePara(hoje) != null) {
+            return "adjusted";
+        }
+        if (ajustes.trocaPara(hoje) != null
+                || ajustes.trocaPara(hoje.minusDays(1)) != null) {
+            return "swapped";
+        }
+        return "";
     }
 
     /** What the home and the routines screen show about the pause, if any. */

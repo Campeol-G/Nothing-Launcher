@@ -299,6 +299,12 @@ public final class HomeActivity extends AppCompatActivity
                         ? getString(R.string.modo_line_ate, perfil, hora)
                         : getString(R.string.modo_line_mais, perfil, outros, hora));
             }
+            if (!permissao.status.ajusteMarca.isEmpty()) {
+                modoLine.append(" · " + getString(
+                        "swapped".equals(permissao.status.ajusteMarca)
+                                ? R.string.modo_line_swapped
+                                : R.string.modo_line_adjusted));
+            }
         }
         mostrarModoLine(View.VISIBLE);
     }
