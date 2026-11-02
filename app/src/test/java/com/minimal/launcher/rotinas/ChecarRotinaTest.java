@@ -13,7 +13,7 @@ import java.util.List;
 
 import org.junit.Test;
 
-/** What a routine-text save may do: the decision, before any write. */
+/** What a routine-text or block save may do: the decision, before any write. */
 public class ChecarRotinaTest {
 
     private static final LocalDate HOJE = LocalDate.of(2026, 10, 30);
@@ -62,6 +62,46 @@ public class ChecarRotinaTest {
         assertFalse(decisao.orcamento);
     }
 
+    @Test public void desligadasAceitamRotinaIgualadaAPausa() {
+        // Assembly mode: routines off, and the pause routine still says what
+        // the normal one says — a block save must not be refused for that.
+        String texto = comPausa("  seg 08:00-12:00 estudo\n", "  seg 08:00-12:00 estudo\n");
+        Pausa pausa = Pausa.ler("2026-11-02", "2026-11-06", 0, 0);
+
+        Modo.ChecagemRotina decisao = Modo.checarBloco(agenda(texto), false, pausa,
+                "estudo", Collections.emptyList(), HOJE);
+
+        assertNull(decisao.erro);
+    }
+
+    @Test public void ligadasRecusamRotinaIgualadaAPausa() {
+        // With routines on the pause routine still has to say something else.
+        String texto = comPausa("  seg 08:00-12:00 estudo\n", "  seg 08:00-12:00 estudo\n");
+        Pausa pausa = Pausa.ler("2026-11-02", "2026-11-06", 0, 0);
+
+        Modo.ChecagemRotina decisao = Modo.checarBloco(agenda(texto), true, pausa,
+                "estudo", Collections.emptyList(), HOJE);
+
+        assertEquals("Pause routine must differ from the normal one", decisao.erro);
+    }
+
+    @Test public void blocoUsadoEsgotadoTemMensagemPropria() {
+        // A block a routine uses spends the block quota; when the week is
+        // full the save is refused with the day the quota opens again.
+        String texto = normal("  seg 08:00-12:00 estudo\n");
+        List<CotaBlocos.Registro> registros = Arrays.asList(
+                new CotaBlocos.Registro("estudo", HOJE.minusDays(1), 1L),
+                new CotaBlocos.Registro("estudo", HOJE.minusDays(2), 1L),
+                new CotaBlocos.Registro("livre", HOJE.minusDays(3), 1L));
+
+        Modo.ChecagemRotina decisao = Modo.checarBloco(agenda(texto), true,
+                Pausa.nenhuma(), "estudo", registros, HOJE);
+
+        assertNotNull(decisao.erro);
+        assertTrue(decisao.erro.startsWith("Block edit limit reached"));
+        assertTrue(decisao.erro.contains("the week resets on 2026-11-02"));
+    }
+
     @Test public void rotinaNormalLivrePassaSemOrcamento() {
         String ativa = normal("  seg 08:00-12:00 estudo\n");
         String nova = normal("  seg 09:00-12:00 estudo\n");
@@ -108,7 +148,9 @@ public class ChecarRotinaTest {
         assertTrue(decisao.erro.startsWith("Routine edit limit reached"));
     }
 
-    @Test public void orcamentoVenceCotaQuandoOsDoisEsgotam() {
+    @Test public void cotaVenceOrcamentoQuandoOsDoisEsgotam() {
+        // Both promises are spent: the quota speaks first, because its
+        // message says the day the count opens again.
         String ativa = comPausa("  seg 08:00-12:00 estudo\n", "  ter 08:00-12:00 estudo\n");
         String nova = comPausa("  seg 08:00-12:00 estudo\n", "  qua 08:00-12:00 estudo\n");
         Pausa pausa = Pausa.ler("2026-10-28", "2026-11-06", 1, 2);
@@ -116,7 +158,9 @@ public class ChecarRotinaTest {
         Modo.ChecagemRotina decisao = checar(agenda(ativa), agenda(nova), true, pausa,
                 cota(HOJE.minusDays(1), HOJE.minusDays(2)));
 
-        assertEquals("Pause routine can be edited twice at most", decisao.erro);
+        assertNotNull(decisao.erro);
+        assertTrue(decisao.erro.startsWith("Routine edit limit reached"));
+        assertTrue(decisao.erro.contains("the week resets on 2026-11-02"));
     }
 
     @Test public void edicaoAtivaConsomeOrcamentoECota() {

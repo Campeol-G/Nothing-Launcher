@@ -703,9 +703,13 @@ public final class Modo {
 
         RotinasStore store = new RotinasStore(context);
         Prefs prefs = new Prefs(context);
-        if (store.pausa().existe() && DiferencaRotinas.iguais(
-                agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
-            return ResultadoSalvar.erro("Pause routine must differ from the normal one");
+        LocalDateTime agora = LocalDateTime.now();
+        LocalDate hoje = agora.toLocalDate();
+        List<CotaBlocos.Registro> registros = store.cotaBlocos();
+        ChecagemRotina checagem = checarBloco(agenda, prefs.isRotinasLigadas(),
+                store.pausa(), bloco, registros, hoje);
+        if (checagem.erro != null) {
+            return ResultadoSalvar.erro(checagem.erro);
         }
         if (!prefs.isRotinasLigadas()) {
             store.salvarNoAtivo(texto);
@@ -714,18 +718,7 @@ public final class Modo {
             return ResultadoSalvar.salvoAgora();
         }
 
-        LocalDateTime agora = LocalDateTime.now();
-        LocalDate hoje = agora.toLocalDate();
-        Pausa pausa = store.pausa();
-        if (pausa.ativaEm(hoje) && usaBloco(agenda.pausa(), bloco)) {
-            return ResultadoSalvar.erro("Block is used by the active pause");
-        }
         boolean usado = agenda.blocosUsados().contains(bloco);
-        List<CotaBlocos.Registro> registros = store.cotaBlocos();
-        if (usado && !CotaBlocos.podeEditar(registros, bloco, hoje)) {
-            return ResultadoSalvar.erro(mensagemCota(registros, hoje));
-        }
-
         store.salvarRascunho(texto, Rascunho.meiaNoiteDepois(agora));
         if (usado) {
             store.setCotaBlocos(CotaBlocos.registrar(registros, bloco, hoje,
@@ -961,6 +954,32 @@ public final class Modo {
         atualizar(context);
     }
 
+    /** The block-change decision: parse already passed, nothing is written. */
+    @NonNull
+    static ChecagemRotina checarBloco(@NonNull Agenda nova, boolean ligadas,
+                                      @NonNull Pausa pausa, @NonNull String bloco,
+                                      @NonNull List<CotaBlocos.Registro> registros,
+                                      @NonNull LocalDate hoje) {
+        // Off is assembly mode: the pause routine may still say what the
+        // normal one says, the same way a whole routine save accepts it.
+        if (!ligadas) {
+            return new ChecagemRotina(null, false);
+        }
+        if (pausa.existe() && DiferencaRotinas.iguais(
+                nova.normal(), nova.pausa(), nova.perfisMap())) {
+            return new ChecagemRotina(
+                    "Pause routine must differ from the normal one", false);
+        }
+        if (pausa.ativaEm(hoje) && usaBloco(nova.pausa(), bloco)) {
+            return new ChecagemRotina("Block is used by the active pause", false);
+        }
+        if (nova.blocosUsados().contains(bloco)
+                && !CotaBlocos.podeEditar(registros, bloco, hoje)) {
+            return new ChecagemRotina(mensagemCota(registros, hoje), false);
+        }
+        return new ChecagemRotina(null, false);
+    }
+
     /** The routine-change decision: parse already passed, nothing is written. */
     @NonNull
     static ChecagemRotina checarRotina(@NonNull Agenda nova, @NonNull Agenda ativa,
@@ -976,14 +995,14 @@ public final class Modo {
                     "Pause routine must differ from the normal one", false);
         }
         boolean orcamento = pausa.ativaEm(hoje) && pausaMudou(ativa, nova);
-        // The pause budget is the tighter promise: a pause edit that spent its
-        // two tries reports that, not the weekly routine count.
+        // The quota speaks first: its message says the day the count opens
+        // again, while the pause budget has no date to offer.
+        if (!CotaRotinas.podeEditar(cota, hoje)) {
+            return new ChecagemRotina(mensagemCotaRotinas(cota, hoje), false);
+        }
         if (orcamento && !PausaRegras.podeEditarAtiva(pausa)) {
             return new ChecagemRotina(
                     "Pause routine can be edited twice at most", false);
-        }
-        if (!CotaRotinas.podeEditar(cota, hoje)) {
-            return new ChecagemRotina(mensagemCotaRotinas(cota, hoje), false);
         }
         return new ChecagemRotina(null, orcamento);
     }
