@@ -41,6 +41,28 @@
             android:paddingBottom="@dimen/rotinas_hint_padding"
             android:textSize="@dimen/settings_summary_size" />
 
+        <!--
+          Only in create mode: the name of the block being written. No background
+          and no cursor drawable, like the schedule text: the app has no themed
+          widgets, and an underline from the platform theme would be the only
+          element on screen that belongs to another design.
+        -->
+        <EditText
+            android:id="@+id/rotinas_apps_nome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@null"
+            android:hint="@string/rotinas_bloco_nome"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions"
+            android:maxLines="1"
+            android:paddingTop="@dimen/rotinas_hint_padding"
+            android:paddingBottom="@dimen/rotinas_hint_padding"
+            android:singleLine="true"
+            android:textCursorDrawable="@null"
+            android:textSize="@dimen/settings_row_size"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/rotinas_apps_config"
             android:layout_width="match_parent"

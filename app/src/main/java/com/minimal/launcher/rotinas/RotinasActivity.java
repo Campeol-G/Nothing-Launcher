@@ -779,9 +779,16 @@ public final class RotinasActivity extends AppCompatActivity {
     private void montarBlocos() {
         blocos.removeAllViews();
         Agenda agenda = store.agendaParaEditar();
+        Runnable novoBloco = () -> startActivity(RotinasAppsActivity.intent(this, null));
         if (agenda.perfis().isEmpty()) {
             blocos.addView(ui.label(getString(R.string.rotinas_sem_blocos),
                     R.dimen.settings_summary_size, true));
+            // The assistant that writes the routine comes later: until then the
+            // entry only says so, instead of leading to a screen that is not there.
+            blocos.addView(ui.option(getString(R.string.rotinas_rotina_criar), "",
+                    () -> Toast.makeText(this, R.string.rotinas_assistente_pendente,
+                            Toast.LENGTH_SHORT).show()));
+            blocos.addView(ui.option(getString(R.string.rotinas_bloco_novo), "", novoBloco));
             return;
         }
         Set<String> usados = agenda.blocosUsados();
@@ -794,6 +801,7 @@ public final class RotinasActivity extends AppCompatActivity {
             blocos.addView(ui.option(perfil.nome, resumo,
                     () -> startActivity(RotinasAppsActivity.intent(this, perfil.nome))));
         }
+        blocos.addView(ui.option(getString(R.string.rotinas_bloco_novo), "", novoBloco));
     }
 
     @NonNull

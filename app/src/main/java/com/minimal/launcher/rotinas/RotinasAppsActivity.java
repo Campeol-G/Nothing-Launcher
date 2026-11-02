@@ -4,7 +4,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -26,6 +28,7 @@ import com.minimal.launcher.settings.SettingsUi;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -37,6 +40,9 @@ import java.util.Set;
  * <p>It never invents a truth of its own: the lists are read from the schedule
  * text and written back into that same text. Names that match no installed app
  * are carried over untouched, and safe apps are shown as always allowed.
+ *
+ * <p>Without a name in the intent the screen creates a block instead of editing
+ * one: the person gives it a name, and the block is written into the text.
  */
 public final class RotinasAppsActivity extends AppCompatActivity
         implements AppPickerAdapter.Callback {
@@ -47,7 +53,7 @@ public final class RotinasAppsActivity extends AppCompatActivity
     private static final NivelDnd[] NIVEIS = NivelDnd.values();
 
     @NonNull
-    public static Intent intent(@NonNull Context context, @NonNull String perfil) {
+    public static Intent intent(@NonNull Context context, @Nullable String perfil) {
         return new Intent(context, RotinasAppsActivity.class).putExtra(EXTRA_PERFIL, perfil);
     }
 
@@ -57,6 +63,8 @@ public final class RotinasAppsActivity extends AppCompatActivity
     private String textoOriginal = "";
     private Agenda agendaOriginal;
     private NivelDnd dnd = NivelDnd.NAO_MEXER;
+    private boolean criando;
+    private EditText campoNome;
 
     private final List<AppPickerAdapter.Linha> linhas = new ArrayList<>();
     private final List<String> preservaLibera = new ArrayList<>();
@@ -73,13 +81,18 @@ public final class RotinasAppsActivity extends AppCompatActivity
         store = new RotinasStore(this);
         ui = new SettingsUi(this);
         perfil = getIntent().getStringExtra(EXTRA_PERFIL);
-        if (perfil == null || perfil.trim().isEmpty()) {
-            finish();
-            return;
+        // No name in the extra means the screen is creating a block: there is
+        // nothing to edit yet, only a name to give and a behavior to choose.
+        criando = perfil == null || perfil.trim().isEmpty();
+        if (criando) {
+            perfil = "";
         }
         textoOriginal = store.textoParaEditar();
         agendaOriginal = RotinaParser.parse(textoOriginal);
-        Perfil bloco = agendaOriginal.perfil(perfil);
+        Perfil bloco = criando
+                ? new Perfil("", NivelDnd.NAO_MEXER, Collections.emptyList(),
+                        Collections.emptyList())
+                : agendaOriginal.perfil(perfil);
         if (bloco == null) {
             // A block that is not in the text has nothing to edit here.
             finish();
@@ -95,11 +108,16 @@ public final class RotinasAppsActivity extends AppCompatActivity
         ThemeHelper.applySystemBars(this);
         ThemeHelper.paint(this, root, false);
 
+        campoNome = findViewById(R.id.rotinas_apps_nome);
+        campoNome.setTypeface(FontCombo.getInterfaceFont(this));
+        campoNome.setVisibility(criando ? View.VISIBLE : View.GONE);
+
         TextView title = findViewById(R.id.rotinas_apps_title);
         title.setTypeface(FontCombo.getTitleFont(this));
         title.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(R.dimen.settings_title_size));
-        title.setText(getString(R.string.rotinas_bloco_title, perfil));
+        title.setText(criando ? getString(R.string.rotinas_bloco_novo)
+                : getString(R.string.rotinas_bloco_title, perfil));
 
         TextView hint = findViewById(R.id.rotinas_apps_hint);
         hint.setTypeface(FontCombo.getInterfaceFont(this));
@@ -203,15 +221,22 @@ public final class RotinasAppsActivity extends AppCompatActivity
         }
     }
 
+    /** The name of the block: the one being typed, or the one being edited. */
+    @NonNull
+    private String nomeDoBloco() {
+        return criando ? campoNome.getText().toString().trim() : perfil;
+    }
+
     /** What the quota allows today, or when it opens again. */
     @NonNull
     private String textoCota() {
-        if (!agendaOriginal.blocosUsados().contains(perfil)) {
+        String nome = nomeDoBloco();
+        if (!agendaOriginal.blocosUsados().contains(nome)) {
             return getString(R.string.rotinas_bloco_livre);
         }
         LocalDate hoje = LocalDate.now();
         List<CotaBlocos.Registro> registros = store.cotaBlocos();
-        if (CotaBlocos.podeEditar(registros, perfil, hoje)) {
+        if (CotaBlocos.podeEditar(registros, nome, hoje)) {
             return getString(R.string.rotinas_bloco_usado,
                     CotaBlocos.usadosNaSemana(registros, hoje), CotaBlocos.SEMANA,
                     CotaBlocos.usadosNoMes(registros, hoje), CotaBlocos.MES);
@@ -277,6 +302,24 @@ public final class RotinasAppsActivity extends AppCompatActivity
      * {@link Modo#salvarBloco}. A save with no changes just leaves.
      */
     private void confirmarSalvar() {
+        if (criando) {
+            // The writer trusts this screen, so the name is checked here: a name
+            // with a line break would write a line of its own, and a name the
+            // text already has would rewrite that block instead of adding one.
+            NomeBloco.Erro problema = NomeBloco.problema(
+                    campoNome.getText().toString(), agendaOriginal.perfisMap().keySet());
+            if (problema != null) {
+                mostrarErro(mensagemProblema(problema));
+                return;
+            }
+            if (!fazAlgo()) {
+                // A block that does nothing would not parse: the text would be
+                // broken by the very block the person just asked for.
+                mostrarErro(getString(R.string.rotinas_bloco_vazio));
+                return;
+            }
+        }
+        String nome = nomeDoBloco();
         String novo = textoComAsEscolhas();
         if (novo.equals(textoOriginal)) {
             finish();
@@ -284,8 +327,8 @@ public final class RotinasAppsActivity extends AppCompatActivity
         }
 
         LocalDate hoje = LocalDate.now();
-        boolean usado = agendaOriginal.blocosUsados().contains(perfil);
-        if (usado && !CotaBlocos.podeEditar(store.cotaBlocos(), perfil, hoje)) {
+        boolean usado = agendaOriginal.blocosUsados().contains(nome);
+        if (usado && !CotaBlocos.podeEditar(store.cotaBlocos(), nome, hoje)) {
             mostrarLimite();
             return;
         }
@@ -296,8 +339,44 @@ public final class RotinasAppsActivity extends AppCompatActivity
         new AlertDialog.Builder(this)
                 .setTitle(R.string.rotinas_bloco_confirm_titulo)
                 .setMessage(mensagem)
-                .setPositiveButton(R.string.action_save, (dialogo, which) -> salvar(novo))
+                .setPositiveButton(R.string.action_save, (dialogo, which) -> salvar(novo, nome))
                 .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    /** What the name is wrong about, in the words of the screen. */
+    @NonNull
+    private String mensagemProblema(@NonNull NomeBloco.Erro problema) {
+        switch (problema) {
+            case QUEBRA:
+                return getString(R.string.rotinas_bloco_nome_quebra);
+            case EXISTE:
+                return getString(R.string.rotinas_bloco_nome_uso, nomeDoBloco());
+            case VAZIO:
+            default:
+                return getString(R.string.rotinas_bloco_nome_vazio);
+        }
+    }
+
+    /** True when the block does something: silence, or an app on one of the lists. */
+    private boolean fazAlgo() {
+        if (dnd != NivelDnd.NAO_MEXER) {
+            return true;
+        }
+        for (AppPickerAdapter.Linha linha : linhas) {
+            if (linha.estado == AppPickerAdapter.LIBERA
+                    || linha.estado == AppPickerAdapter.ESCONDE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void mostrarErro(@NonNull String mensagem) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_salvar_erro)
+                .setMessage(mensagem)
+                .setPositiveButton(android.R.string.ok, null)
                 .show();
     }
 
@@ -310,8 +389,8 @@ public final class RotinasAppsActivity extends AppCompatActivity
                 .show();
     }
 
-    private void salvar(@NonNull String novo) {
-        Modo.ResultadoSalvar resultado = Modo.salvarBloco(this, novo, perfil);
+    private void salvar(@NonNull String novo, @NonNull String nome) {
+        Modo.ResultadoSalvar resultado = Modo.salvarBloco(this, novo, nome);
         if (!resultado.ok) {
             // The screen checked the quota first, but the store is the final word:
             // it may have changed between the dialog and the confirmation.
@@ -338,7 +417,7 @@ public final class RotinasAppsActivity extends AppCompatActivity
                 esconde.add(linha.entry.label);
             }
         }
-        return RotinaWriter.definirBloco(textoOriginal, perfil, dnd, libera, esconde);
+        return RotinaWriter.definirBloco(textoOriginal, nomeDoBloco(), dnd, libera, esconde);
     }
 
     @Override

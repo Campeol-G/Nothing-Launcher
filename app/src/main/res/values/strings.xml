@@ -128,6 +128,13 @@
     <string name="rotinas_bloco_protegido">always allowed</string>
     <string name="rotinas_bloco_dnd">Do Not Disturb</string>
     <string name="rotinas_bloco_descartar">Discard changes?</string>
+    <string name="rotinas_bloco_novo">New block</string>
+    <string name="rotinas_rotina_criar">Create routine</string>
+    <string name="rotinas_bloco_nome">Block name</string>
+    <string name="rotinas_bloco_nome_vazio">Enter a block name.</string>
+    <string name="rotinas_bloco_nome_quebra">The block name cannot have line breaks.</string>
+    <string name="rotinas_bloco_nome_uso">The block \"%1$s\" already exists.</string>
+    <string name="rotinas_bloco_vazio">Choose at least one app or set Do Not Disturb.</string>
     <string name="rotinas_frase_saida">pular hoje</string>
     <string name="rotinas_aviso_dnd">Do Not Disturb access is missing</string>
     <string name="rotinas_aviso_alarme">Exact alarms are off; blocks may start late</string>
