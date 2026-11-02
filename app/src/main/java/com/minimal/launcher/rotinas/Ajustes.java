@@ -341,8 +341,33 @@ public final class Ajustes {
         if (atuais.temPara(a) || atuais.temPara(b)) {
             return "One of those dates already has an adjustment or swap.";
         }
-        if (cobre(a, pausa) || cobre(b, pausa)) {
-            return "Those dates must stay outside the planned pause.";
+        // A swap owns the dawn after each date too: the tail it moves still
+        // spills past midnight, so the pause must not reach it either.
+        for (LocalDate data : new LocalDate[] {
+                a, a.plusDays(1), b, b.plusDays(1)}) {
+            if (cobre(data, pausa)) {
+                return "Those dates must stay outside the planned pause.";
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Same decision, with the live day views already counted: swapping two
+     * empty days changes nothing, so there is no point in paying for it.
+     */
+    @Nullable
+    public static String validarTrocaComVisao(@NonNull LocalDate a, @NonNull LocalDate b,
+                                              @NonNull LocalDate hoje,
+                                              @NonNull Pausa pausa,
+                                              @NonNull Ajustes atuais,
+                                              boolean temEntradasA, boolean temEntradasB) {
+        String erro = validarTroca(a, b, hoje, pausa, atuais);
+        if (erro != null) {
+            return erro;
+        }
+        if (!temEntradasA && !temEntradasB) {
+            return "Both days are empty — nothing to swap.";
         }
         return null;
     }

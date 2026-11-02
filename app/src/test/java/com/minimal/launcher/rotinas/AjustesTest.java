@@ -140,6 +140,39 @@ public class AjustesTest {
                 HOJE, pausa, Ajustes.vazio()));
     }
 
+    @Test public void trocaComCaudaNaPausaEhRejeitada() {
+        // A swap also owns the dawn after each date: the tail it moves still
+        // spills past midnight, so the pause must not reach it either.
+        LocalDate a = LocalDate.of(2026, 11, 5);
+        LocalDate b = LocalDate.of(2026, 11, 10);
+        Pausa pausa = Pausa.nova(LocalDate.of(2026, 11, 6), LocalDate.of(2026, 11, 7));
+
+        String erro = Ajustes.validarTroca(a, b, HOJE, pausa, Ajustes.vazio());
+
+        assertEquals("Those dates must stay outside the planned pause.", erro);
+    }
+
+    @Test public void trocaComCaudaForaDaPausaPassa() {
+        LocalDate a = LocalDate.of(2026, 11, 8);
+        LocalDate b = LocalDate.of(2026, 11, 13);
+        Pausa pausa = Pausa.nova(LocalDate.of(2026, 11, 11), LocalDate.of(2026, 11, 12));
+
+        assertNull(Ajustes.validarTroca(a, b, HOJE, pausa, Ajustes.vazio()));
+    }
+
+    @Test public void swapVazioNosDoisDiasEhRejeitado() {
+        LocalDate a = HOJE.plusDays(2);
+        LocalDate b = HOJE.plusDays(4);
+
+        String erro = Ajustes.validarTrocaComVisao(a, b, HOJE, Pausa.nenhuma(),
+                Ajustes.vazio(), false, false);
+
+        assertEquals("Both days are empty — nothing to swap.", erro);
+        // One day with entries is enough: there is something to move.
+        assertNull(Ajustes.validarTrocaComVisao(a, b, HOJE, Pausa.nenhuma(),
+                Ajustes.vazio(), true, false));
+    }
+
     @Test public void linhaMalformadaCaiForaERestoFica() {
         LocalDate data = HOJE.plusDays(2);
         String texto = "A|" + data + "|seg|08:00-12:00|estudo|ALARMES\\|\\|\n"

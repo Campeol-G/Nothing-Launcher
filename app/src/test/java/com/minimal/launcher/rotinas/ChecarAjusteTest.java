@@ -78,4 +78,20 @@ public class ChecarAjusteTest {
 
         assertNull(decisao.erro);
     }
+
+    @Test public void trocaDeDoisDiasVaziosEhRecusada() {
+        Modo.ChecagemRotina decisao = Modo.checarTroca(HOJE.plusDays(2), HOJE.plusDays(4),
+                true, Pausa.nenhuma(), Ajustes.vazio(),
+                Collections.emptyList(), HOJE, false, false);
+
+        assertEquals("Both days are empty — nothing to swap.", decisao.erro);
+    }
+
+    @Test public void trocaComUmDiaCheioPassa() {
+        Modo.ChecagemRotina decisao = Modo.checarTroca(HOJE.plusDays(2), HOJE.plusDays(4),
+                true, Pausa.nenhuma(), Ajustes.vazio(),
+                Collections.emptyList(), HOJE, true, false);
+
+        assertNull(decisao.erro);
+    }
 }

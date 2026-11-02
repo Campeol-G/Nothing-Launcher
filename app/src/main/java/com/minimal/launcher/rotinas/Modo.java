@@ -834,9 +834,16 @@ public final class Modo {
     public static String validarTroca(@NonNull Context context,
                                       @NonNull LocalDate a, @NonNull LocalDate b) {
         RotinasStore store = new RotinasStore(context);
-        return checarTroca(a, b, new Prefs(context).isRotinasLigadas(),
-                store.pausa(), store.ajustes(), store.cotaRotinas(),
-                LocalDate.now()).erro;
+        LocalDate hoje = LocalDate.now();
+        Pausa pausa = store.pausa();
+        Ajustes ajustes = store.ajustes();
+        Agenda agenda = store.agendaAtiva();
+        // The live view knows whether a day has anything to move; the pure
+        // path below only sees the bounds.
+        boolean temA = !RotinaEngine.visaoDoDia(agenda, a, pausa, ajustes).isEmpty();
+        boolean temB = !RotinaEngine.visaoDoDia(agenda, b, pausa, ajustes).isEmpty();
+        return checarTroca(a, b, new Prefs(context).isRotinasLigadas(), pausa, ajustes,
+                store.cotaRotinas(), hoje, temA, temB).erro;
     }
 
     /** The day-change decision: bounds plus the shared routine quota. */
@@ -867,10 +874,24 @@ public final class Modo {
                                       @NonNull Ajustes atuais,
                                       @NonNull List<CotaRotinas.Registro> cota,
                                       @NonNull LocalDate hoje) {
+        // Without the live day view there is no way to know whether a day is
+        // empty, so this path only weighs the bounds and the quota.
+        return checarTroca(a, b, ligadas, pausa, atuais, cota, hoje, true, true);
+    }
+
+    /** Same decision, with the live day views already counted. */
+    @NonNull
+    static ChecagemRotina checarTroca(@NonNull LocalDate a, @NonNull LocalDate b,
+                                      boolean ligadas, @NonNull Pausa pausa,
+                                      @NonNull Ajustes atuais,
+                                      @NonNull List<CotaRotinas.Registro> cota,
+                                      @NonNull LocalDate hoje,
+                                      boolean temEntradasA, boolean temEntradasB) {
         if (!ligadas) {
             return new ChecagemRotina("Turn routines on to swap days.", false);
         }
-        String limites = Ajustes.validarTroca(a, b, hoje, pausa, atuais);
+        String limites = Ajustes.validarTrocaComVisao(a, b, hoje, pausa, atuais,
+                temEntradasA, temEntradasB);
         if (limites != null) {
             return new ChecagemRotina(limites, false);
         }
