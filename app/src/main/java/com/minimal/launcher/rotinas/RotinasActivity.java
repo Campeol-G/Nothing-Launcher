@@ -54,6 +54,7 @@ public final class RotinasActivity extends AppCompatActivity {
 
     private static final int PEDIDO_NOTIFICACOES = 17;
     private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
+    private static final String SHIZUKU_RELEASES = "https://github.com/RikkaApps/Shizuku/releases";
 
     private SettingsUi ui;
     private RotinasStore store;
@@ -329,12 +330,33 @@ public final class RotinasActivity extends AppCompatActivity {
     private void abrirShizuku() {
         Intent abrir = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE);
         if (abrir == null) {
+            // A tap that opens nothing leaves the person guessing. The steps and
+            // the release page are what turns the missing app into a next action.
+            mostrarAjudaShizuku();
             return;
         }
         try {
             startActivity(abrir);
         } catch (RuntimeException semTela) {
             // Shizuku is installed but has no launcher entry on this ROM.
+        }
+    }
+
+    private void mostrarAjudaShizuku() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_status_shizuku)
+                .setMessage(getString(R.string.rotinas_shizuku_ajuda, SHIZUKU_RELEASES))
+                .setPositiveButton(R.string.rotinas_shizuku_abrir,
+                        (d, which) -> abrirPaginaShizuku())
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void abrirPaginaShizuku() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SHIZUKU_RELEASES)));
+        } catch (RuntimeException semNavegador) {
+            // ROM without a browser: the dialog already shows the link.
         }
     }
 

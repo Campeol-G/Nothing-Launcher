@@ -104,7 +104,6 @@
     <string name="rotinas_summary_state_blocks">%1$s · %2$d blocks</string>
     <string name="rotinas_acessibilidade_label">Routine block guard</string>
     <string name="rotinas_acessibilidade_descricao">Sends you home when an app hidden by a routine block is opened. Used only when Shizuku is not available.</string>
-    <string name="rotinas_hint">One block per line: HH:MM-HH:MM profile. The lines below it configure the profile.</string>
     <string name="rotinas_perfil_resumo">%1$s · %2$d allowed · %3$d hidden</string>
     <string name="rotinas_dnd_nada">total silence</string>
     <string name="rotinas_dnd_alarmes">alarms only</string>
@@ -238,6 +237,9 @@
     <string name="notificacao_aplicado_texto">The schedule from %1$s is now active.</string>
     <string name="notificacao_falhou_titulo">Routine changes could not be applied</string>
     <string name="notificacao_falhou_texto">The active schedule was kept. Fix the pending text and save again.</string>
+
+    <string name="rotinas_shizuku_ajuda">Shizuku is not installed, and without it the routines cannot suspend apps — the blocks only hide them.\n\n1. Download Shizuku from %1$s and install it.\n2. Turn on USB debugging in Developer options.\n3. Start Shizuku over ADB.\n4. Open Shizuku and authorize the launcher.</string>
+    <string name="rotinas_shizuku_abrir">Open the download page</string>
 
     <!-- Actions -->
     <string name="action_cancel">Cancel</string>
