@@ -114,11 +114,41 @@ public class RotinaWriterTest {
         assertTrue(novo.endsWith("\n"));
     }
 
-    @Test public void unknownBlockReturnsUnchanged() {
+    @Test public void unknownBlockIsInsertedAtEnd() {
+        String texto = "bloco estudo\n  dnd: alarmes\nrotina normal\n  seg 08:00-12:00 estudo\n";
+
+        String novo = RotinaWriter.definirBloco(texto, "academia", NivelDnd.NADA,
+                Collections.singletonList("spotify"), Collections.emptyList());
+
+        assertTrue(novo.contains("bloco estudo\n  dnd: alarmes\n"));
+        assertTrue(novo.contains("bloco academia\n"));
+        assertTrue(novo.contains("  dnd: nada\n"));
+        assertTrue(novo.contains("  libera: spotify\n"));
+        assertTrue(novo.contains("rotina normal\n  seg 08:00-12:00 estudo\n"));
+        assertTrue(novo.endsWith("\n"));
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertEquals(NivelDnd.NADA, agenda.perfil("academia").dnd);
+        assertEquals(Collections.singletonList("spotify"), agenda.perfil("academia").libera);
+        assertEquals(NivelDnd.ALARMES, agenda.perfil("estudo").dnd);
+    }
+
+    @Test public void emptyNameReturnsUnchanged() {
         String texto = "bloco estudo\n  dnd: alarmes\n";
 
-        assertEquals(texto, RotinaWriter.definirBloco(texto, "academia", NivelDnd.NADA,
+        assertEquals(texto, RotinaWriter.definirBloco(texto, "   ", NivelDnd.NADA,
                 Collections.singletonList("spotify"), Collections.emptyList()));
+    }
+
+    @Test public void insertedBlockEndsTheTextWithNewline() {
+        String texto = "bloco estudo\n  dnd: alarmes";
+
+        String novo = RotinaWriter.definirBloco(texto, "academia", NivelDnd.NADA,
+                Collections.singletonList("spotify"), Collections.emptyList());
+
+        assertTrue(novo.endsWith("\n"));
+        assertTrue(novo.contains("  dnd: alarmes\nbloco academia\n"));
     }
 
     @Test public void writesDndOnlyWhenNotNaoMexer() {

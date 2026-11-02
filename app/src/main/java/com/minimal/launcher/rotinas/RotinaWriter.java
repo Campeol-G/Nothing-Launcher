@@ -11,7 +11,7 @@ import java.util.Set;
  * The way back: changing a block from the tap screen means editing the text,
  * because the text is the single source of truth. Only that block's definition
  * is rewritten — comments, indentation and the routines stay exactly as the
- * person typed them.
+ * person typed them. A block the text does not have yet is added at the end.
  */
 public final class RotinaWriter {
 
@@ -21,24 +21,31 @@ public final class RotinaWriter {
     }
 
     /**
-     * Rewrites the definition of one block. Returns the text unchanged when the
-     * block is not in it: the caller only edits blocks the parser found, and a
-     * silent rewrite of the wrong block would be worse.
+     * Rewrites the definition of one block. When the text does not have the
+     * block yet, it is added at the end: the guided flow creates blocks by
+     * writing into the text, and a name that is not in the text is the one the
+     * person asked for.
      */
     @NonNull
     public static String definirBloco(@NonNull String texto, @NonNull String nome,
                                       @NonNull NivelDnd dnd, @NonNull List<String> libera,
                                       @NonNull List<String> esconde) {
+        String alvo = nome.trim();
+        if (alvo.isEmpty()) {
+            // A block without a name would not parse.
+            return texto;
+        }
+
         String[] linhas = texto.split("\n", -1);
         int inicio = -1;
         for (int indice = 0; indice < linhas.length; indice++) {
-            if (nomeDoBloco(linhas[indice]).equals(nome)) {
+            if (nomeDoBloco(linhas[indice]).equals(alvo)) {
                 inicio = indice;
                 break;
             }
         }
         if (inicio < 0) {
-            return texto;
+            return inserirBloco(linhas, alvo, dnd, libera, esconde);
         }
 
         int fim = inicio + 1;
@@ -78,6 +85,31 @@ public final class RotinaWriter {
         for (int indice = fim; indice < linhas.length; indice++) {
             novas.add(linhas[indice]);
         }
+        return String.join("\n", novas);
+    }
+
+    /**
+     * Adds a block the text does not have yet, at the end. The text the person
+     * typed is not reflowed: the block starts on its own line and the text ends
+     * with the newline the format expects.
+     */
+    @NonNull
+    private static String inserirBloco(@NonNull String[] linhas, @NonNull String nome,
+                                       @NonNull NivelDnd dnd, @NonNull List<String> libera,
+                                       @NonNull List<String> esconde) {
+        int ultimo = linhas.length;
+        // A text that ends with a newline splits with an empty last line.
+        if (ultimo > 0 && linhas[ultimo - 1].isEmpty()) {
+            ultimo--;
+        }
+
+        List<String> novas = new ArrayList<>(ultimo + 3);
+        for (int indice = 0; indice < ultimo; indice++) {
+            novas.add(linhas[indice]);
+        }
+        novas.add("bloco " + nome);
+        adicionarConfig(novas, dnd, libera, esconde);
+        novas.add("");
         return String.join("\n", novas);
     }
 
