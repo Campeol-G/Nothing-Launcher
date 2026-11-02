@@ -238,7 +238,7 @@
     <string name="notificacao_falhou_titulo">Routine changes could not be applied</string>
     <string name="notificacao_falhou_texto">The active schedule was kept. Fix the pending text and save again.</string>
 
-    <string name="rotinas_shizuku_ajuda">Shizuku is not installed, and without it the routines cannot suspend apps — the blocks only hide them.\n\n1. Download Shizuku from %1$s and install it.\n2. Turn on USB debugging in Developer options.\n3. Start Shizuku over ADB.\n4. Open Shizuku and authorize the launcher.</string>
+    <string name="rotinas_shizuku_ajuda">Shizuku is not available on this device, and without it the routines cannot suspend apps — the blocks only hide them.\n\n1. Download the Shizuku .apk from %1$s and install it — skip this if Shizuku is already installed.\n2. Turn on USB debugging in Developer options.\n3. Start Shizuku over ADB.\n4. Open Shizuku and authorize the launcher.</string>
     <string name="rotinas_shizuku_abrir">Open the download page</string>
 
     <!-- Actions -->

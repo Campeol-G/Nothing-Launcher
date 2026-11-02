@@ -331,7 +331,8 @@ public final class RotinasActivity extends AppCompatActivity {
         Intent abrir = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE);
         if (abrir == null) {
             // A tap that opens nothing leaves the person guessing. The steps and
-            // the release page are what turns the missing app into a next action.
+            // the release page are what turns the unavailable app into a next
+            // action.
             mostrarAjudaShizuku();
             return;
         }
