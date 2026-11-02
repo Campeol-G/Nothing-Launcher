@@ -63,6 +63,13 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
 
+                <LinearLayout
+                    android:id="@+id/rotinas_status_detalhes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
                 <FrameLayout
                     android:id="@+id/rotinas_switch"
                     android:layout_width="match_parent"

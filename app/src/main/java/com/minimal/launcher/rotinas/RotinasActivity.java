@@ -69,6 +69,7 @@ public final class RotinasActivity extends AppCompatActivity {
     private TextView salvar;
     private TextView cota;
     private LinearLayout status;
+    private LinearLayout statusDetalhes;
     private LinearLayout dia;
     private LinearLayout blocos;
     private LinearLayout rascunho;
@@ -96,6 +97,7 @@ public final class RotinasActivity extends AppCompatActivity {
         salvar = findViewById(R.id.rotinas_salvar);
         cota = findViewById(R.id.rotinas_cota);
         status = findViewById(R.id.rotinas_status);
+        statusDetalhes = findViewById(R.id.rotinas_status_detalhes);
         dia = findViewById(R.id.rotinas_dia);
         blocos = findViewById(R.id.rotinas_blocos);
         rascunho = findViewById(R.id.rotinas_rascunho);
@@ -244,27 +246,36 @@ public final class RotinasActivity extends AppCompatActivity {
 
     private void montarStatus(@NonNull Modo.Status estado) {
         status.removeAllViews();
-        status.addView(ui.option(getString(R.string.rotinas_status_dnd),
+        statusDetalhes.removeAllViews();
+        boolean completo = estado.dndAcesso && estado.alarmeExato
+                && !estado.enforcementParcial;
+        status.addView(ui.option(getString(completo
+                        ? R.string.rotinas_requisitos_full
+                        : R.string.rotinas_requisitos_atencao), "",
+                () -> statusDetalhes.setVisibility(
+                        statusDetalhes.getVisibility() == View.VISIBLE
+                                ? View.GONE : View.VISIBLE)));
+        statusDetalhes.addView(ui.option(getString(R.string.rotinas_status_dnd),
                 getString(estado.dndAcesso
                         ? R.string.rotinas_status_concedido
                         : R.string.rotinas_status_nao_concedido),
                 () -> ModoDnd.pedirAcesso(this)));
-        status.addView(ui.option(getString(R.string.rotinas_status_alarme),
+        statusDetalhes.addView(ui.option(getString(R.string.rotinas_status_alarme),
                 getString(estado.alarmeExato
                         ? R.string.rotinas_status_permitido
                         : R.string.rotinas_status_nao_permitido),
                 this::abrirAlarmeExato));
-        status.addView(ui.option(getString(R.string.rotinas_status_shizuku),
+        statusDetalhes.addView(ui.option(getString(R.string.rotinas_status_shizuku),
                 getString(estado.shizuku
                         ? R.string.rotinas_status_rodando
                         : R.string.rotinas_status_parado),
                 this::abrirShizuku));
-        status.addView(ui.option(getString(R.string.rotinas_status_acessibilidade),
+        statusDetalhes.addView(ui.option(getString(R.string.rotinas_status_acessibilidade),
                 getString(estado.acessibilidade
                         ? R.string.rotinas_state_on
                         : R.string.rotinas_state_off),
                 this::abrirAcessibilidade));
-        status.addView(linhaInfo(getString(R.string.rotinas_status_enforcement),
+        statusDetalhes.addView(linhaInfo(getString(R.string.rotinas_status_enforcement),
                 getString(estado.enforcementParcial
                         ? R.string.rotinas_status_partial
                         : R.string.rotinas_status_full)));
@@ -489,6 +500,11 @@ public final class RotinasActivity extends AppCompatActivity {
 
         if (store.ligadas()) {
             montarNavegacaoDia(hoje);
+            if (permissao.estado.ativo()) {
+                dia.addView(ui.option(getString(R.string.rotinas_pular_hoje),
+                        getString(R.string.saida_msg),
+                        () -> pedirFraseSaida(permissao)));
+            }
             if (!diaVisivel.isBefore(hoje)
                     && !diaVisivel.isAfter(hoje.plusDays(Ajustes.MAX_DIAS_FUTURO))) {
                 montarAcoesDia(ajustes);
@@ -529,6 +545,19 @@ public final class RotinasActivity extends AppCompatActivity {
             montarTela();
         });
         dia.addView(linha);
+    }
+
+    private void pedirFraseSaida(@NonNull Modo.Permissao permissao) {
+        AtritoDialog.abrir(this,
+                getString(R.string.saida_titulo, permissao.estado.perfilPrincipal),
+                getString(R.string.saida_msg),
+                getString(R.string.rotinas_frase_saida),
+                getString(R.string.saida_confirmar),
+                () -> {
+                    Modo.pular(this);
+                    recarregar();
+                    Modo.atualizar(this, this::montarTelaSeVisivel);
+                });
     }
 
     /** What the viewed date allows: a snapshot edit, a swap, or only a look. */
@@ -895,9 +924,13 @@ public final class RotinasActivity extends AppCompatActivity {
     }
 
     private void confirmarPausa(@NonNull LocalDate inicio, @NonNull LocalDate fim) {
+        Agenda agenda = store.agendaAtiva();
+        if (agenda.blocosUsados().isEmpty()) {
+            mostrarPausaSemBlocos(inicio, fim);
+            return;
+        }
         LocalDate hoje = LocalDate.now();
         String erro = PausaRegras.validarCriacao(inicio, fim, hoje, store.anteriorFimPausa());
-        Agenda agenda = store.agendaAtiva();
         if (erro == null && DiferencaRotinas.iguais(
                 agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
             erro = "Pause routine must differ from the normal one";
@@ -924,6 +957,19 @@ public final class RotinasActivity extends AppCompatActivity {
                     Modo.invalidarCache();
                     Modo.atualizar(this, this::recarregarSeVisivel);
                     recarregar();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void mostrarPausaSemBlocos(@NonNull LocalDate inicio, @NonNull LocalDate fim) {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.rotinas_pausa_sem_blocos)
+                .setPositiveButton(R.string.rotinas_pausa_criar_blocos, (d, which) -> {
+                    String pausaInicioIso = inicio.toString();
+                    String pausaFimIso = fim.toString();
+                    Toast.makeText(this, R.string.rotinas_assistente_pendente,
+                            Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();

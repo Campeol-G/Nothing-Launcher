@@ -149,6 +149,8 @@
     <string name="rotinas_status_nao_permitido">Not allowed — blocks may start late</string>
     <string name="rotinas_status_rodando">Running</string>
     <string name="rotinas_status_parado">Not running — accessibility fallback</string>
+    <string name="rotinas_requisitos_full">Requirements: full</string>
+    <string name="rotinas_requisitos_atencao">Requirements: needs attention</string>
     <string name="rotinas_switch_titulo">Routines enabled</string>
     <string name="rotinas_switch_resumo">%1$d blocks · %2$s</string>
     <string name="rotinas_dia_titulo">Today</string>
@@ -160,6 +162,7 @@
     <string name="rotinas_dia_de_ontem">%1$s · from yesterday</string>
     <string name="rotinas_dia_ate_amanha">%1$s · until tomorrow</string>
     <string name="rotinas_dia_rascunho">Showing the active schedule. Pending changes apply tomorrow.</string>
+    <string name="rotinas_pular_hoje">Skip today</string>
     <string name="rotinas_editor_titulo">Schedule text</string>
     <string name="rotinas_salvar">Save changes</string>
     <string name="rotinas_salvo_amanha">Changes apply tomorrow at 00:00</string>
@@ -191,6 +194,9 @@
     <string name="rotinas_pausa_estender_msg">The pause will run until %1$s.</string>
     <string name="rotinas_pausa_dia">1 day</string>
     <string name="rotinas_pausa_dias">%1$d days</string>
+    <string name="rotinas_pausa_sem_blocos">No blocks yet — create blocks first</string>
+    <string name="rotinas_pausa_criar_blocos">Create blocks first</string>
+    <string name="rotinas_assistente_pendente">Setup assistant arrives in Task 8</string>
     <string name="rotinas_voltar_titulo">Unsaved changes</string>
     <string name="rotinas_voltar_msg">Save the changes to the schedule text?</string>
     <string name="atrito_contagem">%1$s\n\n%2$d s</string>
