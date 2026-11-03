@@ -142,6 +142,19 @@
             android:windowSoftInputMode="adjustNothing" />
 
         <!--
+          The guided setup: the way the schedule is written now. It has no
+          keyboard of its own — every choice is a picker — so it reserves no
+          space for one.
+        -->
+        <activity
+            android:name=".rotinas.RotinasAssistenteActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
+        <!--
           Without CATEGORY_LAUNCHER, on purpose: that is what keeps it out of the app
           list and out of search, which list whatever has that category. The system
           shortcut reaches it by explicit intent.

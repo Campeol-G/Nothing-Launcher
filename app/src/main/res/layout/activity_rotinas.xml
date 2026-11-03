@@ -75,6 +75,18 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
 
+                <!--
+                  The guided setup. The schedule text is not on this screen:
+                  it is the storage format and the import/export format, and the
+                  assistant is how it is written.
+                -->
+                <LinearLayout
+                    android:id="@+id/rotinas_assistente"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/rotinas_hint_padding" />
+
                 <TextView
                     android:id="@+id/rotinas_dia_titulo"
                     android:layout_width="match_parent"
@@ -98,58 +110,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingTop="@dimen/rotinas_hint_padding" />
-
-                <TextView
-                    android:id="@+id/rotinas_editor_titulo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:paddingTop="@dimen/rotinas_section_gap"
-                    android:text="@string/rotinas_editor_titulo"
-                    android:textSize="@dimen/settings_row_size" />
-
-                <!--
-                  No background and no cursor drawable, like the search bar: the app
-                  has no themed widgets, and an underline from the platform theme
-                  would be the only element on screen that belongs to another design.
-                -->
-                <EditText
-                    android:id="@+id/rotinas_texto"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@null"
-                    android:gravity="top|start"
-                    android:importantForAutofill="no"
-                    android:inputType="textMultiLine|textNoSuggestions"
-                    android:minLines="8"
-                    android:overScrollMode="never"
-                    android:paddingTop="@dimen/rotinas_hint_padding"
-                    android:paddingBottom="@dimen/rotinas_hint_padding"
-                    android:scrollbars="vertical"
-                    android:textCursorDrawable="@null"
-                    android:textSize="@dimen/settings_row_size" />
-
-                <TextView
-                    android:id="@+id/rotinas_erros"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:paddingTop="@dimen/rotinas_hint_padding"
-                    android:textSize="@dimen/settings_summary_size"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/rotinas_salvar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingTop="18dp"
-                    android:paddingBottom="18dp"
-                    android:text="@string/rotinas_salvar"
-                    android:textSize="@dimen/settings_row_size" />
 
                 <TextView
                     android:id="@+id/rotinas_blocos_titulo"

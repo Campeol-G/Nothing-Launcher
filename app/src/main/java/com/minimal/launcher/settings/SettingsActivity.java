@@ -30,7 +30,6 @@ import com.minimal.launcher.rotinas.RotinasStore;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 /**
  * Settings inside the launcher, in the same style: text only, no icons.
@@ -42,10 +41,6 @@ public final class SettingsActivity extends AppCompatActivity {
 
   /** The file is chosen by the person, outside the app: the backup survives any
    *  device cleanup. */
-  private final ActivityResultLauncher<String> exportLauncher =
-      registerForActivityResult(new ActivityResultContracts.CreateDocument("text/plain"),
-          this::writeBackup);
-
   private final ActivityResultLauncher<String[]> importLauncher =
       registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::readBackup);
 
@@ -197,31 +192,14 @@ public final class SettingsActivity extends AppCompatActivity {
           recreate();
         }));
 
-    rows.addView(ui.option(getString(R.string.settings_export_title),
-        getString(R.string.settings_export_summary),
-        () -> exportLauncher.launch("nothing-launcher.txt")));
-
+    // The export lives with the routine it belongs to: the setup assistant
+    // writes the file after the review, where the schedule is shown.
     rows.addView(ui.option(getString(R.string.settings_import_title),
         getString(R.string.settings_import_summary),
         () -> importLauncher.launch(new String[] {"text/plain", "application/octet-stream", "*/*"})));
   }
 
   // ---------------------------------------------------------------- backup
-
-  private void writeBackup(@Nullable Uri file) {
-    if (file == null) {
-      return;
-    }
-    try (OutputStream out = getContentResolver().openOutputStream(file)) {
-      if (out == null) {
-        throw new IOException("no stream");
-      }
-      PrefsBackup.exportTo(this, out);
-      notify(R.string.settings_export_done);
-    } catch (IOException e) {
-      notify(R.string.settings_export_failed);
-    }
-  }
 
   private void readBackup(@Nullable Uri file) {
     if (file == null) {

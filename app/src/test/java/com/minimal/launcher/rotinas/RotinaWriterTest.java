@@ -4,8 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.time.DayOfWeek;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 
 import org.junit.Test;
@@ -178,6 +180,91 @@ public class RotinaWriterTest {
                 NivelDnd.NAO_MEXER, nomes, Collections.emptyList());
 
         assertTrue(novo.contains("  libera: app que não existe, outro\n"));
+    }
+
+    @Test public void defineRotinaSubstituiAsEntradasDaSecao() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "rotina normal\n  seg 08:00-12:00 estudo\n  ter 09:00-11:00 estudo\n"
+                + "rotina pausa\n  sab 23:00-07:00 estudo\n";
+
+        List<Rotina> novas = Collections.singletonList(
+                new Rotina(EnumSet.of(DayOfWeek.MONDAY), 8 * 60, 13 * 60, "estudo"));
+        String novo = RotinaWriter.definirRotina(texto, "normal", novas);
+
+        assertTrue(novo.contains("rotina normal\n  seg 08:00-13:00 estudo\n"));
+        assertFalse(novo.contains("ter 09:00-11:00"));
+        assertTrue(novo.contains("rotina pausa\n  sab 23:00-07:00 estudo\n"));
+        assertTrue(novo.contains("bloco estudo\n  dnd: alarmes\n"));
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertEquals(1, agenda.normal().size());
+        assertEquals(780, agenda.normal().get(0).fimMin);
+    }
+
+    @Test public void defineRotinaCriaASecaoQuandoFalta() {
+        String texto = "bloco estudo\n  dnd: alarmes\n";
+
+        List<Rotina> novas = Collections.singletonList(
+                new Rotina(EnumSet.of(DayOfWeek.SATURDAY), 23 * 60, 7 * 60, "estudo"));
+        String novo = RotinaWriter.definirRotina(texto, "pausa", novas);
+
+        assertTrue(novo.contains("rotina pausa\n  sab 23:00-07:00 estudo\n"));
+        assertTrue(novo.contains("bloco estudo\n  dnd: alarmes\n"));
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertEquals(1, agenda.pausa().size());
+    }
+
+    @Test public void defineRotinaEsvaziaASecaoQuandoAListaVemVazia() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "rotina normal\n  seg 08:00-12:00 estudo\n";
+
+        String novo = RotinaWriter.definirRotina(texto, "normal", Collections.emptyList());
+
+        assertFalse(novo.contains("seg 08:00-12:00"));
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertTrue(agenda.normal().isEmpty());
+        assertEquals(1, agenda.perfis().size());
+    }
+
+    @Test public void defineRotinaEscreveEntradaSemDiasComoTodoODia() {
+        String texto = "bloco estudo\n  dnd: alarmes\n";
+
+        List<Rotina> novas = Collections.singletonList(
+                new Rotina(Dias.TODOS, 8 * 60, 12 * 60, "estudo"));
+        String novo = RotinaWriter.definirRotina(texto, "normal", novas);
+
+        assertTrue(novo.contains("rotina normal\n  08:00-12:00 estudo\n"));
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertEquals(Dias.TODOS, agenda.normal().get(0).dias);
+    }
+
+    @Test public void defineRotinaNaoMexeEmOutraSecaoNemEmComentarios() {
+        String texto = "# minhas rotinas\n"
+                + "bloco estudo\n  dnd: alarmes\n"
+                + "rotina normal\n  seg 08:00-12:00 estudo\n"
+                + "rotina pausa\n  sab 23:00-07:00 estudo\n";
+
+        String novo = RotinaWriter.definirRotina(texto, "pausa", Collections.emptyList());
+
+        assertTrue(novo.contains("# minhas rotinas\n"));
+        assertTrue(novo.contains("bloco estudo\n  dnd: alarmes\n"));
+        assertTrue(novo.contains("rotina normal\n  seg 08:00-12:00 estudo\n"));
+        assertFalse(novo.contains("sab 23:00-07:00"));
+    }
+
+    @Test public void defineRotinaDesconhecidaNaoMudaOTexto() {
+        String texto = "bloco estudo\n  dnd: alarmes\n";
+
+        List<Rotina> novas = Collections.singletonList(
+                new Rotina(EnumSet.of(DayOfWeek.MONDAY), 8 * 60, 12 * 60, "estudo"));
+        assertEquals(texto, RotinaWriter.definirRotina(texto, "outra", novas));
     }
 
     @Test public void outputIsStillParsed() {

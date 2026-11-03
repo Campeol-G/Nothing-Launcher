@@ -89,6 +89,147 @@ public final class RotinaWriter {
     }
 
     /**
+     * Rewrites one routine section ("normal" or "pausa") with the given
+     * entries. The blocks, the comments and the other section stay exactly as
+     * they were: only the lines of that section are replaced. A section the
+     * text does not have yet is created; an unknown section name changes
+     * nothing.
+     */
+    @NonNull
+    public static String definirRotina(@NonNull String texto, @NonNull String secao,
+                                       @NonNull List<Rotina> entradas) {
+        String alvo = NivelDnd.semAcento(secao);
+        if (!"normal".equals(alvo) && !"pausa".equals(alvo)) {
+            return texto;
+        }
+        String[] linhas = texto.split("\n", -1);
+        int inicio = -1;
+        for (int indice = 0; indice < linhas.length; indice++) {
+            if (alvo.equals(nomeDaRotina(linhas[indice]))) {
+                inicio = indice;
+                break;
+            }
+        }
+        List<String> novas = new ArrayList<>(entradas.size());
+        for (Rotina entrada : entradas) {
+            novas.add(linhaDe(entrada));
+        }
+        if (inicio < 0) {
+            return criarSecao(linhas, alvo, novas);
+        }
+
+        int fim = inicio + 1;
+        while (fim < linhas.length && !ehCabecalho(linhas[fim])) {
+            fim++;
+        }
+        List<String> resultado = new ArrayList<>(linhas.length + novas.size());
+        for (int indice = 0; indice <= inicio; indice++) {
+            resultado.add(linhas[indice]);
+        }
+        int primeira = -1;
+        for (int indice = inicio + 1; indice < fim; indice++) {
+            String limpa = linhas[indice].trim();
+            if (limpa.isEmpty() || limpa.startsWith("#")) {
+                resultado.add(linhas[indice]);
+                continue;
+            }
+            if (primeira < 0) {
+                primeira = resultado.size();
+            }
+        }
+        if (primeira < 0) {
+            primeira = resultado.size();
+        }
+        resultado.addAll(primeira, novas);
+        for (int indice = fim; indice < linhas.length; indice++) {
+            resultado.add(linhas[indice]);
+        }
+        return String.join("\n", resultado);
+    }
+
+    /** One schedule line, the way the format writes it. */
+    @NonNull
+    static String linhaDe(@NonNull Rotina entrada) {
+        String dias = Dias.texto(entrada.dias);
+        String horas = Minutos.texto(entrada.inicioMin) + "-" + Minutos.texto(entrada.fimMin);
+        return "  " + (dias.isEmpty() ? "" : dias + " ") + horas + " " + entrada.perfil;
+    }
+
+    /**
+     * The routine a header line opens, or an empty string when the line is not
+     * a routine header. The name is read the way the parser reads it.
+     */
+    @NonNull
+    private static String nomeDaRotina(@NonNull String linha) {
+        String limpa = linha.trim();
+        if (!comecaComPalavra(limpa, "rotina")) {
+            return "";
+        }
+        return NivelDnd.semAcento(limpa.substring("rotina".length()));
+    }
+
+    /** Is this line the header of a block or of a routine? */
+    private static boolean ehCabecalho(@NonNull String linha) {
+        String limpa = linha.trim();
+        return comecaComPalavra(limpa, "bloco") || comecaComPalavra(limpa, "rotina");
+    }
+
+    /** The word, alone or followed by a space — the way the format reads it. */
+    private static boolean comecaComPalavra(@NonNull String linha, @NonNull String palavra) {
+        if (linha.length() < palavra.length()
+                || !linha.regionMatches(true, 0, palavra, 0, palavra.length())) {
+            return false;
+        }
+        return linha.length() == palavra.length()
+                || Character.isWhitespace(linha.charAt(palavra.length()));
+    }
+
+    /**
+     * A section the text does not have yet: the normal routine goes before the
+     * pause one, so the file keeps the order it reads best in. The text always
+     * ends with the newline the format expects.
+     */
+    @NonNull
+    private static String criarSecao(@NonNull String[] linhas, @NonNull String secao,
+                                     @NonNull List<String> novas) {
+        List<String> resultado = new ArrayList<>(linhas.length + novas.size() + 2);
+        if ("normal".equals(secao)) {
+            int pausa = -1;
+            for (int indice = 0; indice < linhas.length; indice++) {
+                if ("pausa".equals(nomeDaRotina(linhas[indice]))) {
+                    pausa = indice;
+                    break;
+                }
+            }
+            if (pausa >= 0) {
+                for (int indice = 0; indice < pausa; indice++) {
+                    resultado.add(linhas[indice]);
+                }
+                resultado.add("rotina " + secao);
+                resultado.addAll(novas);
+                resultado.add("");
+                for (int indice = pausa; indice < linhas.length; indice++) {
+                    resultado.add(linhas[indice]);
+                }
+                return String.join("\n", resultado);
+            }
+        }
+        for (String linha : linhas) {
+            resultado.add(linha);
+        }
+        while (!resultado.isEmpty() && resultado.get(resultado.size() - 1).trim().isEmpty()) {
+            resultado.remove(resultado.size() - 1);
+        }
+        if (!resultado.isEmpty()) {
+            resultado.add("");
+        }
+        resultado.add("rotina " + secao);
+        resultado.addAll(novas);
+        resultado.add("");
+        return String.join("\n", resultado);
+    }
+
+    /**
      * Adds a block the text does not have yet, at the end. The text the person
      * typed is not reflowed: the block starts on its own line and the text ends
      * with the newline the format expects.

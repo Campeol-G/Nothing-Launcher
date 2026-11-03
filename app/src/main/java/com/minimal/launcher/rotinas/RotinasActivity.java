@@ -8,9 +8,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -18,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -46,7 +43,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -54,11 +50,12 @@ import java.util.Set;
 
 /**
  * The routines screen: health and controls at the top, the day as a preview,
- * the schedule text and its blocks, and the pending draft at the bottom.
+ * the blocks, and the pending changes.
  *
- * <p>The text is saved only by an explicit tap. A routine change is a deliberate
- * act, and a screen that saves on the way out turns a cancelled back gesture into
- * a change that takes effect at midnight.
+ * <p>The schedule text is not on this screen: it is the storage format and the
+ * import/export format, and the setup assistant is how it is written. Every
+ * change the person makes here is made by the assistant, which saves through
+ * the same paths this app always used.
  */
 public final class RotinasActivity extends AppCompatActivity {
 
@@ -95,15 +92,13 @@ public final class RotinasActivity extends AppCompatActivity {
 
     private SettingsUi ui;
     private RotinasStore store;
+    /** The schedule in force, as a snapshot: the draft display compares against it. */
     private String salvo = "";
     private LocalDate diaVisivel;
 
-    private EditText texto;
     private TextView aviso;
     private TextView diaTitulo;
     private TextView diaResumo;
-    private TextView erros;
-    private TextView salvar;
     private TextView cota;
     private LinearLayout status;
     private LinearLayout statusDetalhes;
@@ -111,6 +106,7 @@ public final class RotinasActivity extends AppCompatActivity {
     private LinearLayout blocos;
     private LinearLayout rascunho;
     private LinearLayout pausa;
+    private LinearLayout assistente;
     private FrameLayout switchHost;
     private RecentsGesture recentsGesture;
 
@@ -126,12 +122,9 @@ public final class RotinasActivity extends AppCompatActivity {
 
         EdgeGestureLayout root = findViewById(R.id.root);
         ViewGroup previewHost = findViewById(R.id.preview_host);
-        texto = findViewById(R.id.rotinas_texto);
         aviso = findViewById(R.id.rotinas_aviso);
         diaTitulo = findViewById(R.id.rotinas_dia_titulo);
         diaResumo = findViewById(R.id.rotinas_dia_resumo);
-        erros = findViewById(R.id.rotinas_erros);
-        salvar = findViewById(R.id.rotinas_salvar);
         cota = findViewById(R.id.rotinas_cota);
         status = findViewById(R.id.rotinas_status);
         statusDetalhes = findViewById(R.id.rotinas_status_detalhes);
@@ -139,12 +132,10 @@ public final class RotinasActivity extends AppCompatActivity {
         blocos = findViewById(R.id.rotinas_blocos);
         rascunho = findViewById(R.id.rotinas_rascunho);
         pausa = findViewById(R.id.rotinas_pausa);
+        assistente = findViewById(R.id.rotinas_assistente);
         switchHost = findViewById(R.id.rotinas_switch);
 
-        // The keyboard is reserved here, not with adjustResize: the window stays
-        // edge to edge on every screen of this app, and the text being written
-        // must not end up under the keys.
-        ThemeHelper.applyInsets(this, root, 26, 30, 18, null, true);
+        ThemeHelper.applyInsets(this, root, 26, 30, 18);
         ThemeHelper.applySystemBars(this);
         ThemeHelper.paint(this, root, false);
         aplicarTipografia();
@@ -153,25 +144,9 @@ public final class RotinasActivity extends AppCompatActivity {
         recentsGesture = new RecentsGesture(this, root, previewHost);
         recentsGesture.bind();
 
-        salvo = store.textoParaEditar();
-        texto.setText(salvo);
-        texto.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                atualizarEditor();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
+        salvo = store.ativa();
 
         aviso.setOnClickListener(v -> Modo.atualizar(this, this::montarTelaSeVisivel));
-        salvar.setOnClickListener(v -> salvar(null));
 
         montarTela();
     }
@@ -181,31 +156,9 @@ public final class RotinasActivity extends AppCompatActivity {
         super.onResume();
         recentsGesture.bind();
         recentsGesture.reset();
-        sincronizarTexto();
         // Access and enforcement can change in the system settings while this
         // screen is stopped: the status board is rebuilt from the source.
         montarTela();
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (!alterado()) {
-            super.onBackPressed();
-            return;
-        }
-        final AlertDialog dialogo = new AlertDialog.Builder(this)
-                .setTitle(R.string.rotinas_voltar_titulo)
-                .setMessage(R.string.rotinas_voltar_msg)
-                .setPositiveButton(R.string.action_save, null)
-                .setNegativeButton(R.string.action_discard, (d, which) -> finish())
-                .setNeutralButton(R.string.action_cancel, null)
-                .create();
-        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> salvar(() -> {
-                    dialogo.dismiss();
-                    finish();
-                })));
-        dialogo.show();
     }
 
     /** Font and color for the fixed tree; the rows born later bring their own. */
@@ -216,9 +169,7 @@ public final class RotinasActivity extends AppCompatActivity {
         int foreground = ThemeHelper.getHomeForegroundColor(this);
         int[] ids = {
                 R.id.rotinas_aviso, R.id.rotinas_dia_titulo, R.id.rotinas_dia_resumo,
-                R.id.rotinas_editor_titulo,
-                R.id.rotinas_erros, R.id.rotinas_blocos_titulo, R.id.rotinas_cota,
-                R.id.rotinas_texto, R.id.rotinas_salvar};
+                R.id.rotinas_blocos_titulo, R.id.rotinas_cota};
         for (int id : ids) {
             TextView view = findViewById(id);
             view.setTypeface(FontCombo.getInterfaceFont(this));
@@ -226,26 +177,9 @@ public final class RotinasActivity extends AppCompatActivity {
         }
 
         for (int id : new int[]{R.id.rotinas_aviso, R.id.rotinas_dia_resumo,
-                R.id.rotinas_erros, R.id.rotinas_cota}) {
+                R.id.rotinas_cota}) {
             findViewById(id).setAlpha(0.7f);
         }
-        salvar.setAlpha(0.4f);
-    }
-
-    /**
-     * A draft can be promoted, or a block saved, while this screen is stopped.
-     * Only an untouched field is reloaded: what the person typed by hand wins.
-     */
-    private void sincronizarTexto() {
-        String doStore = store.textoParaEditar();
-        if (!alterado() && !doStore.equals(salvo)) {
-            salvo = doStore;
-            texto.setText(doStore);
-        }
-    }
-
-    private boolean alterado() {
-        return !texto.getText().toString().equals(salvo);
     }
 
     /** Everything that depends on the stored state, not on the field being typed. */
@@ -253,30 +187,24 @@ public final class RotinasActivity extends AppCompatActivity {
         Modo.Permissao permissao = Modo.agora(this);
         montarStatus(permissao.status);
         montarSwitch();
+        montarAssistente();
         montarDia(permissao);
         montarBlocos();
         montarCota();
         montarRascunho();
         montarPausa();
-        atualizarEditor();
     }
 
-    /** The field and its footer: parser errors and the save state. */
-    private void atualizarEditor() {
-        String atual = texto.getText().toString();
-        Agenda agenda = RotinaParser.parse(atual);
-        if (agenda.erros().isEmpty()) {
-            erros.setVisibility(View.GONE);
-        } else {
-            erros.setVisibility(View.VISIBLE);
-            erros.setText(TextUtils.join("\n", agenda.erros()));
-        }
-
-        boolean pode = !atual.equals(salvo) && agenda.erros().isEmpty();
-        salvar.setEnabled(pode);
-        salvar.setAlpha(pode ? 1f : 0.4f);
-        salvar.setClickable(pode);
-        salvar.setFocusable(pode);
+    /**
+     * The way the schedule is written now: the assistant, which asks for every
+     * choice instead of taking a typed text.
+     */
+    private void montarAssistente() {
+        assistente.removeAllViews();
+        assistente.addView(ui.option(getString(R.string.rotinas_assistente_titulo),
+                getString(R.string.rotinas_assistente_linha_resumo),
+                () -> startActivity(RotinasAssistenteActivity.intent(this,
+                        RotinasAssistenteActivity.ETAPA_BLOCKS, null, null))));
     }
 
     // --------------------------------------------------------------- status
@@ -1221,119 +1149,7 @@ public final class RotinasActivity extends AppCompatActivity {
      */
     @NonNull
     private String textoComRotina(@NonNull String texto, @NonNull List<Rotina> novas) {
-        String[] linhas = texto.split("\n", -1);
-        List<String> novasLinhas = new ArrayList<>(novas.size());
-        for (Rotina entrada : novas) {
-            novasLinhas.add(linhaRotina(entrada));
-        }
-
-        int inicio = -1;
-        for (int i = 0; i < linhas.length; i++) {
-            if (ehRotina(linhas[i], "normal")) {
-                inicio = i;
-                break;
-            }
-        }
-        if (inicio < 0) {
-            return textoComRotinaNova(linhas, novasLinhas);
-        }
-
-        int fim = inicio + 1;
-        while (fim < linhas.length && !ehCabecalho(linhas[fim])) {
-            fim++;
-        }
-        List<String> resultado = new ArrayList<>(linhas.length + novasLinhas.size());
-        for (int i = 0; i <= inicio; i++) {
-            resultado.add(linhas[i]);
-        }
-        int primeira = -1;
-        for (int i = inicio + 1; i < fim; i++) {
-            String limpa = linhas[i].trim();
-            if (limpa.isEmpty() || limpa.startsWith("#")) {
-                resultado.add(linhas[i]);
-                continue;
-            }
-            if (primeira < 0) {
-                primeira = resultado.size();
-            }
-        }
-        if (primeira < 0) {
-            primeira = resultado.size();
-        }
-        resultado.addAll(primeira, novasLinhas);
-        for (int i = fim; i < linhas.length; i++) {
-            resultado.add(linhas[i]);
-        }
-        return String.join("\n", resultado);
-    }
-
-    /** The text that had no normal routine: one is written before the pause. */
-    @NonNull
-    private String textoComRotinaNova(@NonNull String[] linhas,
-                                      @NonNull List<String> novasLinhas) {
-        List<String> resultado = new ArrayList<>(linhas.length + novasLinhas.size() + 3);
-        int pausa = -1;
-        for (int i = 0; i < linhas.length; i++) {
-            if (ehRotina(linhas[i], "pausa")) {
-                pausa = i;
-                break;
-            }
-        }
-        if (pausa < 0) {
-            resultado.addAll(Arrays.asList(linhas));
-            while (!resultado.isEmpty()
-                    && resultado.get(resultado.size() - 1).trim().isEmpty()) {
-                resultado.remove(resultado.size() - 1);
-            }
-            resultado.add("");
-            resultado.add("rotina normal");
-            resultado.addAll(novasLinhas);
-            return String.join("\n", resultado);
-        }
-        for (int i = 0; i < pausa; i++) {
-            resultado.add(linhas[i]);
-        }
-        resultado.add("rotina normal");
-        resultado.addAll(novasLinhas);
-        resultado.add("");
-        for (int i = pausa; i < linhas.length; i++) {
-            resultado.add(linhas[i]);
-        }
-        return String.join("\n", resultado);
-    }
-
-    /** One schedule line, the way the text writes it. */
-    @NonNull
-    private static String linhaRotina(@NonNull Rotina entrada) {
-        String dias = Dias.texto(entrada.dias);
-        String horas = Minutos.texto(entrada.inicioMin) + "-"
-                + Minutos.texto(entrada.fimMin);
-        return "  " + (dias.isEmpty() ? "" : dias + " ") + horas + " " + entrada.perfil;
-    }
-
-    /** Is this the header of the routine with this name? */
-    private static boolean ehRotina(@NonNull String linha, @NonNull String nome) {
-        String limpa = linha.trim();
-        if (!comecaComPalavra(limpa, "rotina")) {
-            return false;
-        }
-        return NivelDnd.semAcento(limpa.substring("rotina".length())).equals(nome);
-    }
-
-    /** Is this the header of a block or of a routine? */
-    private static boolean ehCabecalho(@NonNull String linha) {
-        String limpa = linha.trim();
-        return comecaComPalavra(limpa, "bloco") || comecaComPalavra(limpa, "rotina");
-    }
-
-    /** The word, alone or followed by a space — the way the format reads it. */
-    private static boolean comecaComPalavra(@NonNull String linha, @NonNull String palavra) {
-        if (linha.length() < palavra.length()
-                || !linha.regionMatches(true, 0, palavra, 0, palavra.length())) {
-            return false;
-        }
-        return linha.length() == palavra.length()
-                || Character.isWhitespace(linha.charAt(palavra.length()));
+        return RotinaWriter.definirRotina(texto, "normal", novas);
     }
 
     /** Swaps the day with a picked one, always for those days only. */
@@ -1410,11 +1226,11 @@ public final class RotinasActivity extends AppCompatActivity {
         if (agenda.perfis().isEmpty()) {
             blocos.addView(ui.label(getString(R.string.rotinas_sem_blocos),
                     R.dimen.settings_summary_size, true));
-            // The assistant that writes the routine comes later: until then the
-            // entry only says so, instead of leading to a screen that is not there.
+            // The routine is written by the assistant: it is the one path that
+            // builds it without free text.
             blocos.addView(ui.option(getString(R.string.rotinas_rotina_criar), "",
-                    () -> Toast.makeText(this, R.string.rotinas_assistente_pendente,
-                            Toast.LENGTH_SHORT).show()));
+                    () -> startActivity(RotinasAssistenteActivity.intent(this,
+                            RotinasAssistenteActivity.ETAPA_NORMAL, null, null))));
             blocos.addView(ui.option(getString(R.string.rotinas_bloco_novo), "", novoBloco));
             return;
         }
@@ -1485,6 +1301,14 @@ public final class RotinasActivity extends AppCompatActivity {
             rascunho.addView(ui.label(getString(R.string.rotinas_rascunho_em,
                             dataDoRascunho()), R.dimen.settings_summary_size, true));
         }
+        // The pending change is a schedule like any other: it is shown as
+        // structure, against the schedule that is in force until midnight.
+        Agenda pendente = store.agendaRascunho();
+        Agenda emVigor = RotinaParser.parse(salvo);
+        rascunho.addView(ui.label(getString(R.string.rotinas_rascunho_resumo,
+                        pendente.perfis().size(), pendente.normal().size(),
+                        emVigor.perfis().size(), emVigor.normal().size()),
+                R.dimen.settings_summary_size, true));
         rascunho.addView(ui.option(getString(R.string.rotinas_rascunho_descartar), "",
                 this::confirmarDescarte));
     }
@@ -1601,10 +1425,11 @@ public final class RotinasActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setMessage(R.string.rotinas_pausa_sem_blocos)
                 .setPositiveButton(R.string.rotinas_pausa_criar_blocos, (d, which) -> {
-                    String pausaInicioIso = inicio.toString();
-                    String pausaFimIso = fim.toString();
-                    Toast.makeText(this, R.string.rotinas_assistente_pendente,
-                            Toast.LENGTH_SHORT).show();
+                    // The dates survive the detour: the assistant opens on the
+                    // blocks and keeps them for the pause step.
+                    startActivity(RotinasAssistenteActivity.intent(this,
+                            RotinasAssistenteActivity.ETAPA_BLOCKS,
+                            inicio.toString(), fim.toString()));
                 })
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();
@@ -1705,10 +1530,9 @@ public final class RotinasActivity extends AppCompatActivity {
 
     // ---------------------------------------------------------------- save
 
-    /** Reloads the editable text and every section that depends on the store. */
+    /** Reloads every section that depends on the store. */
     private void recarregar() {
-        salvo = store.textoParaEditar();
-        texto.setText(salvo);
+        salvo = store.ativa();
         montarTela();
     }
 
@@ -1719,61 +1543,10 @@ public final class RotinasActivity extends AppCompatActivity {
         }
     }
 
-    /** Same refresh without touching the field the person may be typing in. */
+    /** Same refresh, without the round trip through the store. */
     private void montarTelaSeVisivel() {
         if (!isFinishing() && !isDestroyed()) {
             montarTela();
-        }
-    }
-
-    /**
-     * Saves the field. With routines on, the wait-and-phrase dialog stands
-     * between the tap and the write; {@code aoSalvar} runs only when the text
-     * is stored. Nothing is written on validation errors or on cancel.
-     */
-    private void salvar(@Nullable Runnable aoSalvar) {
-        String atual = texto.getText().toString();
-        if (atual.equals(salvo)) {
-            if (aoSalvar != null) {
-                aoSalvar.run();
-            }
-            return;
-        }
-        String erro = Modo.validarRotina(this, atual);
-        if (erro != null) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.rotinas_salvar_erro)
-                    .setMessage(erro)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
-            return;
-        }
-        if (!store.ligadas()) {
-            gravar(atual, aoSalvar);
-            return;
-        }
-        pedirFraseRotina(() -> gravar(atual, aoSalvar));
-    }
-
-    /** The write itself, after validation and after any friction. */
-    private void gravar(@NonNull String atual, @Nullable Runnable aoSalvar) {
-        Modo.ResultadoSalvar resultado = Modo.salvarRotina(this, atual);
-        if (!resultado.ok) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.rotinas_salvar_erro)
-                    .setMessage(resultado.erro)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
-            return;
-        }
-        salvo = atual;
-        Toast.makeText(this, resultado.valeAmanha
-                ? R.string.rotinas_salvo_amanha
-                : R.string.rotinas_salvo_agora, Toast.LENGTH_SHORT).show();
-        recarregar();
-        Modo.atualizar(this, this::montarTelaSeVisivel);
-        if (aoSalvar != null) {
-            aoSalvar.run();
         }
     }
 }
