@@ -267,6 +267,50 @@ public class RotinaWriterTest {
         assertEquals(texto, RotinaWriter.definirRotina(texto, "outra", novas));
     }
 
+    @Test public void defineRotinaNaoMexeEmTextoQueJaDizOMesmo() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "rotina normal\n  seg 08:00-12:00 estudo\n";
+
+        List<Rotina> novas = Collections.singletonList(
+                new Rotina(EnumSet.of(DayOfWeek.MONDAY), 8 * 60, 12 * 60, "estudo"));
+        assertEquals(texto, RotinaWriter.definirRotina(texto, "normal", novas));
+    }
+
+    @Test public void defineRotinaNaoReescreveUmTextoNaoCanônico() {
+        // The text writes the hour and the days its own way: it says the same
+        // routine, and rewriting it would be a change nobody asked for.
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "rotina normal\n  seg,ter 8:00-12:00 estudo\n";
+
+        List<Rotina> novas = Collections.singletonList(
+                new Rotina(EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+                        8 * 60, 12 * 60, "estudo"));
+        assertEquals(texto, RotinaWriter.definirRotina(texto, "normal", novas));
+    }
+
+    @Test public void defineRotinaReescreveQuandoAEntradaMuda() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "rotina normal\n  seg,ter 8:00-12:00 estudo\n";
+
+        List<Rotina> novas = Collections.singletonList(
+                new Rotina(EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+                        8 * 60, 13 * 60, "estudo"));
+        String novo = RotinaWriter.definirRotina(texto, "normal", novas);
+
+        assertTrue(novo.contains("rotina normal\n  seg-ter 08:00-13:00 estudo\n"));
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertEquals(1, agenda.normal().size());
+        assertEquals(780, agenda.normal().get(0).fimMin);
+    }
+
+    @Test public void defineRotinaNaoCriaSecaoVaziaParaUmaRotinaVazia() {
+        String texto = "bloco estudo\n  dnd: alarmes\n";
+
+        assertEquals(texto, RotinaWriter.definirRotina(texto, "pausa", Collections.emptyList()));
+    }
+
     @Test public void outputIsStillParsed() {
         String texto = "bloco estudo\n  dnd: alarmes\n"
                 + "rotina normal\n  seg-sex 08:00-12:00 estudo\n";

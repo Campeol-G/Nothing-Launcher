@@ -217,14 +217,12 @@
     <string name="rotinas_assistente_blocos_dica">A block is a set of apps and a Do Not Disturb level. Tap one to change it.</string>
     <string name="rotinas_assistente_normal_dica">When the day runs as usual.</string>
     <string name="rotinas_assistente_pausa_dica">What runs while the pause lasts. It may stay empty.</string>
-    <string name="rotinas_assistente_adicionar">Add entry</string>
     <string name="rotinas_assistente_dias">Days</string>
     <string name="rotinas_assistente_dias_todos">every day</string>
     <string name="rotinas_assistente_datas_titulo">Pause dates</string>
     <string name="rotinas_assistente_pausa_inicio">Starts</string>
     <string name="rotinas_assistente_pausa_fim">Ends</string>
     <string name="rotinas_assistente_sem_data">not set</string>
-    <string name="rotinas_assistente_pausa_nenhuma">No pause planned</string>
     <string name="rotinas_assistente_pausa_sem_inicio">Pick the first day of the pause first.</string>
     <string name="rotinas_assistente_pausa_sem_datas">The pause needs a first day and a last day.</string>
     <string name="rotinas_assistente_pausa_ativa">The pause is already running — it can only be extended.</string>
@@ -325,8 +323,6 @@
     <string name="settings_wallpaper_summary">Paints the device wallpaper in the screen color, so the system image does not show up between one screen and another</string>
 
     <!-- Backup -->
-    <string name="settings_export_title">Export settings</string>
-    <string name="settings_export_summary">Saves a copy to a file</string>
     <string name="settings_import_title">Import settings</string>
     <string name="settings_import_summary">Reads the copy from a file</string>
     <string name="settings_export_done">Settings saved</string>

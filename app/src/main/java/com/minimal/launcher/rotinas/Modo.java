@@ -1047,18 +1047,7 @@ public final class Modo {
 
     private static boolean mesmasEntradas(@NonNull List<Rotina> antes,
                                           @NonNull List<Rotina> depois) {
-        if (antes.size() != depois.size()) {
-            return false;
-        }
-        for (int i = 0; i < antes.size(); i++) {
-            Rotina a = antes.get(i);
-            Rotina b = depois.get(i);
-            if (!a.dias.equals(b.dias) || a.inicioMin != b.inicioMin
-                    || a.fimMin != b.fimMin || !a.perfil.equals(b.perfil)) {
-                return false;
-            }
-        }
-        return true;
+        return DiferencaRotinas.mesmaLista(antes, depois);
     }
 
     @NonNull

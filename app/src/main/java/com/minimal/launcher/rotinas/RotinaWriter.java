@@ -102,6 +102,12 @@ public final class RotinaWriter {
         if (!"normal".equals(alvo) && !"pausa".equals(alvo)) {
             return texto;
         }
+        if (mesmaRotina(texto, alvo, entradas)) {
+            // The section already says this. The canonical form of what it
+            // says is not a change, and a change costs a wait, a phrase and one
+            // of the weekly hits.
+            return texto;
+        }
         String[] linhas = texto.split("\n", -1);
         int inicio = -1;
         for (int indice = 0; indice < linhas.length; indice++) {
@@ -145,6 +151,24 @@ public final class RotinaWriter {
             resultado.add(linhas[indice]);
         }
         return String.join("\n", resultado);
+    }
+
+    /**
+     * Whether the section of the text already holds exactly these entries. The
+     * comparison is on the entries the parser reads, not on the lines: a text
+     * that writes an hour or a list of days its own way says the same routine,
+     * and rewriting it would be a change nobody asked for.
+     */
+    private static boolean mesmaRotina(@NonNull String texto, @NonNull String secao,
+                                       @NonNull List<Rotina> entradas) {
+        Agenda agenda = RotinaParser.parse(texto);
+        if (!agenda.erros().isEmpty()) {
+            // A text the parser does not like is not compared: it is rewritten
+            // so the person sees what the app reads.
+            return false;
+        }
+        List<Rotina> atuais = "pausa".equals(secao) ? agenda.pausa() : agenda.normal();
+        return DiferencaRotinas.mesmaLista(atuais, entradas);
     }
 
     /** One schedule line, the way the format writes it. */

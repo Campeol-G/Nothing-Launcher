@@ -45,6 +45,39 @@ public final class Minutos {
         return hora * 60 + minuto;
     }
 
+    /**
+     * The hour the clock of a line opens at. The clock has no midnight: a
+     * block that ends at midnight opens at 23:59, and that minute means the end
+     * of the day again.
+     */
+    public static int horaDoRelogio(int atual) {
+        return ehFimDoDia(atual) ? 23 : atual / 60;
+    }
+
+    /** The minute the clock of a line opens at. */
+    public static int minutoDoRelogio(int atual) {
+        return ehFimDoDia(atual) ? 59 : atual % 60;
+    }
+
+    /**
+     * The minutes a confirmed clock writes. An end at 23:59 is the end of the
+     * day, and so is an end at 00:00: the same instant, in the word the format
+     * uses. The model has no end of zero — {@link Rotina} refuses one — and the
+     * parser would throw on it.
+     */
+    public static int minutosConfirmados(int hora, int minuto, boolean fim) {
+        int minutos = hora * 60 + minuto;
+        if (fim && (minutos == DIA - 1 || minutos == 0)) {
+            return DIA;
+        }
+        return minutos;
+    }
+
+    /** True when the value is the end of the day, midnight itself included. */
+    public static boolean ehFimDoDia(int minutos) {
+        return minutos >= DIA - 1;
+    }
+
     @NonNull
     public static String texto(int minutos) {
         if (minutos == DIA) {

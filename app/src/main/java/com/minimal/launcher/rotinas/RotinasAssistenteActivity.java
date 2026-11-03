@@ -6,7 +6,6 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,7 +25,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
-import com.minimal.launcher.ClockFormatter;
 import com.minimal.launcher.EdgeGestureLayout;
 import com.minimal.launcher.FontCombo;
 import com.minimal.launcher.PrefsBackup;
@@ -280,6 +278,7 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
 
         passo.setText(getString(R.string.rotinas_assistente_passo,
                 etapa.ordem + 1, Etapa.values().length, nomeDaEtapa()));
+        voltar.setText(R.string.rotinas_assistente_voltar);
         voltar.setVisibility(etapa == Etapa.BLOCKS ? View.INVISIBLE : View.VISIBLE);
         avancar.setText(etapa == Etapa.REVIEW
                 ? R.string.rotinas_assistente_pronto : R.string.rotinas_assistente_avancar);
@@ -573,34 +572,21 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
     /** The clock of one end of the line. */
     private void escolherHora(@NonNull Entrada entrada, boolean inicio) {
         int atual = inicio ? entrada.inicioMin : entrada.fimMin;
-        // The clock has no midnight: a block that ends at midnight opens at
-        // 23:59, and that minute means the end of the day again.
-        boolean fimDoDia = atual >= Minutos.DIA - 1;
-        int hora = fimDoDia ? 23 : atual / 60;
-        int minuto = fimDoDia ? 59 : atual % 60;
-        android.app.TimePickerDialog dialogo = new android.app.TimePickerDialog(this,
-                (v, escolhida, minutoEscolhido) -> {
-                    int minutos = escolhida * 60 + minutoEscolhido;
-                    if (!inicio && (minutos == Minutos.DIA - 1 || minutos == 0)) {
-                        // An end at midnight is the end of the day, the way the
-                        // schedule writes it.
-                        minutos = Minutos.DIA;
-                    }
-                    if (inicio) {
-                        entrada.inicioMin = minutos;
-                        if (entrada.rotuloInicio != null) {
-                            entrada.rotuloInicio.setText(
-                                    rotuloHora(R.string.rotinas_ajuste_inicio, minutos));
-                        }
-                    } else {
-                        entrada.fimMin = minutos;
-                        if (entrada.rotuloFim != null) {
-                            entrada.rotuloFim.setText(
-                                    rotuloHora(R.string.rotinas_ajuste_fim, minutos));
-                        }
-                    }
-                }, hora, minuto, DateFormat.is24HourFormat(this));
-        dialogo.show();
+        RotinasUi.pedirHora(this, atual, inicio, minutos -> {
+            if (inicio) {
+                entrada.inicioMin = minutos;
+                if (entrada.rotuloInicio != null) {
+                    entrada.rotuloInicio.setText(
+                            rotuloHora(R.string.rotinas_ajuste_inicio, minutos));
+                }
+            } else {
+                entrada.fimMin = minutos;
+                if (entrada.rotuloFim != null) {
+                    entrada.rotuloFim.setText(
+                            rotuloHora(R.string.rotinas_ajuste_fim, minutos));
+                }
+            }
+        });
     }
 
     // ---------------------------------------------------------------- datas
@@ -646,13 +632,7 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
     @NonNull
     private String textoDaData(@Nullable LocalDate data) {
         return data == null ? getString(R.string.rotinas_assistente_sem_data)
-                : dataCurta(data);
-    }
-
-    @NonNull
-    private String dataCurta(@NonNull LocalDate dia) {
-        return ClockFormatter.dateNumeric(this,
-                dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+                : RotinasUi.data(this, data);
     }
 
     // -------------------------------------------------------------- revisao
@@ -690,7 +670,8 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
         Pausa pausa = store.pausa();
         conteudo.addView(ui.label(pausa.existe()
                         ? getString(R.string.rotinas_pausa_futura,
-                        dataCurta(pausa.inicio), dataCurta(pausa.fim))
+                        RotinasUi.data(this, pausa.inicio),
+                        RotinasUi.data(this, pausa.fim))
                         : getString(R.string.rotinas_pausa_nenhuma),
                 R.dimen.settings_summary_size, true));
 
@@ -705,7 +686,8 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
 
         conteudo.addView(ui.label(getString(R.string.rotinas_assistente_cota_titulo),
                 R.dimen.settings_row_size, false));
-        conteudo.addView(ui.label(textoDaCota(), R.dimen.settings_summary_size, true));
+        conteudo.addView(ui.label(RotinasUi.textoCota(this, store),
+                R.dimen.settings_summary_size, true));
 
         if (store.temRascunho()) {
             conteudo.addView(ui.label(getString(R.string.rotinas_assistente_pendente,
@@ -723,8 +705,7 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
         LocalDate dia = millis > 0L
                 ? Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
                 : LocalDate.now().plusDays(1);
-        return ClockFormatter.dateNumeric(this,
-                dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        return RotinasUi.data(this, dia);
     }
 
     /** What a routine runs on each weekday, one line per day that has something. */
@@ -754,26 +735,6 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
             caixa.addView(view);
         }
         return caixa;
-    }
-
-    /** The two quotas, the way the routines screen shows them. */
-    @NonNull
-    private String textoDaCota() {
-        LocalDate hoje = LocalDate.now();
-        List<CotaBlocos.Registro> blocos = store.cotaBlocos();
-        LocalDate semana = CotaBlocos.proximoResetSemana(hoje);
-        LocalDate mes = CotaBlocos.proximoResetMes(hoje);
-        LocalDate reset = semana.isBefore(mes) ? semana : mes;
-        String linhaBlocos = getString(R.string.rotinas_cota,
-                CotaBlocos.usadosNaSemana(blocos, hoje), CotaBlocos.SEMANA,
-                CotaBlocos.usadosNoMes(blocos, hoje), CotaBlocos.MES, dataCurta(reset));
-        List<CotaRotinas.Registro> rotinas = store.cotaRotinas();
-        LocalDate semanaR = CotaRotinas.proximoResetSemana(hoje);
-        LocalDate mesR = CotaRotinas.proximoResetMes(hoje);
-        LocalDate resetR = semanaR.isBefore(mesR) ? semanaR : mesR;
-        return linhaBlocos + "\n" + getString(R.string.rotinas_cota_rotinas,
-                CotaRotinas.usadosNaSemana(rotinas, hoje), CotaRotinas.SEMANA,
-                CotaRotinas.usadosNoMes(rotinas, hoje), CotaRotinas.MES, dataCurta(resetR));
     }
 
     // -------------------------------------------------------------- export
@@ -926,18 +887,14 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
     }
 
     /**
-     * The text with the routine of this step in it. An empty pause routine in a
-     * text that has no pause section changes nothing: a pause with no routine
-     * of its own is the pause with nothing running, and it must not spend a
-     * routine change — a wait, a phrase and one of the two weekly hits — on an
-     * empty section.
+     * The text with the routine of this step in it. The writer leaves the text
+     * alone when the routine it holds is already the one that was picked: the
+     * canonical form of what the text says is not a change, and a change costs
+     * a wait, a phrase and one of the two weekly hits.
      */
     @NonNull
     private String textoDaRotina(@NonNull String base, boolean pausa,
                                  @NonNull List<Rotina> novas) {
-        if (pausa && novas.isEmpty() && RotinaParser.parse(base).pausa().isEmpty()) {
-            return base;
-        }
         return RotinaWriter.definirRotina(base, pausa ? "pausa" : "normal", novas);
     }
 
@@ -995,7 +952,8 @@ public final class RotinasAssistenteActivity extends AppCompatActivity {
             // waits for the midnight. With a routine change the other toast
             // says what is pending.
             Toast.makeText(this, getString(R.string.rotinas_assistente_pausa_salva,
-                    dataCurta(pausaInicio), dataCurta(pausaFim)),
+                    RotinasUi.data(this, pausaInicio),
+                    RotinasUi.data(this, pausaFim)),
                     Toast.LENGTH_SHORT).show();
         }
         avancarParaProximaEtapa(pausa);

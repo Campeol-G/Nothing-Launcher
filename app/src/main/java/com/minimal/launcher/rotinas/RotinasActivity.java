@@ -9,7 +9,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -30,7 +29,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatCheckBox;
 import androidx.core.content.ContextCompat;
 
-import com.minimal.launcher.ClockFormatter;
 import com.minimal.launcher.EdgeGestureLayout;
 import com.minimal.launcher.FontCombo;
 import com.minimal.launcher.R;
@@ -92,8 +90,6 @@ public final class RotinasActivity extends AppCompatActivity {
 
     private SettingsUi ui;
     private RotinasStore store;
-    /** The schedule in force, as a snapshot: the draft display compares against it. */
-    private String salvo = "";
     private LocalDate diaVisivel;
 
     private TextView aviso;
@@ -143,8 +139,6 @@ public final class RotinasActivity extends AppCompatActivity {
         // After every findViewById: the preview inflates a tree with repeated ids.
         recentsGesture = new RecentsGesture(this, root, previewHost);
         recentsGesture.bind();
-
-        salvo = store.ativa();
 
         aviso.setOnClickListener(v -> Modo.atualizar(this, this::montarTelaSeVisivel));
 
@@ -852,28 +846,16 @@ public final class RotinasActivity extends AppCompatActivity {
     /** The clock of one end of the line. */
     private void escolherHora(@NonNull LinhaDia linha, boolean inicio) {
         int atual = inicio ? linha.inicioMin : linha.fimMin;
-        // The clock has no midnight: a block that ends at midnight opens at
-        // 23:59, and that minute means the end of the day again. Opening at
-        // 23:00 would write an end an hour earlier than the one on screen.
-        boolean fimDoDia = atual >= Minutos.DIA - 1;
-        int hora = fimDoDia ? 23 : atual / 60;
-        int minuto = fimDoDia ? 59 : atual % 60;
-        android.app.TimePickerDialog dialogo = new android.app.TimePickerDialog(this,
-                (v, escolhida, minutoEscolhido) -> {
-                    int minutos = escolhida * 60 + minutoEscolhido;
-                    if (!inicio && minutos == Minutos.DIA - 1) {
-                        minutos = Minutos.DIA;
-                    }
-                    if (inicio) {
-                        linha.inicioMin = minutos;
-                    } else {
-                        linha.fimMin = minutos;
-                    }
-                    TextView alvo = inicio ? linha.inicio : linha.fim;
-                    alvo.setText(rotuloHora(inicio ? R.string.rotinas_ajuste_inicio
-                            : R.string.rotinas_ajuste_fim, minutos));
-                }, hora, minuto, DateFormat.is24HourFormat(this));
-        dialogo.show();
+        RotinasUi.pedirHora(this, atual, inicio, minutos -> {
+            if (inicio) {
+                linha.inicioMin = minutos;
+            } else {
+                linha.fimMin = minutos;
+            }
+            TextView alvo = inicio ? linha.inicio : linha.fim;
+            alvo.setText(rotuloHora(inicio ? R.string.rotinas_ajuste_inicio
+                    : R.string.rotinas_ajuste_fim, minutos));
+        });
     }
 
     @NonNull
@@ -1264,23 +1246,7 @@ public final class RotinasActivity extends AppCompatActivity {
     // ---------------------------------------------------------------- quota
 
     private void montarCota() {
-        List<CotaBlocos.Registro> registros = store.cotaBlocos();
-        LocalDate hoje = LocalDate.now();
-        LocalDate semana = CotaBlocos.proximoResetSemana(hoje);
-        LocalDate mes = CotaBlocos.proximoResetMes(hoje);
-        LocalDate reset = semana.isBefore(mes) ? semana : mes;
-        String blocos = getString(R.string.rotinas_cota,
-                CotaBlocos.usadosNaSemana(registros, hoje), CotaBlocos.SEMANA,
-                CotaBlocos.usadosNoMes(registros, hoje), CotaBlocos.MES,
-                dataCurta(reset));
-        List<CotaRotinas.Registro> rotinas = store.cotaRotinas();
-        LocalDate semanaR = CotaRotinas.proximoResetSemana(hoje);
-        LocalDate mesR = CotaRotinas.proximoResetMes(hoje);
-        LocalDate resetR = semanaR.isBefore(mesR) ? semanaR : mesR;
-        cota.setText(blocos + "\n" + getString(R.string.rotinas_cota_rotinas,
-                CotaRotinas.usadosNaSemana(rotinas, hoje), CotaRotinas.SEMANA,
-                CotaRotinas.usadosNoMes(rotinas, hoje), CotaRotinas.MES,
-                dataCurta(resetR)));
+        cota.setText(RotinasUi.textoCota(this, store));
     }
 
     // ---------------------------------------------------------------- draft
@@ -1302,9 +1268,11 @@ public final class RotinasActivity extends AppCompatActivity {
                             dataDoRascunho()), R.dimen.settings_summary_size, true));
         }
         // The pending change is a schedule like any other: it is shown as
-        // structure, against the schedule that is in force until midnight.
+        // structure, against the schedule that is in force until midnight. The
+        // schedule in force is read now, not remembered: a draft may have been
+        // promoted while this screen was stopped.
         Agenda pendente = store.agendaRascunho();
-        Agenda emVigor = RotinaParser.parse(salvo);
+        Agenda emVigor = RotinaParser.parse(store.ativa());
         rascunho.addView(ui.label(getString(R.string.rotinas_rascunho_resumo,
                         pendente.perfis().size(), pendente.normal().size(),
                         emVigor.perfis().size(), emVigor.normal().size()),
@@ -1520,8 +1488,7 @@ public final class RotinasActivity extends AppCompatActivity {
 
     @NonNull
     private String dataCurta(@NonNull LocalDate dia) {
-        return ClockFormatter.dateNumeric(this,
-                dia.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        return RotinasUi.data(this, dia);
     }
 
     private int dp(int valor) {
@@ -1532,7 +1499,6 @@ public final class RotinasActivity extends AppCompatActivity {
 
     /** Reloads every section that depends on the store. */
     private void recarregar() {
-        salvo = store.ativa();
         montarTela();
     }
 

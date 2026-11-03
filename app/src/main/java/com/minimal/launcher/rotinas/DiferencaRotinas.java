@@ -22,6 +22,29 @@ public final class DiferencaRotinas {
         return forma(normal, perfis).equals(forma(pausa, perfis));
     }
 
+    /**
+     * Whether two lists hold the same entries, in the same order: the days, the
+     * hours and the name of the block. The rules of the block are not compared
+     * — a block that was edited is not a change of the routine pointing at it —
+     * and neither is the way the text writes the entry: the canonical form of
+     * what the text says is not a change either.
+     */
+    public static boolean mesmaLista(@NonNull List<Rotina> antes,
+                                      @NonNull List<Rotina> depois) {
+        if (antes.size() != depois.size()) {
+            return false;
+        }
+        for (int i = 0; i < antes.size(); i++) {
+            Rotina a = antes.get(i);
+            Rotina b = depois.get(i);
+            if (!a.dias.equals(b.dias) || a.inicioMin != b.inicioMin
+                    || a.fimMin != b.fimMin || !a.perfil.equals(b.perfil)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @NonNull
     private static Set<String> forma(@NonNull List<Rotina> entradas,
                                      @NonNull Map<String, Perfil> perfis) {

@@ -34,4 +34,23 @@ public class MinutosTest {
         assertEquals("00:00", Minutos.texto(0));
         assertEquals("24:00", Minutos.texto(1440));
     }
+
+    @Test public void relogioDeFimDoDiaAbreAs2359() {
+        // The clock has no midnight: an end of the day opens at 23:59, and that
+        // minute means the end of the day again.
+        assertEquals(23, Minutos.horaDoRelogio(Minutos.DIA));
+        assertEquals(59, Minutos.minutoDoRelogio(Minutos.DIA));
+        assertEquals(23, Minutos.horaDoRelogio(Minutos.DIA - 1));
+        assertEquals(59, Minutos.minutoDoRelogio(Minutos.DIA - 1));
+        assertEquals(8, Minutos.horaDoRelogio(8 * 60));
+        assertEquals(0, Minutos.minutoDoRelogio(8 * 60));
+    }
+
+    @Test public void fimConfirmadoAs2359EOUMediaNoiteEOMesmoFimDeDia() {
+        assertEquals(Minutos.DIA, Minutos.minutosConfirmados(23, 59, true));
+        assertEquals(Minutos.DIA, Minutos.minutosConfirmados(0, 0, true));
+        assertEquals(8 * 60, Minutos.minutosConfirmados(8, 0, false));
+        assertEquals(8 * 60, Minutos.minutosConfirmados(8, 0, true));
+        assertEquals(8 * 60 + 30, Minutos.minutosConfirmados(8, 30, true));
+    }
 }
