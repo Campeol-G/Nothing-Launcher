@@ -417,3 +417,54 @@ fica para rotina.
    volta ao normal até o próximo bloco; o texto não muda.
 7. Na tela de rotinas, desligar o switch → esperar 60 s → digitar
    `desligar rotinas` → tudo é devolvido e o texto continua guardado.
+
+---
+
+## 8. Correções guiadas (G1–G8) — 03/11/2026, SM-M526B
+
+### Gate
+
+- `gradle :app:testDebugUnitTest` — **356 testes, 0 falhas, 0 erros, 0 pulados** (36 suítes).
+- `gradle :app:assembleDebug` — SUCCESS; `git diff --check` limpo.
+
+### Verificação no aparelho
+
+Tudo foi feito pelos caminhos do app (nenhuma pref editada à mão). Idioma:
+telas e diálogos novos em inglês; dias (`seg`…`dom`), DatePickers do sistema e
+frases de atrito (`mudar rotina`, `pular hoje`, `desligar rotinas`) em
+português, conforme a regra do projeto.
+
+| Meta | Feito | Observado |
+|------|-------|-----------|
+| G1 requisitos colapsados | tocar `Requirements: full` | expande as 5 linhas (DND Granted, Exact alarms Allowed, Shizuku Running, Accessibility guard Off, Enforcement Full); outro toque recolhe |
+| G2 criar bloco | `New block` | editor abre vazio (nome vazio, `does not touch it`); bloco `Gate` (total silence) criado e listado (`not used`); bloco novo sem uso não consome cota (0/3); vai para o rascunho da meia-noite |
+| G3 assistente + revisão + export + import | fluxo completo | 4 passos (Blocks → Normal → Pause → Review); linha de rotina por seletores (dias `seg`…`dom`, relógios, spinner de bloco); revisão só estrutura (blocos, normal `seg`/`ter`, pausa, `1 day changes`, cotas); `Export file` escreve o backup inteiro (`nothing-launcher (2).txt`, 1,07 KB); Configurações só tem Import; round-trip preserva tudo (o import descarta o rascunho por regra do app) |
+| G4 skip | sem e com ocorrência | sem ocorrência ativa não há linha `Skip today`; com ocorrência (`ter` 13:00–16:00) a linha aparece; 60 s + `pular hoje` → `Skipped for this occurrence`, DND volta ao normal (`zen_mode` 0); a linha some depois de pular |
+| G5 temporário | `Change this day` → ter 03/11 → 13:55–15:00 Detour | `The change applies right away`; entra em `Day changes` na hora; cota 1/2 → 2/2 (primeiro gasto do dia; o resto do dia sai de graça) |
+| G5 permanente | qua 04/11 → 08:00–12:00 + `Also repeat weekly` | `The new schedule takes over tomorrow at 00:00`; não cria linha em `Day changes` (vira regra semanal via rascunho: `Pending` 1 → 2 entradas); rascunho descartado depois pela UI |
+| G5 swap | seg 09/11 ↔ qua 04/11 | validação passa (só `seg` tem entradas) → 60 s + `mudar rotina` → `Day changes: 09/11/2026 ↔ 04/11/2026`; removido depois por `Remove` (sem atrito) |
+| G5 pré-filtros | lista de dias + DatePicker | dia com ajuste marcado (`ter 03/11 · already changed`); data na pausa recusa (`That date is inside the planned pause`); limite de +30d no DatePicker (código; `Adjustments reach 30 days ahead at most`) |
+| G6 pausa no vazio | import de backup com texto vazio → `Plan a pause` (15–17/11) | `No blocks yet — create blocks first` → `Create blocks first` abre o assistente em Blocks; após criar bloco + entrada (60 s + frase), a pausa mostra `Starts 15/11/2026`, `Ends 17/11/2026` — as datas sobreviveram ao desvio |
+| G7 tail-swap | swap dom 08/11 ↔ seg 09/11 com pausa 10–12/11 | `Those dates must stay outside the planned pause.` antes de qualquer espera (a cauda de 09/11 toca 10/11) |
+| G7 swap vazio | qua 04/11 ↔ qui 05/11 (ambos vazios) | `Both days are empty — nothing to swap.` antes de qualquer espera |
+| G7 block com rotinas off | desligar (60 s + `desligar rotinas`) → editar Detour | confirmação adapta (`The block will apply now.`); aplica na hora, sem painel de rascunho; religar é direto |
+| G7 cota × orçamento | `cotaVenceOrcamentoQuandoOsDoisEsgotam` (JVM, verde) | no aparelho não é reproduzível no mesmo dia: o segundo gasto do dia sai de graça, e esgotar 2/6 + 6/6 exigiria 3 semanas; a mensagem de cota semanal de blocos foi verificada na Task 6 |
+| G7 Shizuku ausente | diálogo `rotinas_shizuku_ajuda` + link releases | não aberto no aparelho (Shizuku rodando, `pid 31453`); caminho de código inalterado desde a Task 4 (só reword), verificado em compilação |
+| G7 `rotinas_hint` | grep | string morta ausente; só o padding `rotinas_hint_padding` permanece (é o uso válido) |
+| G8 fix-pass | regressão | suíte verde inclui os testes do fix-pass (cota 2/6 em ajuste/troca, cauda só na data principal, filtro A\|D + T\|D); nenhum comportamento mudou no aparelho |
+
+Limitação observada (achado estrutural da Task 7, confirmado aqui): o ajuste
+temporário aplica na hora nas visões do dia, mas o enforcement segue a rotina
+normal — com só o ajuste 13:55–15:00 ativo, a linha `Skip today` não apareceu;
+apareceu depois que a entrada equivalente entrou na rotina normal. Ajustes não
+dirigem `liberados`/`escondidos`.
+
+### Estado final do aparelho
+
+- 1 bloco (`Detour`, total silence); rotina normal só `seg 08:00-12:00`;
+  rotinas ligadas; sem rascunho, sem pausa, sem ajustes, sem skip; `zen_mode` 0.
+- Resíduo temporal (sem caminho de limpeza na UI): cota de rotina 2/2 na semana
+  (gastos de 02/11 e 03/11, reseta 09/11) e cota de blocos 1/3 (edições do
+  `Detour` em 03/11).
+- Arquivos de export do gate (`nothing-launcher (1).txt`, `(2).txt`) e o
+  `zero-blocks.txt` removidos de `Downloads`; só ficou o que já estava lá.
