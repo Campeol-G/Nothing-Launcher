@@ -925,9 +925,11 @@ public final class RotinasActivity extends AppCompatActivity {
     private void escolherHora(@NonNull LinhaDia linha, boolean inicio) {
         int atual = inicio ? linha.inicioMin : linha.fimMin;
         // The clock has no midnight: a block that ends at midnight opens at
-        // 23:59, and that minute means the end of the day again.
-        int hora = Math.min(23, atual / 60);
-        int minuto = atual % 60;
+        // 23:59, and that minute means the end of the day again. Opening at
+        // 23:00 would write an end an hour earlier than the one on screen.
+        boolean fimDoDia = atual >= Minutos.DIA - 1;
+        int hora = fimDoDia ? 23 : atual / 60;
+        int minuto = fimDoDia ? 59 : atual % 60;
         android.app.TimePickerDialog dialogo = new android.app.TimePickerDialog(this,
                 (v, escolhida, minutoEscolhido) -> {
                     int minutos = escolhida * 60 + minutoEscolhido;
