@@ -3,6 +3,7 @@ package com.minimal.launcher.rotinas;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -10,11 +11,18 @@ import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.format.DateFormat;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,6 +30,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatCheckBox;
 import androidx.core.content.ContextCompat;
 
 import com.minimal.launcher.ClockFormatter;
@@ -40,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -55,6 +65,33 @@ public final class RotinasActivity extends AppCompatActivity {
     private static final int PEDIDO_NOTIFICACOES = 17;
     private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
     private static final String SHIZUKU_RELEASES = "https://github.com/RikkaApps/Shizuku/releases";
+
+    /** How many days the first step of the wizard lists. */
+    private static final int DIAS_LISTA = 7;
+
+    /**
+     * One editable line of the day: the start, the end and the block. The
+     * times are picked, never typed.
+     */
+    private static final class LinhaDia {
+        @NonNull
+        final TextView inicio;
+        @NonNull
+        final TextView fim;
+        @NonNull
+        final Spinner bloco;
+        int inicioMin;
+        int fimMin;
+
+        LinhaDia(@NonNull TextView inicio, @NonNull TextView fim, @NonNull Spinner bloco,
+                 int inicioMin, int fimMin) {
+            this.inicio = inicio;
+            this.fim = fim;
+            this.bloco = bloco;
+            this.inicioMin = inicioMin;
+            this.fimMin = fimMin;
+        }
+    }
 
     private SettingsUi ui;
     private RotinasStore store;
@@ -500,7 +537,9 @@ public final class RotinasActivity extends AppCompatActivity {
 
         if (store.ligadas()) {
             montarNavegacaoDia(hoje);
-            if (permissao.estado.ativo()) {
+            // The skip acts on now: on another day the row would promise
+            // something the button does not do.
+            if (permissao.estado.ativo() && diaVisivel.equals(hoje)) {
                 dia.addView(ui.option(getString(R.string.rotinas_pular_hoje),
                         getString(R.string.saida_msg),
                         () -> pedirFraseSaida(permissao)));
@@ -560,17 +599,14 @@ public final class RotinasActivity extends AppCompatActivity {
                 });
     }
 
-    /** What the viewed date allows: a snapshot edit, a swap, or only a look. */
+    /** What the viewed date allows: a guided change, or only a look. */
     private void montarAcoesDia(@NonNull Ajustes ajustes) {
         if (ajustes.temPara(diaVisivel)) {
             return;
         }
-        dia.addView(ui.option(getString(R.string.rotinas_dia_ajustar),
-                getString(R.string.rotinas_dia_ajustar_resumo),
-                () -> ajustarDia(diaVisivel)));
-        dia.addView(ui.option(getString(R.string.rotinas_dia_trocar),
-                getString(R.string.rotinas_dia_trocar_resumo),
-                () -> trocarDia(diaVisivel)));
+        dia.addView(ui.option(getString(R.string.rotinas_dia_mudar),
+                getString(R.string.rotinas_dia_mudar_resumo),
+                () -> abrirAssistenteAjuste(diaVisivel)));
     }
 
     /** Every dated change, each removable with a plain confirmation. */
@@ -608,29 +644,371 @@ public final class RotinasActivity extends AppCompatActivity {
                 .show();
     }
 
+// ------------------------------------------------------ day change wizard
+
     /**
-     * The day as editable text: today's entries pre-filled, yesterday's tail
-     * frozen above the field. The date itself is not editable; an empty result
-     * is refused (clearing a day is the skip's job).
+     * Step 1: which day. The next seven days are a list and anything else is
+     * a date picker. A day the pause or an existing change owns is marked,
+     * not hidden: the refusal comes later, with its reason.
      */
-    private void ajustarDia(@NonNull LocalDate data) {
+    private void abrirAssistenteAjuste(@NonNull LocalDate inicial) {
+        LocalDate hoje = LocalDate.now();
+        String[] opcoes = new String[DIAS_LISTA + 1];
+        for (int i = 0; i < DIAS_LISTA; i++) {
+            LocalDate data = hoje.plusDays(i);
+            opcoes[i] = rotuloDia(data) + marcaDia(data);
+        }
+        opcoes[DIAS_LISTA] = getString(R.string.rotinas_ajuste_escolher_data);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_ajuste_passo1_titulo)
+                .setItems(opcoes, (dialogo, qual) -> {
+                    dialogo.dismiss();
+                    if (qual == DIAS_LISTA) {
+                        escolherDiaDoWizard(
+                                getString(R.string.rotinas_ajuste_escolher_data),
+                                inicial, hoje, this::abrirModificacao);
+                        return;
+                    }
+                    LocalDate data = hoje.plusDays(qual);
+                    String bloqueio = bloqueioDaData(data);
+                    if (bloqueio != null) {
+                        mostrarErro(bloqueio);
+                        return;
+                    }
+                    abrirModificacao(data);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    /**
+     * The date picker of the wizard: today to thirty days ahead. The days the
+     * pause or an existing change owns stay tappable — the picker says why
+     * instead of hiding them.
+     */
+    private void escolherDiaDoWizard(@NonNull String titulo, @NonNull LocalDate inicial,
+                                     @NonNull LocalDate min,
+                                     @NonNull java.util.function.Consumer<LocalDate> aoEscolher) {
+        LocalDate hoje = LocalDate.now();
+        LocalDate max = hoje.plusDays(Ajustes.MAX_DIAS_FUTURO);
+        LocalDate comecar = inicial;
+        if (comecar.isBefore(min)) {
+            comecar = min;
+        }
+        if (comecar.isAfter(max)) {
+            comecar = max;
+        }
+        android.app.DatePickerDialog dialogo = new android.app.DatePickerDialog(this,
+                (v, ano, mes, dia) -> {
+                    LocalDate data = LocalDate.of(ano, mes + 1, dia);
+                    String bloqueio = bloqueioDaData(data);
+                    if (bloqueio != null) {
+                        mostrarErro(bloqueio);
+                        return;
+                    }
+                    aoEscolher.accept(data);
+                }, comecar.getYear(), comecar.getMonthValue() - 1,
+                comecar.getDayOfMonth());
+        dialogo.setTitle(titulo);
+        dialogo.getDatePicker().setMinDate(
+                min.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        dialogo.getDatePicker().setMaxDate(
+                max.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        dialogo.show();
+    }
+
+    /**
+     * Why the day cannot take a change: the pause, or a change that is
+     * already there. Null when the day is free.
+     */
+    @Nullable
+    private String bloqueioDaData(@NonNull LocalDate data) {
+        if (dentroDaPausa(data)) {
+            return getString(R.string.rotinas_ajuste_data_pausa);
+        }
+        if (store.ajustes().temPara(data)) {
+            return getString(R.string.rotinas_ajuste_data_ocupada);
+        }
+        return null;
+    }
+
+    /** The mark that says the day is not free, or an empty string. */
+    @NonNull
+    private String marcaDia(@NonNull LocalDate data) {
+        if (dentroDaPausa(data)) {
+            return " · " + getString(R.string.rotinas_ajuste_marca_pausa);
+        }
+        if (store.ajustes().temPara(data)) {
+            return " · " + getString(R.string.rotinas_ajuste_marca_ocupada);
+        }
+        return "";
+    }
+
+    private boolean dentroDaPausa(@NonNull LocalDate data) {
+        Pausa pausa = store.pausa();
+        return pausa.existe()
+                && !data.isBefore(pausa.inicio) && !data.isAfter(pausa.fim);
+    }
+
+    /**
+     * The day as the list shows it: the weekday the schedule writes and the
+     * day and the month, like "ter 04/11".
+     */
+    @NonNull
+    private String rotuloDia(@NonNull LocalDate data) {
+        return Dias.texto(EnumSet.of(data.getDayOfWeek())) + " "
+                + String.format(Locale.ROOT, "%02d/%02d",
+                        data.getDayOfMonth(), data.getMonthValue());
+    }
+
+    /**
+     * Step 2: what changes on the day. The entries are picked, not typed: two
+     * times and a block per line. What came from yesterday is frozen above —
+     * a tail belongs to the day before and is not editable here.
+     */
+    private void abrirModificacao(@NonNull LocalDate data) {
         Agenda agenda = store.agendaAtiva();
         Ajustes ajustes = store.ajustes();
+        List<Perfil> perfis = new ArrayList<>(agenda.perfis());
+        if (perfis.isEmpty()) {
+            mostrarErro(getString(R.string.rotinas_ajuste_sem_blocos));
+            return;
+        }
         List<OcorrenciaDoDia> ocorrencias =
                 RotinaEngine.visaoDoDia(agenda, data, store.pausa(), ajustes);
-        StringBuilder pre = new StringBuilder();
-        List<Ajustes.Entrada> cauda = new ArrayList<>();
-        List<String> caudaTexto = new ArrayList<>();
+        List<OcorrenciaDoDia> cauda = new ArrayList<>();
+        List<OcorrenciaDoDia> doDia = new ArrayList<>();
         for (OcorrenciaDoDia ocorrencia : ocorrencias) {
             if (ocorrencia.dataInicio.equals(data)) {
-                if (pre.length() > 0) {
-                    pre.append('\n');
-                }
-                pre.append(Minutos.texto(ocorrencia.rotina.inicioMin)).append('-')
-                        .append(Minutos.texto(ocorrencia.rotina.fimMin)).append(' ')
-                        .append(ocorrencia.rotina.perfil);
-                continue;
+                doDia.add(ocorrencia);
+            } else {
+                cauda.add(ocorrencia);
             }
+        }
+
+        LinearLayout corpo = new LinearLayout(this);
+        corpo.setOrientation(LinearLayout.VERTICAL);
+        int margem = getResources().getDimensionPixelSize(
+                R.dimen.settings_section_padding);
+        corpo.setPadding(margem, 0, margem, 0);
+        TextView dica = new TextView(this);
+        dica.setText(cauda.isEmpty()
+                ? getString(R.string.rotinas_ajuste_sem_cauda)
+                : getString(R.string.rotinas_ajuste_cauda, textosDas(cauda)));
+        corpo.addView(dica);
+
+        LinearLayout caixa = new LinearLayout(this);
+        caixa.setOrientation(LinearLayout.VERTICAL);
+        corpo.addView(caixa);
+
+        List<LinhaDia> linhas = new ArrayList<>();
+        for (OcorrenciaDoDia ocorrencia : doDia) {
+            novaLinha(caixa, linhas, perfis, ocorrencia.rotina.inicioMin,
+                    ocorrencia.rotina.fimMin, ocorrencia.rotina.perfil);
+        }
+        TextView add = ui.label(getString(R.string.rotinas_ajuste_add),
+                R.dimen.settings_row_size, false);
+        add.setPadding(0, dp(8), 0, dp(8));
+        add.setOnClickListener(v -> novaLinha(caixa, linhas, perfis, 8 * 60, 12 * 60,
+                perfis.get(0).nome));
+        corpo.addView(add);
+        View trocar = ui.option(getString(R.string.rotinas_dia_trocar),
+                getString(R.string.rotinas_dia_trocar_resumo), () -> {
+                });
+        corpo.addView(trocar);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(corpo);
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.rotinas_ajuste_titulo, dataCurta(data)))
+                .setView(scroll)
+                .setPositiveButton(R.string.rotinas_ajuste_continuar, null)
+                .setNegativeButton(R.string.action_cancel, null)
+                .create();
+        // The swap leaves this dialog: the picker and the next step are the
+        // whole screen now, and two dialogs stacked would hide each other.
+        trocar.setOnClickListener(v -> {
+            dialogo.dismiss();
+            trocarDia(data);
+        });
+        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    List<String> textos = new ArrayList<>();
+                    for (LinhaDia linha : linhas) {
+                        textos.add(Minutos.texto(linha.inicioMin) + "-"
+                                + Minutos.texto(linha.fimMin) + " "
+                                + blocoEscolhido(linha));
+                    }
+                    if (textos.isEmpty()) {
+                        mostrarErro(getString(R.string.rotinas_ajuste_vazio));
+                        return;
+                    }
+                    // The lines are read as text before they are saved: the same
+                    // rules and the same words the editor used.
+                    Ajustes.DiaEditado editado =
+                            Ajustes.parseDia(textos, data, agenda.perfisMap());
+                    if (editado.erro != null) {
+                        mostrarErro(editado.erro);
+                        return;
+                    }
+                    dialogo.dismiss();
+                    abrirPermanencia(data, null, editado.entradas,
+                            caudaCongelada(cauda, agenda, ajustes));
+                }));
+        dialogo.show();
+    }
+
+    /**
+     * One line of the day being edited. The times open a clock and the block
+     * comes from the list of blocks.
+     */
+    @NonNull
+    private LinhaDia novaLinha(@NonNull LinearLayout caixa, @NonNull List<LinhaDia> linhas,
+                               @NonNull List<Perfil> perfis, int inicioMin, int fimMin,
+                               @NonNull String bloco) {
+        LinearLayout linha = new LinearLayout(this);
+        linha.setOrientation(LinearLayout.VERTICAL);
+        linha.setPadding(0, dp(4), 0, dp(4));
+
+        LinearLayout horas = new LinearLayout(this);
+        horas.setOrientation(LinearLayout.HORIZONTAL);
+        horas.setGravity(Gravity.CENTER_VERTICAL);
+        TextView inicio = ui.label(rotuloHora(R.string.rotinas_ajuste_inicio, inicioMin),
+                R.dimen.settings_row_size, false);
+        TextView fim = ui.label(rotuloHora(R.string.rotinas_ajuste_fim, fimMin),
+                R.dimen.settings_row_size, false);
+        for (TextView hora : new TextView[]{inicio, fim}) {
+            hora.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            hora.setPadding(0, dp(4), 0, dp(4));
+            hora.setBackground(ripple());
+            hora.setClickable(true);
+            hora.setFocusable(true);
+            horas.addView(hora);
+        }
+        linha.addView(horas);
+
+        LinearLayout baixo = new LinearLayout(this);
+        baixo.setOrientation(LinearLayout.HORIZONTAL);
+        baixo.setGravity(Gravity.CENTER_VERTICAL);
+        Spinner spinner = new Spinner(this);
+        spinner.setAdapter(adaptadorBlocos(perfis));
+        List<String> nomes = nomesBlocos(perfis);
+        int posicao = nomes.indexOf(bloco);
+        if (posicao >= 0) {
+            spinner.setSelection(posicao);
+        }
+        baixo.addView(spinner, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView remover = ui.label(getString(R.string.rotinas_ajuste_remover_linha),
+                R.dimen.settings_summary_size, true);
+        remover.setPadding(dp(8), dp(4), 0, dp(4));
+        remover.setBackground(ripple());
+        remover.setClickable(true);
+        remover.setFocusable(true);
+        baixo.addView(remover);
+        linha.addView(baixo);
+
+        caixa.addView(linha);
+        final LinhaDia estado = new LinhaDia(inicio, fim, spinner, inicioMin, fimMin);
+        linhas.add(estado);
+        inicio.setOnClickListener(v -> escolherHora(estado, true));
+        fim.setOnClickListener(v -> escolherHora(estado, false));
+        remover.setOnClickListener(v -> {
+            caixa.removeView(linha);
+            linhas.remove(estado);
+        });
+        return estado;
+    }
+
+    /** The clock of one end of the line. */
+    private void escolherHora(@NonNull LinhaDia linha, boolean inicio) {
+        int atual = inicio ? linha.inicioMin : linha.fimMin;
+        // The clock has no midnight: a block that ends at midnight opens at
+        // 23:59, and that minute means the end of the day again.
+        int hora = Math.min(23, atual / 60);
+        int minuto = atual % 60;
+        android.app.TimePickerDialog dialogo = new android.app.TimePickerDialog(this,
+                (v, escolhida, minutoEscolhido) -> {
+                    int minutos = escolhida * 60 + minutoEscolhido;
+                    if (!inicio && minutos == Minutos.DIA - 1) {
+                        minutos = Minutos.DIA;
+                    }
+                    if (inicio) {
+                        linha.inicioMin = minutos;
+                    } else {
+                        linha.fimMin = minutos;
+                    }
+                    TextView alvo = inicio ? linha.inicio : linha.fim;
+                    alvo.setText(rotuloHora(inicio ? R.string.rotinas_ajuste_inicio
+                            : R.string.rotinas_ajuste_fim, minutos));
+                }, hora, minuto, DateFormat.is24HourFormat(this));
+        dialogo.show();
+    }
+
+    @NonNull
+    private String rotuloHora(int rotulo, int minutos) {
+        return getString(rotulo) + " " + Minutos.texto(minutos);
+    }
+
+    /** The block the line chose, as the text writes it. */
+    @NonNull
+    private String blocoEscolhido(@NonNull LinhaDia linha) {
+        Object escolhido = linha.bloco.getSelectedItem();
+        return escolhido == null ? "" : escolhido.toString();
+    }
+
+    /** The blocks as the spinner shows them, in the app's colours. */
+    @NonNull
+    private ArrayAdapter<String> adaptadorBlocos(@NonNull List<Perfil> perfis) {
+        return new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item,
+                nomesBlocos(perfis)) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                return pintarBloco(super.getView(position, convertView, parent));
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                return pintarBloco(super.getDropDownView(position, convertView, parent));
+            }
+        };
+    }
+
+    @NonNull
+    private View pintarBloco(@NonNull View view) {
+        if (view instanceof TextView) {
+            ((TextView) view).setTextColor(ThemeHelper.getHomeForegroundColor(this));
+        }
+        return view;
+    }
+
+    /** The platform's touch mark, resolved by the theme. */
+    @Nullable
+    private Drawable ripple() {
+        TypedValue value = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
+        return value.resourceId != 0
+                ? ContextCompat.getDrawable(this, value.resourceId)
+                : null;
+    }
+
+    @NonNull
+    private List<String> nomesBlocos(@NonNull List<Perfil> perfis) {
+        List<String> nomes = new ArrayList<>(perfis.size());
+        for (Perfil perfil : perfis) {
+            nomes.add(perfil.nome);
+        }
+        return nomes;
+    }
+
+    /** The tail as frozen entries, with the rules it had when it was frozen. */
+    @NonNull
+    private List<Ajustes.Entrada> caudaCongelada(@NonNull List<OcorrenciaDoDia> cauda,
+                                                  @NonNull Agenda agenda,
+                                                  @NonNull Ajustes ajustes) {
+        List<Ajustes.Entrada> entradas = new ArrayList<>();
+        for (OcorrenciaDoDia ocorrencia : cauda) {
             Perfil perfil = agenda.perfil(ocorrencia.rotina.perfil);
             if (perfil == null) {
                 continue;
@@ -641,93 +1019,327 @@ public final class RotinasActivity extends AppCompatActivity {
             DayOfWeek mostrado = parceiro == null
                     ? ocorrencia.dataInicio.getDayOfWeek()
                     : parceiro.getDayOfWeek();
-            cauda.add(new Ajustes.Entrada(
+            entradas.add(new Ajustes.Entrada(
                     EnumSet.of(mostrado, ocorrencia.dataInicio.getDayOfWeek()),
                     ocorrencia.rotina.inicioMin, ocorrencia.rotina.fimMin,
                     perfil.nome, perfil.assinatura()));
-            caudaTexto.add(ocorrencia.texto());
         }
+        return entradas;
+    }
 
-        String mensagem = caudaTexto.isEmpty()
-                ? getString(R.string.rotinas_ajuste_sem_cauda)
-                : getString(R.string.rotinas_ajuste_cauda,
-                        TextUtils.join("\n", caudaTexto));
+    /** The tail as one text, the way the day view shows it. */
+    @NonNull
+    private static String textosDas(@NonNull List<OcorrenciaDoDia> ocorrencias) {
+        List<String> textos = new ArrayList<>(ocorrencias.size());
+        for (OcorrenciaDoDia ocorrencia : ocorrencias) {
+            textos.add(ocorrencia.texto());
+        }
+        return TextUtils.join("\n", textos);
+    }
+
+    /**
+     * Step 3: does the change stay on that day or become the weekly rule. A
+     * swap has no choice here — a swap is always temporary.
+     */
+    private void abrirPermanencia(@NonNull LocalDate data, @Nullable LocalDate outra,
+                                  @NonNull List<Ajustes.Entrada> editadas,
+                                  @NonNull List<Ajustes.Entrada> cauda) {
         LinearLayout corpo = new LinearLayout(this);
         corpo.setOrientation(LinearLayout.VERTICAL);
         int margem = getResources().getDimensionPixelSize(
                 R.dimen.settings_section_padding);
         corpo.setPadding(margem, 0, margem, 0);
-        TextView dica = new TextView(this);
-        dica.setText(mensagem);
-        corpo.addView(dica);
-        EditText campo = new EditText(this);
-        campo.setText(pre.toString());
-        corpo.addView(campo);
+        TextView resumo = new TextView(this);
+        if (outra == null) {
+            String entradas = getResources().getQuantityString(
+                    R.plurals.rotinas_ajuste_entradas, editadas.size(), editadas.size());
+            resumo.setText(getString(R.string.rotinas_ajuste_resumo, dataCurta(data), entradas));
+        } else {
+            resumo.setText(getString(R.string.rotinas_troca_resumo, dataCurta(data),
+                    dataCurta(outra)));
+        }
+        corpo.addView(resumo);
+
+        CheckBox repetir = new AppCompatCheckBox(this);
+        repetir.setText(R.string.rotinas_ajuste_repetir);
+        if (outra == null) {
+            corpo.addView(repetir);
+        }
 
         AlertDialog dialogo = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.rotinas_ajuste_titulo, dataCurta(data)))
+                .setTitle(R.string.rotinas_ajuste_passo3_titulo)
                 .setView(corpo)
-                .setPositiveButton(R.string.rotinas_ajuste_salvar, null)
+                .setPositiveButton(R.string.rotinas_ajuste_aplicar, null)
                 .setNegativeButton(R.string.action_cancel, null)
                 .create();
         dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
-                    List<String> linhas = Arrays.asList(
-                            campo.getText().toString().split("\n"));
-                    Ajustes.DiaEditado editado = Ajustes.parseDia(
-                            linhas, data, agenda.perfisMap());
-                    if (editado.erro != null) {
-                        mostrarErro(editado.erro);
+                    if (outra != null) {
+                        aplicarTroca(dialogo, data, outra);
                         return;
                     }
-                    List<Ajustes.Entrada> foto = new ArrayList<>(cauda);
-                    foto.addAll(editado.entradas);
-                    String erro = Modo.validarAjuste(this, data, foto);
-                    if (erro != null) {
-                        mostrarErro(erro);
+                    if (repetir.isChecked()) {
+                        aplicarPermanente(dialogo, data, editadas, cauda);
                         return;
                     }
-                    dialogo.dismiss();
-                    pedirFraseRotina(() -> {
-                        Modo.ResultadoSalvar resultado =
-                                Modo.salvarAjuste(this, data, foto);
-                        if (!resultado.ok) {
-                            mostrarErro(resultado.erro);
-                            return;
-                        }
-                        Toast.makeText(this, R.string.rotinas_salvo_agora,
-                                Toast.LENGTH_SHORT).show();
-                        recarregar();
-                        Modo.atualizar(this, this::montarTelaSeVisivel);
-                    });
+                    aplicarTemporario(dialogo, data, editadas, cauda);
                 }));
         dialogo.show();
     }
 
-    /** Swaps the viewed day with a picked one, after the same wait and phrase. */
+    /**
+     * The temporary change: a frozen snapshot of the day, effective at once.
+     */
+    private void aplicarTemporario(@NonNull AlertDialog dialogo, @NonNull LocalDate data,
+                                   @NonNull List<Ajustes.Entrada> editadas,
+                                   @NonNull List<Ajustes.Entrada> cauda) {
+        List<Ajustes.Entrada> foto = new ArrayList<>(cauda);
+        foto.addAll(editadas);
+        String erro = Modo.validarAjuste(this, data, foto);
+        if (erro != null) {
+            mostrarErro(erro);
+            return;
+        }
+        dialogo.dismiss();
+        pedirFraseAjuste(() -> {
+            Modo.ResultadoSalvar resultado = Modo.salvarAjuste(this, data, foto);
+            if (!resultado.ok) {
+                mostrarErro(resultado.erro);
+                return;
+            }
+            Toast.makeText(this, R.string.rotinas_salvo_agora,
+                    Toast.LENGTH_SHORT).show();
+            recarregar();
+            Modo.atualizar(this, this::montarTelaSeVisivel);
+        });
+    }
+
+    /**
+     * The permanent change: the day becomes the weekly rule of that weekday.
+     * The tail does not repeat — it is left out, and the person is told.
+     */
+    private void aplicarPermanente(@NonNull AlertDialog dialogo, @NonNull LocalDate data,
+                                   @NonNull List<Ajustes.Entrada> editadas,
+                                   @NonNull List<Ajustes.Entrada> cauda) {
+        if (!cauda.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setMessage(R.string.rotinas_ajuste_cauda_aviso)
+                    .setPositiveButton(android.R.string.ok,
+                            (d, which) -> aplicarPermanenteSemCauda(dialogo, data, editadas))
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .show();
+            return;
+        }
+        aplicarPermanenteSemCauda(dialogo, data, editadas);
+    }
+
+    private void aplicarPermanenteSemCauda(@NonNull AlertDialog dialogo, @NonNull LocalDate data,
+                                            @NonNull List<Ajustes.Entrada> editadas) {
+        String atual = store.textoParaEditar();
+        Agenda agenda = RotinaParser.parse(atual);
+        if (!agenda.erros().isEmpty()) {
+            mostrarErro(TextUtils.join("\n", agenda.erros()));
+            return;
+        }
+        String texto = textoComRotina(atual,
+                rotinaComMudanca(agenda, data, editadas));
+        String erro = Modo.validarRotina(this, texto);
+        if (erro != null) {
+            mostrarErro(erro);
+            return;
+        }
+        dialogo.dismiss();
+        pedirFraseRotina(() -> {
+            Modo.ResultadoSalvar resultado = Modo.salvarRotina(this, texto);
+            if (!resultado.ok) {
+                mostrarErro(resultado.erro);
+                return;
+            }
+            Toast.makeText(this, R.string.rotinas_salvo_amanha,
+                    Toast.LENGTH_SHORT).show();
+            recarregar();
+            Modo.atualizar(this, this::montarTelaSeVisivel);
+        });
+    }
+
+    /** The swap: two whole days trade places, for those days only. */
+    private void aplicarTroca(@NonNull AlertDialog dialogo, @NonNull LocalDate a,
+                              @NonNull LocalDate b) {
+        String erro = Modo.validarTroca(this, a, b);
+        if (erro != null) {
+            mostrarErro(erro);
+            return;
+        }
+        dialogo.dismiss();
+        pedirFraseAjuste(() -> {
+            Modo.ResultadoSalvar resultado = Modo.salvarTroca(this, a, b);
+            if (!resultado.ok) {
+                mostrarErro(resultado.erro);
+                return;
+            }
+            Toast.makeText(this, R.string.rotinas_salvo_agora,
+                    Toast.LENGTH_SHORT).show();
+            recarregar();
+            Modo.atualizar(this, this::montarTelaSeVisivel);
+        });
+    }
+
+    /**
+     * The normal routine with the edited entries in it: the entries of the
+     * same block lose that weekday, and the new ones take it.
+     */
+    @NonNull
+    private List<Rotina> rotinaComMudanca(@NonNull Agenda agenda, @NonNull LocalDate data,
+                                          @NonNull List<Ajustes.Entrada> editadas) {
+        DayOfWeek dia = data.getDayOfWeek();
+        List<Rotina> novas = new ArrayList<>();
+        for (Rotina entrada : agenda.normal()) {
+            EnumSet<DayOfWeek> dias = EnumSet.copyOf(entrada.dias);
+            for (Ajustes.Entrada editada : editadas) {
+                if (editada.perfil.equals(entrada.perfil)) {
+                    dias.remove(dia);
+                }
+            }
+            if (dias.isEmpty()) {
+                continue;
+            }
+            novas.add(new Rotina(dias, entrada.inicioMin, entrada.fimMin,
+                    entrada.perfil));
+        }
+        for (Ajustes.Entrada editada : editadas) {
+            novas.add(new Rotina(EnumSet.of(dia), editada.inicioMin,
+                    editada.fimMin, editada.perfil));
+        }
+        return novas;
+    }
+
+    /**
+     * The text again with the normal routine replaced: the blocks, the pause
+     * routine and the comments stay exactly as they were.
+     */
+    @NonNull
+    private String textoComRotina(@NonNull String texto, @NonNull List<Rotina> novas) {
+        String[] linhas = texto.split("\n", -1);
+        List<String> novasLinhas = new ArrayList<>(novas.size());
+        for (Rotina entrada : novas) {
+            novasLinhas.add(linhaRotina(entrada));
+        }
+
+        int inicio = -1;
+        for (int i = 0; i < linhas.length; i++) {
+            if (ehRotina(linhas[i], "normal")) {
+                inicio = i;
+                break;
+            }
+        }
+        if (inicio < 0) {
+            return textoComRotinaNova(linhas, novasLinhas);
+        }
+
+        int fim = inicio + 1;
+        while (fim < linhas.length && !ehCabecalho(linhas[fim])) {
+            fim++;
+        }
+        List<String> resultado = new ArrayList<>(linhas.length + novasLinhas.size());
+        for (int i = 0; i <= inicio; i++) {
+            resultado.add(linhas[i]);
+        }
+        int primeira = -1;
+        for (int i = inicio + 1; i < fim; i++) {
+            String limpa = linhas[i].trim();
+            if (limpa.isEmpty() || limpa.startsWith("#")) {
+                resultado.add(linhas[i]);
+                continue;
+            }
+            if (primeira < 0) {
+                primeira = resultado.size();
+            }
+        }
+        if (primeira < 0) {
+            primeira = resultado.size();
+        }
+        resultado.addAll(primeira, novasLinhas);
+        for (int i = fim; i < linhas.length; i++) {
+            resultado.add(linhas[i]);
+        }
+        return String.join("\n", resultado);
+    }
+
+    /** The text that had no normal routine: one is written before the pause. */
+    @NonNull
+    private String textoComRotinaNova(@NonNull String[] linhas,
+                                      @NonNull List<String> novasLinhas) {
+        List<String> resultado = new ArrayList<>(linhas.length + novasLinhas.size() + 3);
+        int pausa = -1;
+        for (int i = 0; i < linhas.length; i++) {
+            if (ehRotina(linhas[i], "pausa")) {
+                pausa = i;
+                break;
+            }
+        }
+        if (pausa < 0) {
+            resultado.addAll(Arrays.asList(linhas));
+            while (!resultado.isEmpty()
+                    && resultado.get(resultado.size() - 1).trim().isEmpty()) {
+                resultado.remove(resultado.size() - 1);
+            }
+            resultado.add("");
+            resultado.add("rotina normal");
+            resultado.addAll(novasLinhas);
+            return String.join("\n", resultado);
+        }
+        for (int i = 0; i < pausa; i++) {
+            resultado.add(linhas[i]);
+        }
+        resultado.add("rotina normal");
+        resultado.addAll(novasLinhas);
+        resultado.add("");
+        for (int i = pausa; i < linhas.length; i++) {
+            resultado.add(linhas[i]);
+        }
+        return String.join("\n", resultado);
+    }
+
+    /** One schedule line, the way the text writes it. */
+    @NonNull
+    private static String linhaRotina(@NonNull Rotina entrada) {
+        String dias = Dias.texto(entrada.dias);
+        String horas = Minutos.texto(entrada.inicioMin) + "-"
+                + Minutos.texto(entrada.fimMin);
+        return "  " + (dias.isEmpty() ? "" : dias + " ") + horas + " " + entrada.perfil;
+    }
+
+    /** Is this the header of the routine with this name? */
+    private static boolean ehRotina(@NonNull String linha, @NonNull String nome) {
+        String limpa = linha.trim();
+        if (!comecaComPalavra(limpa, "rotina")) {
+            return false;
+        }
+        return NivelDnd.semAcento(limpa.substring("rotina".length())).equals(nome);
+    }
+
+    /** Is this the header of a block or of a routine? */
+    private static boolean ehCabecalho(@NonNull String linha) {
+        String limpa = linha.trim();
+        return comecaComPalavra(limpa, "bloco") || comecaComPalavra(limpa, "rotina");
+    }
+
+    /** The word, alone or followed by a space — the way the format reads it. */
+    private static boolean comecaComPalavra(@NonNull String linha, @NonNull String palavra) {
+        if (linha.length() < palavra.length()
+                || !linha.regionMatches(true, 0, palavra, 0, palavra.length())) {
+            return false;
+        }
+        return linha.length() == palavra.length()
+                || Character.isWhitespace(linha.charAt(palavra.length()));
+    }
+
+    /** Swaps the day with a picked one, always for those days only. */
     private void trocarDia(@NonNull LocalDate data) {
         LocalDate hoje = LocalDate.now();
-        escolherData(getString(R.string.rotinas_troca_titulo, dataCurta(data)),
-                data.plusDays(1), hoje, hoje.plusDays(Ajustes.MAX_DIAS_FUTURO),
-                outra -> {
-                    String erro = Modo.validarTroca(this, data, outra);
-                    if (erro != null) {
-                        mostrarErro(erro);
-                        return;
-                    }
-                    pedirFraseRotina(() -> {
-                        Modo.ResultadoSalvar resultado =
-                                Modo.salvarTroca(this, data, outra);
-                        if (!resultado.ok) {
-                            mostrarErro(resultado.erro);
-                            return;
-                        }
-                        Toast.makeText(this, R.string.rotinas_salvo_agora,
-                                Toast.LENGTH_SHORT).show();
-                        recarregar();
-                        Modo.atualizar(this, this::montarTelaSeVisivel);
-                    });
-                });
+        escolherDiaDoWizard(getString(R.string.rotinas_troca_titulo, dataCurta(data)),
+                data.plusDays(1), hoje,
+                outra -> abrirPermanencia(data, outra, new ArrayList<>(), new ArrayList<>()));
     }
 
     /** The 60 seconds and the phrase behind every routine change. */
@@ -735,6 +1347,19 @@ public final class RotinasActivity extends AppCompatActivity {
         AtritoDialog.abrir(this,
                 getString(R.string.rotinas_mudar_titulo),
                 getString(R.string.rotinas_mudar_msg),
+                getString(R.string.rotinas_mudar_frase),
+                getString(R.string.rotinas_mudar_botao),
+                aoConfirmar);
+    }
+
+    /**
+     * The same wait and the same phrase, for a change that lands at once:
+     * the sentence is the only difference, because the effect is.
+     */
+    private void pedirFraseAjuste(@NonNull Runnable aoConfirmar) {
+        AtritoDialog.abrir(this,
+                getString(R.string.rotinas_mudar_titulo),
+                getString(R.string.rotinas_mudar_msg_ajuste),
                 getString(R.string.rotinas_mudar_frase),
                 getString(R.string.rotinas_mudar_botao),
                 aoConfirmar);
