@@ -39,6 +39,7 @@ public final class Prefs {
     private static final String KEY_WALLPAPER_FOLLOWS_COLOR = "wallpaper_solidario";
     private static final String KEY_APPLIED_WALLPAPER_COLOR = "wallpaper_aplicada";
     private static final String KEY_GESTURE_RECENTS = "gesture_recents";
+    private static final String KEY_ANIMACOES = "animacoes_ligadas";
     private static final String KEY_GESTURE_SEARCH = "gesture_search";
     private static final String KEY_ROTINAS = "rotinas";
     // What the routines mode left applied on the phone, and what it found there:
@@ -178,6 +179,15 @@ public final class Prefs {
 
     public void setGestureRecents(@NonNull GestureSettings.Horizontal value) {
         prefs.edit().putString(KEY_GESTURE_RECENTS, value.key()).apply();
+    }
+
+    /** Screen animations on/off. Default on. */
+    public boolean isAnimacoesLigadas() {
+        return prefs.getBoolean(KEY_ANIMACOES, true);
+    }
+
+    public void setAnimacoesLigadas(boolean value) {
+        prefs.edit().putBoolean(KEY_ANIMACOES, value).apply();
     }
 
     // ---------------------------------------------------------------- routines

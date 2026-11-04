@@ -192,6 +192,14 @@ public final class SettingsActivity extends AppCompatActivity {
           recreate();
         }));
 
+    rows.addView(ui.toggle(getString(R.string.settings_animation_title),
+        getString(R.string.settings_animation_summary),
+        prefs.isAnimacoesLigadas(),
+        enabled -> {
+          prefs.setAnimacoesLigadas(enabled);
+          recreate();
+        }));
+
     // The export lives with the routine it belongs to: the setup assistant
     // writes the file after the review, where the schedule is shown.
     rows.addView(ui.option(getString(R.string.settings_import_title),

@@ -321,6 +321,8 @@
     <!-- Recents screen -->
     <string name="settings_wallpaper_title">System wallpaper in the app color</string>
     <string name="settings_wallpaper_summary">Paints the device wallpaper in the screen color, so the system image does not show up between one screen and another</string>
+    <string name="settings_animation_title">Animations</string>
+    <string name="settings_animation_summary">Slide screens in and out</string>
 
     <!-- Backup -->
     <string name="settings_import_title">Import settings</string>

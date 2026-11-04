@@ -26,6 +26,11 @@ public final class SlideAnimation {
 
     /** Slides in from the bottom, like pulling a drawer open. */
     public static void enterFromBottom(@NonNull View view) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            view.setTranslationY(0f);
+            view.setAlpha(1f);
+            return;
+        }
         float height = heightOf(view);
         view.setTranslationY(height);
         view.setAlpha(0f);
@@ -39,6 +44,10 @@ public final class SlideAnimation {
 
     /** Fades out downward and only then runs what came after. */
     public static void exitToBottom(@NonNull View view, @NonNull Runnable onFinished) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            onFinished.run();
+            return;
+        }
         view.animate()
                 .translationY(heightOf(view))
                 .alpha(0f)
@@ -54,6 +63,11 @@ public final class SlideAnimation {
      * @param side SIDE_LEFT or SIDE_RIGHT, where it enters from.
      */
     public static void enterFromSide(@NonNull View view, int side) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            view.setTranslationX(0f);
+            view.setAlpha(1f);
+            return;
+        }
         float width = widthOf(view);
         view.setTranslationX(side == SIDE_LEFT ? -width : width);
         view.setAlpha(0f);
@@ -68,6 +82,10 @@ public final class SlideAnimation {
     /** Leaves in the direction the finger went. */
     public static void exitToSide(@NonNull View view, int fingerDirection,
                                    @NonNull Runnable onFinished) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            onFinished.run();
+            return;
+        }
         view.animate()
                 .translationX(fingerDirection == EdgeGestureLayout.DIRECTION_RIGHT
                         ? widthOf(view) : -widthOf(view))
