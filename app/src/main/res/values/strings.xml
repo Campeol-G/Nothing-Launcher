@@ -266,6 +266,11 @@
     <string name="rotinas_dia_anterior">Previous day</string>
     <string name="rotinas_dia_proximo">Next day</string>
     <string name="rotinas_dia_escolher">Pick a date</string>
+    <string name="rotinas_semana_titulo">This week</string>
+    <string name="rotinas_semana_ver">View routine</string>
+    <string name="rotinas_semana_ver_resumo">The whole week, day by day</string>
+    <string name="rotinas_semana_vazio">No entries</string>
+    <string name="rotinas_semana_hoje"> · today</string>
     <string name="rotinas_dia_mudar">Change this day</string>
     <string name="rotinas_dia_mudar_resumo">Pick the day, what changes, and whether it repeats</string>
     <string name="rotinas_dia_trocar">Swap with another day</string>

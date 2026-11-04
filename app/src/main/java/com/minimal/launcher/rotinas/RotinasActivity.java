@@ -90,7 +90,6 @@ public final class RotinasActivity extends AppCompatActivity {
 
     private SettingsUi ui;
     private RotinasStore store;
-    private LocalDate diaVisivel;
 
     private TextView aviso;
     private TextView diaTitulo;
@@ -114,7 +113,6 @@ public final class RotinasActivity extends AppCompatActivity {
 
         ui = new SettingsUi(this);
         store = new RotinasStore(this);
-        diaVisivel = LocalDate.now();
 
         EdgeGestureLayout root = findViewById(R.id.root);
         ViewGroup previewHost = findViewById(R.id.preview_host);
@@ -410,41 +408,33 @@ public final class RotinasActivity extends AppCompatActivity {
     private void montarDia(@NonNull Modo.Permissao permissao) {
         dia.removeAllViews();
         LocalDate hoje = LocalDate.now();
-        if (diaVisivel == null) {
-            diaVisivel = hoje;
-        }
-        boolean eHoje = diaVisivel.equals(hoje);
+        // G7: the settings preview is today only; the whole week lives behind
+        // the "View routine" button.
         Agenda agenda = store.agendaAtiva();
         Ajustes ajustes = store.ajustes();
         Pausa pausa = store.pausa();
         List<OcorrenciaDoDia> ocorrencias =
-                RotinaEngine.visaoDoDia(agenda, diaVisivel, pausa, ajustes);
+                RotinaEngine.visaoDoDia(agenda, hoje, pausa, ajustes);
 
-        diaTitulo.setText(eHoje
-                ? getString(R.string.rotinas_dia_titulo)
-                : dataCurta(diaVisivel));
-        if (eHoje) {
-            String resumo;
-            if (!store.ligadas()) {
-                resumo = getString(R.string.rotinas_dia_desligadas);
-            } else if (ocorrencias.isEmpty()) {
-                resumo = getString(R.string.rotinas_dia_vazio);
-            } else {
-                resumo = textoProxima(permissao);
-                if (resumo == null) {
-                    resumo = getString(R.string.rotinas_dia_vazio);
-                }
-            }
-            diaResumo.setText(resumo);
-            diaResumo.setVisibility(View.VISIBLE);
-            if (permissao.estado.pulado) {
-                dia.addView(avisoDoDia(getString(R.string.rotinas_dia_pulado)));
-            }
-            if (store.temRascunho()) {
-                dia.addView(avisoDoDia(getString(R.string.rotinas_dia_rascunho)));
-            }
+        diaTitulo.setText(getString(R.string.rotinas_dia_titulo));
+        String resumo;
+        if (!store.ligadas()) {
+            resumo = getString(R.string.rotinas_dia_desligadas);
+        } else if (ocorrencias.isEmpty()) {
+            resumo = getString(R.string.rotinas_dia_vazio);
         } else {
-            diaResumo.setVisibility(View.GONE);
+            resumo = textoProxima(permissao);
+            if (resumo == null) {
+                resumo = getString(R.string.rotinas_dia_vazio);
+            }
+        }
+        diaResumo.setText(resumo);
+        diaResumo.setVisibility(View.VISIBLE);
+        if (permissao.estado.pulado) {
+            dia.addView(avisoDoDia(getString(R.string.rotinas_dia_pulado)));
+        }
+        if (store.temRascunho()) {
+            dia.addView(avisoDoDia(getString(R.string.rotinas_dia_rascunho)));
         }
 
         for (OcorrenciaDoDia ocorrencia : ocorrencias) {
@@ -461,54 +451,57 @@ public final class RotinasActivity extends AppCompatActivity {
         }
 
         if (store.ligadas()) {
-            montarNavegacaoDia(hoje);
-            // The skip acts on now: on another day the row would promise
-            // something the button does not do.
-            if (permissao.estado.ativo() && diaVisivel.equals(hoje)) {
+            dia.addView(ui.option(getString(R.string.rotinas_semana_ver),
+                    getString(R.string.rotinas_semana_ver_resumo),
+                    this::mostrarSemana));
+            // The skip acts on now.
+            if (permissao.estado.ativo()) {
                 dia.addView(ui.option(getString(R.string.rotinas_pular_hoje),
                         getString(R.string.saida_msg),
                         () -> pedirFraseSaida(permissao)));
             }
-            if (!diaVisivel.isBefore(hoje)
-                    && !diaVisivel.isAfter(hoje.plusDays(Ajustes.MAX_DIAS_FUTURO))) {
-                montarAcoesDia(ajustes);
-            }
+            montarAcoesDia(ajustes, hoje);
             montarAjustes(ajustes);
         }
     }
 
-    /** Yesterday, a picker, tomorrow: the day view moves without leaving it. */
-    private void montarNavegacaoDia(@NonNull LocalDate hoje) {
-        LinearLayout linha = new LinearLayout(this);
-        linha.setOrientation(LinearLayout.HORIZONTAL);
-        TextView anterior = ui.label(getString(R.string.rotinas_dia_anterior),
-                R.dimen.settings_summary_size, false);
-        TextView escolher = ui.label(getString(R.string.rotinas_dia_escolher),
-                R.dimen.settings_summary_size, false);
-        TextView proximo = ui.label(getString(R.string.rotinas_dia_proximo),
-                R.dimen.settings_summary_size, false);
-        for (TextView botao : new TextView[] {anterior, escolher, proximo}) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            botao.setLayoutParams(params);
-            botao.setPadding(0, dp(8), 0, dp(8));
-            linha.addView(botao);
+    /** The whole calendar week, seg–dom, each day with its effective entries. */
+    private void mostrarSemana() {
+        LocalDate hoje = LocalDate.now();
+        Agenda agenda = store.agendaAtiva();
+        Ajustes ajustes = store.ajustes();
+        Pausa pausa = store.pausa();
+        LocalDate segunda = hoje.with(
+                java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LinearLayout caixa = new LinearLayout(this);
+        caixa.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < 7; i++) {
+            LocalDate data = segunda.plusDays(i);
+            String diaNome = Dias.texto(EnumSet.of(data.getDayOfWeek()));
+            List<OcorrenciaDoDia> ocorrencias =
+                    RotinaEngine.visaoDoDia(agenda, data, pausa, ajustes);
+            String detalhe;
+            if (ocorrencias.isEmpty()) {
+                detalhe = getString(R.string.rotinas_semana_vazio);
+            } else {
+                List<String> linhas = new ArrayList<>(ocorrencias.size());
+                for (OcorrenciaDoDia ocorrencia : ocorrencias) {
+                    linhas.add(ocorrencia.texto());
+                }
+                detalhe = TextUtils.join(", ", linhas);
+            }
+            String titulo = diaNome + (data.equals(hoje)
+                    ? getString(R.string.rotinas_semana_hoje) : "");
+            caixa.addView(ui.label(titulo, R.dimen.settings_row_size, false));
+            TextView linha = ui.label(detalhe, R.dimen.settings_summary_size, true);
+            linha.setPadding(0, 0, 0, dp(6));
+            caixa.addView(linha);
         }
-        anterior.setOnClickListener(v -> {
-            diaVisivel = diaVisivel.minusDays(1);
-            montarTela();
-        });
-        escolher.setOnClickListener(v -> escolherData(
-                getString(R.string.rotinas_dia_escolher), diaVisivel, hoje.minusDays(30),
-                hoje.plusDays(Ajustes.MAX_DIAS_FUTURO), data -> {
-                    diaVisivel = data;
-                    montarTela();
-                }));
-        proximo.setOnClickListener(v -> {
-            diaVisivel = diaVisivel.plusDays(1);
-            montarTela();
-        });
-        dia.addView(linha);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rotinas_semana_titulo)
+                .setView(caixa)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void pedirFraseSaida(@NonNull Modo.Permissao permissao) {
@@ -524,14 +517,14 @@ public final class RotinasActivity extends AppCompatActivity {
                 });
     }
 
-    /** What the viewed date allows: a guided change, or only a look. */
-    private void montarAcoesDia(@NonNull Ajustes ajustes) {
-        if (ajustes.temPara(diaVisivel)) {
+    /** What today allows: a guided change, or only a look. */
+    private void montarAcoesDia(@NonNull Ajustes ajustes, @NonNull LocalDate hoje) {
+        if (ajustes.temPara(hoje)) {
             return;
         }
         dia.addView(ui.option(getString(R.string.rotinas_dia_mudar),
                 getString(R.string.rotinas_dia_mudar_resumo),
-                () -> abrirAssistenteAjuste(diaVisivel)));
+                () -> abrirAssistenteAjuste(hoje)));
     }
 
     /** Every dated change, each removable with a plain confirmation. */
