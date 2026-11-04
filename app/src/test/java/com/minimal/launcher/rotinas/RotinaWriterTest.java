@@ -311,6 +311,64 @@ public class RotinaWriterTest {
         assertEquals(texto, RotinaWriter.definirRotina(texto, "pausa", Collections.emptyList()));
     }
 
+    @Test public void trocarBlocoReescreveEntradas() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "bloco festa\n  dnd: nada\n"
+                + "rotina normal\n  seg-sex 08:00-12:00 estudo\n"
+                + "rotina pausa\n  sab 10:00-12:00 estudo\n";
+
+        String novo = RotinaWriter.trocarBloco(texto, "estudo", "festa");
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertEquals("festa", agenda.normal().get(0).perfil);
+        assertEquals("festa", agenda.pausa().get(0).perfil);
+        assertTrue(novo.contains("bloco estudo\n"));
+    }
+
+    @Test public void trocarBlocoDesconhecidoNaoTocaTexto() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "rotina normal\n  seg-sex 08:00-12:00 estudo\n";
+
+        assertEquals(texto, RotinaWriter.trocarBloco(texto, "sumido", "estudo"));
+        assertEquals(texto, RotinaWriter.trocarBloco(texto, "estudo", "estudo"));
+        assertEquals(texto, RotinaWriter.trocarBloco(texto, "", "estudo"));
+    }
+
+    @Test public void removerBlocoTiraDefinicaoEMantemResto() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "bloco festa\n  dnd: nada\n"
+                + "rotina normal\n  seg-sex 08:00-12:00 festa\n";
+
+        String novo = RotinaWriter.removerBloco(texto, "estudo");
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertTrue(agenda.perfil("festa") != null);
+        assertTrue(agenda.perfil("estudo") == null);
+        assertTrue(novo.contains("seg-sex 08:00-12:00 festa"));
+    }
+
+    @Test public void removerBlocoEmUsoLimpaEntradas() {
+        String texto = "bloco estudo\n  dnd: alarmes\n"
+                + "bloco festa\n  dnd: nada\n"
+                + "rotina normal\n  seg-sex 08:00-12:00 estudo\n  sab 10:00-12:00 festa\n";
+
+        String novo = RotinaWriter.removerBloco(texto, "estudo");
+
+        Agenda agenda = RotinaParser.parse(novo);
+        assertTrue(agenda.erros().toString(), agenda.erros().isEmpty());
+        assertEquals(1, agenda.normal().size());
+        assertEquals("festa", agenda.normal().get(0).perfil);
+    }
+
+    @Test public void removerBlocoDesconhecidoNaoTocaTexto() {
+        String texto = "bloco estudo\n  dnd: alarmes\n";
+
+        assertEquals(texto, RotinaWriter.removerBloco(texto, "sumido"));
+        assertEquals(texto, RotinaWriter.removerBloco(texto, ""));
+    }
+
     @Test public void outputIsStillParsed() {
         String texto = "bloco estudo\n  dnd: alarmes\n"
                 + "rotina normal\n  seg-sex 08:00-12:00 estudo\n";

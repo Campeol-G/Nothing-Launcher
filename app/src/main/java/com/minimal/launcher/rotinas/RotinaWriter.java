@@ -154,6 +154,128 @@ public final class RotinaWriter {
     }
 
     /**
+     * Points every entry of both routines from one block to another. The block
+     * definitions stay exactly as they were: only the routine lines move. Used
+     * when a block in use is deleted by replacement; deleting the old block
+     * itself is the caller's job. Unknown or identical names change nothing.
+     */
+    @NonNull
+    public static String trocarBloco(@NonNull String texto, @NonNull String antigo,
+                                      @NonNull String novo) {
+        String de = antigo.trim();
+        String para = novo.trim();
+        if (de.isEmpty() || para.isEmpty() || de.equals(para)) {
+            return texto;
+        }
+        Agenda agenda = RotinaParser.parse(texto);
+        if (!agenda.erros().isEmpty()) {
+            return texto;
+        }
+        boolean usa = false;
+        for (Rotina entrada : agenda.normal()) {
+            if (de.equals(entrada.perfil)) {
+                usa = true;
+                break;
+            }
+        }
+        if (!usa) {
+            for (Rotina entrada : agenda.pausa()) {
+                if (de.equals(entrada.perfil)) {
+                    usa = true;
+                    break;
+                }
+            }
+        }
+        if (!usa) {
+            return texto;
+        }
+        List<Rotina> normal = new ArrayList<>(agenda.normal().size());
+        for (Rotina entrada : agenda.normal()) {
+            normal.add(de.equals(entrada.perfil)
+                    ? new Rotina(entrada.dias, entrada.inicioMin, entrada.fimMin, para)
+                    : entrada);
+        }
+        List<Rotina> pausa = new ArrayList<>(agenda.pausa().size());
+        for (Rotina entrada : agenda.pausa()) {
+            pausa.add(de.equals(entrada.perfil)
+                    ? new Rotina(entrada.dias, entrada.inicioMin, entrada.fimMin, para)
+                    : entrada);
+        }
+        return definirRotina(definirRotina(texto, "normal", normal), "pausa", pausa);
+    }
+
+    /**
+     * Drops a block definition and the routine entries pointing at it. Entries
+     * without their block would not parse, so they go together: the result
+     * always parses when the input did. Unknown names change nothing.
+     */
+    @NonNull
+    public static String removerBloco(@NonNull String texto, @NonNull String nome) {
+        String alvo = nome.trim();
+        if (alvo.isEmpty()) {
+            return texto;
+        }
+        Agenda agenda = RotinaParser.parse(texto);
+        if (!agenda.erros().isEmpty()) {
+            return texto;
+        }
+        boolean temDefinicao = agenda.perfil(alvo) != null;
+        boolean temEntradas = false;
+        for (Rotina entrada : agenda.normal()) {
+            if (alvo.equals(entrada.perfil)) {
+                temEntradas = true;
+                break;
+            }
+        }
+        if (!temEntradas) {
+            for (Rotina entrada : agenda.pausa()) {
+                if (alvo.equals(entrada.perfil)) {
+                    temEntradas = true;
+                    break;
+                }
+            }
+        }
+        if (!temDefinicao && !temEntradas) {
+            return texto;
+        }
+        String semEntradas = texto;
+        if (temEntradas) {
+            List<Rotina> normal = new ArrayList<>(agenda.normal().size());
+            for (Rotina entrada : agenda.normal()) {
+                if (!alvo.equals(entrada.perfil)) {
+                    normal.add(entrada);
+                }
+            }
+            List<Rotina> pausa = new ArrayList<>(agenda.pausa().size());
+            for (Rotina entrada : agenda.pausa()) {
+                if (!alvo.equals(entrada.perfil)) {
+                    pausa.add(entrada);
+                }
+            }
+            semEntradas = definirRotina(definirRotina(texto, "normal", normal), "pausa", pausa);
+        }
+        if (!temDefinicao) {
+            return semEntradas;
+        }
+        String[] linhas = semEntradas.split("\n", -1);
+        List<String> novas = new ArrayList<>(linhas.length);
+        boolean pulando = false;
+        for (String linha : linhas) {
+            if (cabecalho(linha)) {
+                pulando = alvo.equals(nomeDoBloco(linha));
+                if (pulando) {
+                    continue;
+                }
+            }
+            if (pulando) {
+                continue;
+            }
+            novas.add(linha);
+        }
+        return String.join("\n", novas);
+    }
+
+    /**
      * Whether the section of the text already holds exactly these entries. The
      * comparison is on the entries the parser reads, not on the lines: a text
      * that writes an hour or a list of days its own way says the same routine,

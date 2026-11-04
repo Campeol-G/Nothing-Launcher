@@ -110,7 +110,11 @@ public final class RotinasAppsActivity extends AppCompatActivity
 
         campoNome = findViewById(R.id.rotinas_apps_nome);
         campoNome.setTypeface(FontCombo.getInterfaceFont(this));
-        campoNome.setVisibility(criando ? View.VISIBLE : View.GONE);
+        // G5: rename lives in the block editor, under the block-edit rules.
+        campoNome.setVisibility(View.VISIBLE);
+        if (!criando) {
+            campoNome.setText(perfil);
+        }
 
         TextView title = findViewById(R.id.rotinas_apps_title);
         title.setTypeface(FontCombo.getTitleFont(this));
@@ -221,10 +225,10 @@ public final class RotinasAppsActivity extends AppCompatActivity
         }
     }
 
-    /** The name of the block: the one being typed, or the one being edited. */
+    /** The name of the block: the one being typed, new or renamed. */
     @NonNull
     private String nomeDoBloco() {
-        return criando ? campoNome.getText().toString().trim() : perfil;
+        return campoNome.getText().toString().trim();
     }
 
     /** What the quota allows today, or when it opens again. */
@@ -302,24 +306,30 @@ public final class RotinasAppsActivity extends AppCompatActivity
      * {@link Modo#salvarBloco}. A save with no changes just leaves.
      */
     private void confirmarSalvar() {
-        if (criando) {
+        String nome = nomeDoBloco();
+        boolean renomeado = !criando && !nome.equals(perfil);
+        if (criando || renomeado) {
             // The writer trusts this screen, so the name is checked here: a name
             // with a line break would write a line of its own, and a name the
             // text already has would rewrite that block instead of adding one.
+            java.util.Set<String> existentes =
+                    new java.util.HashSet<>(agendaOriginal.perfisMap().keySet());
+            if (renomeado) {
+                existentes.remove(perfil);
+            }
             NomeBloco.Erro problema = NomeBloco.problema(
-                    campoNome.getText().toString(), agendaOriginal.perfisMap().keySet());
+                    criando ? campoNome.getText().toString() : nome, existentes);
             if (problema != null) {
                 mostrarErro(mensagemProblema(problema));
                 return;
             }
-            if (!fazAlgo()) {
+            if (criando && !fazAlgo()) {
                 // A block that does nothing would not parse: the text would be
                 // broken by the very block the person just asked for.
                 mostrarErro(getString(R.string.rotinas_bloco_vazio));
                 return;
             }
         }
-        String nome = nomeDoBloco();
         String novo = textoComAsEscolhas();
         if (novo.equals(textoOriginal)) {
             finish();
@@ -327,7 +337,7 @@ public final class RotinasAppsActivity extends AppCompatActivity
         }
 
         LocalDate hoje = LocalDate.now();
-        boolean usado = agendaOriginal.blocosUsados().contains(nome);
+        boolean usado = agendaOriginal.blocosUsados().contains(criando ? nome : perfil);
         if (usado && !CotaBlocos.podeEditar(store.cotaBlocos(), nome, hoje)) {
             mostrarLimite();
             return;
@@ -417,7 +427,15 @@ public final class RotinasAppsActivity extends AppCompatActivity
                 esconde.add(linha.entry.label);
             }
         }
-        return RotinaWriter.definirBloco(textoOriginal, nomeDoBloco(), dnd, libera, esconde);
+        String nome = nomeDoBloco();
+        // A rename moves the entries to the new name and drops the old
+        // definition, under the same block-edit rules (warned when in use).
+        if (!criando && !nome.equals(perfil)) {
+            String base = RotinaWriter.trocarBloco(textoOriginal, perfil, nome);
+            return RotinaWriter.definirBloco(
+                    RotinaWriter.removerBloco(base, perfil), nome, dnd, libera, esconde);
+        }
+        return RotinaWriter.definirBloco(textoOriginal, nome, dnd, libera, esconde);
     }
 
     @Override

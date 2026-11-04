@@ -1226,10 +1226,138 @@ public final class RotinasActivity extends AppCompatActivity {
             if (!usados.contains(perfil.nome)) {
                 resumo = getString(R.string.rotinas_bloco_nao_usado, resumo);
             }
-            blocos.addView(ui.option(perfil.nome, resumo,
-                    () -> startActivity(RotinasAppsActivity.intent(this, perfil.nome))));
+            final String nome = perfil.nome;
+            View linha = ui.option(perfil.nome, resumo,
+                    () -> startActivity(RotinasAppsActivity.intent(this, perfil.nome)));
+            // G5: long-press deletes the block; tap still edits it.
+            linha.setOnLongClickListener(v -> {
+                confirmarExclusaoBloco(nome);
+                return true;
+            });
+            blocos.addView(linha);
         }
         blocos.addView(ui.option(getString(R.string.rotinas_bloco_novo), "", novoBloco));
+    }
+
+    /**
+     * Deletes a block. Unused blocks go right away; a block in use offers a
+     * replacement (rewrites its entries, costs 1 of the block quota with 30 s
+     * + phrase) or a plain delete (its entries go with it, so the text stays
+     * valid — an entry without its block would not parse).
+     */
+    private void confirmarExclusaoBloco(@NonNull String nome) {
+        Agenda agenda = store.agendaParaEditar();
+        if (agenda.perfil(nome) == null) {
+            return;
+        }
+        if (!agenda.blocosUsados().contains(nome)) {
+            new AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.rotinas_bloco_excluir_titulo, nome))
+                    .setMessage(R.string.rotinas_bloco_excluir_livre)
+                    .setPositiveButton(R.string.rotinas_bloco_excluir_botao,
+                            (d, w) -> gravarBloco(
+                                    RotinaWriter.removerBloco(store.textoParaEditar(), nome),
+                                    nome, false))
+                    .setNegativeButton(R.string.action_cancel, null)
+                    .show();
+            return;
+        }
+        AlertDialog.Builder dialogo = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.rotinas_bloco_excluir_titulo, nome))
+                .setMessage(R.string.rotinas_bloco_excluir_usado)
+                .setNeutralButton(R.string.rotinas_bloco_excluir_mesmo_assim,
+                        (d, w) -> gravarBloco(
+                                RotinaWriter.removerBloco(store.textoParaEditar(), nome),
+                                nome, false))
+                .setNegativeButton(R.string.action_cancel, null);
+        if (agenda.perfis().size() > 1) {
+            dialogo.setPositiveButton(R.string.rotinas_bloco_excluir_trocar,
+                    (d, w) -> escolherBlocoTroca(nome));
+        }
+        dialogo.show();
+    }
+
+    /** Picks the block the deleted one's entries move to. */
+    private void escolherBlocoTroca(@NonNull String nome) {
+        Agenda agenda = store.agendaParaEditar();
+        List<String> outros = new ArrayList<>();
+        for (Perfil perfil : agenda.perfis()) {
+            if (!perfil.nome.equals(nome)) {
+                outros.add(perfil.nome);
+            }
+        }
+        if (outros.isEmpty()) {
+            return;
+        }
+        final String[] nomes = outros.toArray(new String[0]);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.rotinas_bloco_trocar_titulo, nome))
+                .setSingleChoiceItems(nomes, 0, null)
+                .setPositiveButton(R.string.rotinas_bloco_trocar_botao, (d, w) -> {
+                    int qual = ((AlertDialog) d).getListView().getCheckedItemPosition();
+                    String destino = nomes[qual < 0 ? 0 : qual];
+                    pedirFraseTroca(nome, destino);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    /** The 30 seconds and the phrase behind a block replacement on delete. */
+    private void pedirFraseTroca(@NonNull String nome, @NonNull String destino) {
+        LocalDate hoje = LocalDate.now();
+        if (store.ligadas() && !CotaBlocos.podeEditar(store.cotaBlocos(), nome, hoje)) {
+            mostrarErro(RotinasUi.textoCota(this, store));
+            return;
+        }
+        AtritoDialog.abrir30s(this,
+                getString(R.string.rotinas_bloco_trocar_titulo, nome),
+                getString(R.string.rotinas_bloco_trocar_msg, destino),
+                getString(R.string.rotinas_mudar_frase),
+                getString(R.string.rotinas_bloco_trocar_botao),
+                () -> {
+                    String base = store.textoParaEditar();
+                    String trocado = RotinaWriter.trocarBloco(base, nome, destino);
+                    gravarBloco(RotinaWriter.removerBloco(trocado, nome), nome, true);
+                });
+    }
+
+    /**
+     * Writes a block delete/replacement through the same locks as a block
+     * edit: validation first, draft at midnight when on, quota only for the
+     * replacement (plain deletes stay free).
+     */
+    private void gravarBloco(@NonNull String novoTexto, @NonNull String nomeParaCota,
+                             boolean consumirCota) {
+        Agenda nova = RotinaParser.parse(novoTexto);
+        if (!nova.erros().isEmpty()) {
+            mostrarErro(TextUtils.join("\n", nova.erros()));
+            return;
+        }
+        LocalDate hoje = LocalDate.now();
+        Modo.ChecagemRotina checagem = Modo.checarBloco(nova, store.ligadas(),
+                store.pausa(), nomeParaCota, store.cotaBlocos(), hoje);
+        if (checagem.erro != null) {
+            mostrarErro(checagem.erro);
+            return;
+        }
+        if (!store.ligadas()) {
+            store.salvarNoAtivo(novoTexto);
+            Modo.invalidarCache();
+            Modo.atualizar(this, this::montarTelaSeVisivel);
+            recarregar();
+            Toast.makeText(this, R.string.rotinas_salvo_agora, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        store.salvarRascunho(novoTexto,
+                Rascunho.meiaNoiteDepois(java.time.LocalDateTime.now()));
+        if (consumirCota) {
+            store.setCotaBlocos(CotaBlocos.registrar(store.cotaBlocos(), nomeParaCota,
+                    hoje, System.currentTimeMillis()));
+        }
+        Modo.invalidarCache();
+        Modo.atualizar(this, this::montarTelaSeVisivel);
+        recarregar();
+        Toast.makeText(this, R.string.rotinas_salvo_amanha, Toast.LENGTH_SHORT).show();
     }
 
     @NonNull

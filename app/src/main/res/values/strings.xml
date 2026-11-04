@@ -135,6 +135,15 @@
     <string name="rotinas_bloco_nome_quebra">The block name cannot have line breaks.</string>
     <string name="rotinas_bloco_nome_uso">The block \"%1$s\" already exists.</string>
     <string name="rotinas_bloco_vazio">Choose at least one app or set Do Not Disturb.</string>
+    <string name="rotinas_bloco_excluir_titulo">Delete block %1$s?</string>
+    <string name="rotinas_bloco_excluir_livre">The block is not used by any routine. It is removed right away.</string>
+    <string name="rotinas_bloco_excluir_botao">Delete</string>
+    <string name="rotinas_bloco_excluir_usado">This block is used by the routine. Replace it with another block, or delete it anyway (its entries go with it).</string>
+    <string name="rotinas_bloco_excluir_trocar">Replace…</string>
+    <string name="rotinas_bloco_excluir_mesmo_assim">Delete anyway</string>
+    <string name="rotinas_bloco_trocar_titulo">Replace %1$s with…</string>
+    <string name="rotinas_bloco_trocar_msg">Every entry moves to %1$s. It costs one block edit and applies tomorrow at 00:00.</string>
+    <string name="rotinas_bloco_trocar_botao">Replace</string>
     <string name="rotinas_frase_saida">skip today</string>
     <string name="rotinas_aviso_dnd">Do Not Disturb access is missing</string>
     <string name="rotinas_aviso_alarme">Exact alarms are off; blocks may start late</string>
