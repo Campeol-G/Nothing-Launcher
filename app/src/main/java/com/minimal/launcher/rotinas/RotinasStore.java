@@ -156,6 +156,24 @@ public final class RotinasStore {
     }
 
     @NonNull
+    public List<CotaUnica.Registro> cotaUnica() {
+        return CotaUnica.parse(prefs.getRotinasCotaUnica());
+    }
+
+    public void setCotaUnica(@NonNull List<CotaUnica.Registro> registros) {
+        prefs.setRotinasCotaUnica(CotaUnica.serializar(registros));
+    }
+
+    @NonNull
+    public CotaUnica.Extras cotaExtras() {
+        return CotaUnica.Extras.parse(prefs.getRotinasCotaExtras());
+    }
+
+    public void setCotaExtras(@NonNull CotaUnica.Extras extras) {
+        prefs.setRotinasCotaExtras(extras.serializar());
+    }
+
+    @NonNull
     public String ajustesBrutos() {
         return prefs.getRotinasAjustes();
     }

@@ -60,6 +60,8 @@ public final class Prefs {
     private static final String KEY_ROTINAS_LIGADAS = "rotinas_ligadas";
     private static final String KEY_ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
     private static final String KEY_ROTINAS_COTA_ROTINAS = "rotinas_cota_rotinas";
+    private static final String KEY_ROTINAS_COTA_UNICA = "rotinas_cota_unica";
+    private static final String KEY_ROTINAS_COTA_EXTRAS = "rotinas_cota_extras";
     private static final String KEY_ROTINAS_AJUSTES = "rotinas_ajustes";
     private static final String KEY_ROTINAS_SKIP = "rotinas_skip";
     private static final String KEY_ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
@@ -271,6 +273,24 @@ public final class Prefs {
 
     public void setRotinasCotaRotinas(String value) {
         prefs.edit().putString(KEY_ROTINAS_COTA_ROTINAS, value).apply();
+    }
+
+    /** The unified routine-change log, in the {@code CotaUnica} line format. */
+    public String getRotinasCotaUnica() {
+        return prefs.getString(KEY_ROTINAS_COTA_UNICA, "");
+    }
+
+    public void setRotinasCotaUnica(String value) {
+        prefs.edit().putString(KEY_ROTINAS_COTA_UNICA, value).apply();
+    }
+
+    /** The extras record, in the {@code CotaUnica.Extras} line format. */
+    public String getRotinasCotaExtras() {
+        return prefs.getString(KEY_ROTINAS_COTA_EXTRAS, "");
+    }
+
+    public void setRotinasCotaExtras(String value) {
+        prefs.edit().putString(KEY_ROTINAS_COTA_EXTRAS, value).apply();
     }
 
     /** Day adjustments and swaps, in the {@code Ajustes} line format. */
