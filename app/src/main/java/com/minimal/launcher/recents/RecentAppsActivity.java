@@ -232,6 +232,9 @@ public final class RecentAppsActivity extends AppCompatActivity
         } else {
             verticalGesture.reset();
             root.setAlpha(1f);
+            // G2: clear any exit offset synchronously so the next gesture is accepted at once.
+            root.setTranslationX(0f);
+            root.setTranslationY(0f);
         }
         // Re-read on every return: the list belongs to the system, and the last
         // few minutes of usage is exactly what changes while the screen is closed.
@@ -436,6 +439,10 @@ public final class RecentAppsActivity extends AppCompatActivity
      * decoration.
      */
     private void animateEntry(@NonNull Intent from) {
+        if (!com.minimal.launcher.AnimationGate.deveAnimar(this)) {
+            entrySide = from.getIntExtra(EXTRA_SIDE, SIDE_NONE);
+            return;
+        }
         entrySide = from.getIntExtra(EXTRA_SIDE, SIDE_NONE);
         if (entrySide == SIDE_NONE) {
             return;
@@ -447,11 +454,19 @@ public final class RecentAppsActivity extends AppCompatActivity
 
     /** The screen leaves in the finger's direction, through the same path as opening, reversed. */
     private void exitToward(int direction) {
+        if (!com.minimal.launcher.AnimationGate.deveAnimar(this)) {
+            finish();
+            return;
+        }
         SlideAnimation.exitToSide(root, direction, this::finish);
     }
 
     /** Goes down to close, with the same animation search uses. */
     private void exitDownward() {
+        if (!com.minimal.launcher.AnimationGate.deveAnimar(this)) {
+            finish();
+            return;
+        }
         SlideAnimation.exitToBottom(root, this::finish);
     }
 

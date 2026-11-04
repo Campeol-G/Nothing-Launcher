@@ -2,6 +2,7 @@ package com.minimal.launcher.settings;
 
 import android.os.Bundle;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -72,7 +73,7 @@ public final class GestureSettingsActivity extends AppCompatActivity {
     }
 
     private void buildRows(@NonNull LinearLayout rows) {
-        rows.addView(ui.option(getString(R.string.gesture_recents_title),
+        View recentsRow = ui.option(getString(R.string.gesture_recents_title),
                 recentsLabel(prefs.getGestureRecents()),
                 () -> ui.chooseSingle(
                         getString(R.string.gesture_recents_title),
@@ -87,7 +88,14 @@ public final class GestureSettingsActivity extends AppCompatActivity {
                                             ? GestureSettings.Horizontal.RIGHT
                                             : GestureSettings.Horizontal.BOTH);
                             recreate();
-                        })));
+                        }));
+        // G2: larger touch target on the Settings → recents path (+8dp vertical).
+        int extra = Math.round(8f * getResources().getDisplayMetrics().density);
+        recentsRow.setPadding(recentsRow.getPaddingLeft(),
+                recentsRow.getPaddingTop() + extra,
+                recentsRow.getPaddingRight(),
+                recentsRow.getPaddingBottom() + extra);
+        rows.addView(recentsRow);
 
         rows.addView(ui.option(getString(R.string.gesture_search_title),
                 searchLabel(prefs.getGestureSearch()),
