@@ -135,7 +135,7 @@
     <string name="rotinas_bloco_nome_quebra">The block name cannot have line breaks.</string>
     <string name="rotinas_bloco_nome_uso">The block \"%1$s\" already exists.</string>
     <string name="rotinas_bloco_vazio">Choose at least one app or set Do Not Disturb.</string>
-    <string name="rotinas_frase_saida">pular hoje</string>
+    <string name="rotinas_frase_saida">skip today</string>
     <string name="rotinas_aviso_dnd">Do Not Disturb access is missing</string>
     <string name="rotinas_aviso_alarme">Exact alarms are off; blocks may start late</string>
     <string name="rotinas_aviso_parcial">Blocks are only hiding apps</string>
@@ -245,14 +245,14 @@
     <string name="atrito_contagem">%1$s\n\n%2$d s</string>
     <string name="rotinas_desligar_titulo">Turn off routines?</string>
     <string name="rotinas_desligar_msg">Every block stops and the phone is given back. Your schedule and blocks are kept.</string>
-    <string name="rotinas_desligar_frase">desligar rotinas</string>
+    <string name="rotinas_desligar_frase">turn off routines</string>
     <string name="rotinas_desligar_botao">Turn off</string>
     <string name="rotinas_ajustes_descartados">Outdated adjustments were dropped.</string>
     <string name="rotinas_pausa_cobre_ajuste">The pause would cover a day adjustment — remove it first.</string>
     <string name="rotinas_mudar_titulo">Change the routine?</string>
     <string name="rotinas_mudar_msg">The new schedule takes over tomorrow at 00:00. Type the phrase to confirm.</string>
     <string name="rotinas_mudar_msg_ajuste">The change applies right away. Type the phrase to confirm.</string>
-    <string name="rotinas_mudar_frase">mudar rotina</string>
+    <string name="rotinas_mudar_frase">change routine</string>
     <string name="rotinas_mudar_botao">Save</string>
     <string name="rotinas_dia_anterior">Previous day</string>
     <string name="rotinas_dia_proximo">Next day</string>
