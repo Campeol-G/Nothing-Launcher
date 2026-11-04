@@ -265,14 +265,8 @@ public final class HomeActivity extends AppCompatActivity
         String perfil = estado.perfilPrincipal;
 
         if (!permissao.status.ligadas) {
-            // The fallback example is not a saved text: on a fresh install the
-            // line stays hidden until there is something to turn back on.
-            if (prefs.getRotinasAtiva().trim().isEmpty()) {
-                mostrarModoLine(View.GONE);
-                return;
-            }
-            modoLine.setText(R.string.modo_line_desligadas);
-            mostrarModoLine(View.VISIBLE);
+            // G1: routines off announces no absence — no line at all.
+            mostrarModoLine(View.GONE);
             return;
         }
         if (perfil == null) {
@@ -312,6 +306,11 @@ public final class HomeActivity extends AppCompatActivity
     /** The first warning only: the routines screen is where each one is explained. */
     private void updateAviso(@NonNull Modo.Permissao permissao) {
         Modo.Status status = permissao.status;
+        // G1: routines off announces no absence — no warning line either.
+        if (!status.ligadas) {
+            mostrarAviso(View.GONE);
+            return;
+        }
         String texto;
         if (status.rascunhoInvalido) {
             texto = getString(R.string.rotinas_aviso_rascunho);

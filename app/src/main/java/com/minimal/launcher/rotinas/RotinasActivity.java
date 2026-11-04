@@ -256,7 +256,10 @@ public final class RotinasActivity extends AppCompatActivity {
     /** The one warning worth the top line, in the order that blocks most first. */
     @Nullable
     private String primeiroAviso(@NonNull Modo.Status estado) {
-        boolean rascunhoInvalido = estado.rascunhoInvalido
+        // G1: routines off announces no absence.
+        if (!estado.ligadas) {
+            return null;
+        }        boolean rascunhoInvalido = estado.rascunhoInvalido
                 || (store.temRascunho() && !store.agendaRascunho().erros().isEmpty());
         if (rascunhoInvalido) {
             return getString(R.string.rotinas_aviso_rascunho);
