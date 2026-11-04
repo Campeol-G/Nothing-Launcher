@@ -154,6 +154,15 @@
             android:theme="@style/Theme.MinimalLauncher"
             android:windowSoftInputMode="adjustNothing" />
 
+        <!-- Pause planning on its own screen: dates with no friction. -->
+        <activity
+            android:name=".rotinas.RotinasPausaActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
         <!--
           Without CATEGORY_LAUNCHER, on purpose: that is what keeps it out of the app
           list and out of search, which list whatever has that category. The system

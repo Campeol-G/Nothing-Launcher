@@ -271,6 +271,7 @@
     <string name="rotinas_semana_ver_resumo">The whole week, day by day</string>
     <string name="rotinas_semana_vazio">No entries</string>
     <string name="rotinas_semana_hoje"> · today</string>
+    <string name="rotinas_pausa_tela">Pause settings</string>
     <string name="rotinas_dia_mudar">Change this day</string>
     <string name="rotinas_dia_mudar_resumo">Pick the day, what changes, and whether it repeats</string>
     <string name="rotinas_dia_trocar">Swap with another day</string>
