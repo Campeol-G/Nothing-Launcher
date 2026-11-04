@@ -13,7 +13,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -42,7 +41,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
     private TextView result;
     private TextView more;
     private TextView emptyHint;
-    private ScrollView resultScroll;
+    private View resultScroll;
     private View resultContent;
     private RecentsGesture recentsGesture;
     private boolean firstEntry = true;
@@ -310,6 +309,13 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
         if (leaving) {
             return;
         }
+        // G4: with animations off the scroll container must not hold the exit.
+        if (!AnimationGate.deveAnimar(this)) {
+            leaving = true;
+            hideKeyboard();
+            finish();
+            return;
+        }
         leaving = true;
         // Back can arrive in the middle of a side drag: without clearing, the
         // vertical exit would mix with the horizontal offset and the preview.
@@ -371,9 +377,7 @@ public final class SearchActivity extends AppCompatActivity implements AppMenu.L
      */
     private void scheduleResultPosition() {
         resultScroll.post(() -> {
-            // A new query starts from the top; the ScrollView exists only for the
-            // extreme case where the content does not fit.
-            resultScroll.scrollTo(0, 0);
+            // G4: single result, no inner scroll — never offset the container.
             positionResult();
         });
     }

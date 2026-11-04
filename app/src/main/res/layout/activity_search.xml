@@ -50,14 +50,11 @@
                 android:textCursorDrawable="@null" />
         </FrameLayout>
 
-        <ScrollView
+        <FrameLayout
             android:id="@+id/search_result_scroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fillViewport="true"
-            android:overScrollMode="never"
-            android:scrollbars="none">
+            android:layout_weight="1">
 
             <FrameLayout
                 android:id="@+id/search_result_content"
@@ -108,7 +105,7 @@
                     android:textSize="@dimen/search_size"
                     android:visibility="gone" />
             </FrameLayout>
-        </ScrollView>
+        </FrameLayout>
     </LinearLayout>
 
 </com.minimal.launcher.EdgeGestureLayout>
