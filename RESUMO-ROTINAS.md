@@ -468,3 +468,48 @@ dirigem `liberados`/`escondidos`.
   `Detour` em 03/11).
 - Arquivos de export do gate (`nothing-launcher (1).txt`, `(2).txt`) e o
   `zero-blocks.txt` removidos de `Downloads`; só ficou o que já estava lá.
+
+---
+
+## 9. Fixes certos (G1–G8) — 04/11/2026, SM-M526B
+
+Spec irmã do novo modelo (`2026-11-04-novo-modelo-rotinas-design.md`): aqui só
+polimento — UI, navegação, animação e texto. Nada muda cotas, atrito,
+precedências ou import/export.
+
+### Gate
+
+- `gradle :app:testDebugUnitTest` — **365 testes, 0 falhas, 0 erros, 0 pulados** (38 suítes).
+- `gradle :app:assembleDebug` — SUCCESS; `git diff --check` limpo.
+
+### O que mudou
+
+- G1: com rotinas desligadas, nenhuma linha de aviso na home nem nas rotinas
+  (a tela não anuncia ausência).
+- G2: linha `Recent apps` das Configurações de gesto com alvo +8dp; retorno aos
+  recentes zera deslocamento/alfa na hora (sem delay entre gestos).
+- G3: toggle `Animations` nas Configurações (padrão: ligadas); desligado pula
+  `SlideAnimation` (busca e recentes fecham/abrem na hora).
+- G4: busca com um resultado só e sem scroll interno (`ScrollView` → container
+  fixo; `scrollTo` removido); paleta auditada — `ThemeHelper.current()` já
+  resolve a face dia/noite por combo (sem mudança de cor).
+- G5: long-press no bloco abre excluir (livre se sem uso; em uso: trocar por
+  outro bloco com 30 s + frase + 1 da cota, ou excluir mesmo assim com as
+  entradas junto para o texto continuar válido); renomear no editor do bloco
+  (move as entradas, segue edição de bloco).
+- G6: atrito em inglês (`skip today`, `change routine`, `turn off routines`);
+  frase fantasma fraca atrás do digitado; variante de 30 s (`abrir30s`).
+- G7: prévia só de hoje nas rotinas; botão `View routine` abre a semana
+  seg–dom inteira (navegação por dia removida).
+- G8: tela própria `RotinasPausaActivity` (datas sem atrito; estender mantém a
+  espera severa); seção de pausa nas rotinas virou estado + porta de entrada.
+
+### Verificação no aparelho
+
+Automatizada (04/11, ADB): home sem `routines off`/`desligadas` com rotinas
+off; linha `Animations` presente nas Configurações; busca sem nó rolável;
+nenhuma frase PT de atrito visível; home e recentes abrem sem crash após cada
+task. Passagem manual pendente (fluxos com espera/frase e gestos longos): G2
+margem + fluidez com gesto duplo, G4 combos incluindo 10 com `cal`, G5
+trocar/excluir/renomear em uso, G6 fantasma + contagens 30/60 s, G7 semana de
+7 dias, G8 planejar sem espera + estender com espera.
