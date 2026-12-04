@@ -1,41 +1,41 @@
 #!/bin/bash
-# Liga o Shizuku por ADB.
+# Starts Shizuku over ADB.
 #
-# O servidor do Shizuku morre a cada reinicio do aparelho, e a tela de apps
-# recentes do Nothing Launcher depende dele. O caminho usual (o app "Shizuku
-# tools", com um start.sh) nao esta mais em circulacao; o jeito que sobrou e
-# rodar o binario do proprio Shizuku instalado, que fica na pasta nativa dele
-# e sobe o servidor com app_process.
+# The Shizuku server dies on every device reboot, and the Nothing Launcher's
+# recents screen depends on it. The usual path (the "Shizuku tools" app, with a
+# start.sh) is out of circulation; the way that is left is to run the binary of the
+# installed Shizuku itself, which lives in its native folder and starts the server
+# with app_process.
 #
-# Uso: ./shizuku.sh [serial_do_aparelho]
+# Usage: ./shizuku.sh [device_serial]
 set -e
 
 PKG=moe.shizuku.privileged.api
 
-# Escolhe o aparelho. Sem argumento, vale o unico USB conectado: o wireless
-# debugging aparece duplicado na lista, com o mesmo aparelho em dois
-# transportes, e o adb recusa rodar sem -s nesse caso.
+# Picks the device. With no argument, the single connected USB device is used:
+# wireless debugging shows up twice in the list, with the same device on two
+# transports, and adb refuses to run without -s in that case.
 SERIAL="$1"
 if [ -z "$SERIAL" ]; then
   SERIAL=$(adb devices -l | awk '$2=="device"{print $1}' | grep -v '^adb-' | head -1)
-  [ -z "$SERIAL" ] && { echo "ERRO: nenhum aparelho USB conectado" >&2; exit 1; }
+  [ -z "$SERIAL" ] && { echo "ERROR: no USB device connected" >&2; exit 1; }
 fi
 ADB=(adb -s "$SERIAL")
 
-# O caminho do apk: pm path e o jeito limpo. Em aparelhos com Secure Folder o
-# pm path sem --user falha, entao o dumpsys fica de reserva.
+# The apk path: pm path is the clean way. On devices with Secure Folder, pm path
+# without --user fails, so dumpsys is the fallback.
 APK=$("${ADB[@]}" shell pm path "$PKG" 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | head -1)
 [ -z "$APK" ] && APK=$("${ADB[@]}" shell dumpsys package "$PKG" 2>/dev/null | tr -d '\r' | sed -n 's/.*codePath=//p' | head -1)
-[ -z "$APK" ] && { echo "ERRO: o Shizuku nao esta instalado ($PKG)" >&2; exit 1; }
+[ -z "$APK" ] && { echo "ERROR: Shizuku is not installed ($PKG)" >&2; exit 1; }
 
-# O binario do starter, na pasta nativa do app.
+# The starter binary, in the app's native folder.
 LIBDIR=$("${ADB[@]}" shell dumpsys package "$PKG" 2>/dev/null | tr -d '\r' | sed -n 's/.*\(legacyNativeLibraryDir\|nativeLibraryDir\)=//p' | head -1)
 LIB=$("${ADB[@]}" shell "ls $LIBDIR/*/libshizuku.so 2>/dev/null" | tr -d '\r' | head -1)
 
-# Se o app guardou as libs dentro do apk em vez de extrair, tira de la e manda
-# para /data/local/tmp.
+# If the app kept the libs inside the apk instead of extracting them, take it from
+# there and push it to /data/local/tmp.
 if [ -z "$LIB" ]; then
-  echo "lib nativa nao extraida; tirando do apk"
+  echo "native lib not extracted; taking it from the apk"
   TMP=$(mktemp -d)
   trap 'rm -rf "$TMP"' EXIT
   "${ADB[@]}" pull "$APK" "$TMP/shizuku.apk" >/dev/null
@@ -47,15 +47,15 @@ if [ -z "$LIB" ]; then
 fi
 
 echo "starter: $LIB"
-echo "apk:    $APK"
-echo "comando: adb shell \"$LIB --apk=$APK\""
+echo "apk:     $APK"
+echo "command: adb shell \"$LIB --apk=$APK\""
 
 "${ADB[@]}" shell "$LIB --apk=$APK"
 
 sleep 1
 if "${ADB[@]}" shell ps -A 2>/dev/null | grep -q shizuku_server; then
-  echo "Shizuku no ar"
+  echo "Shizuku is up"
 else
-  echo "ERRO: o servidor do Shizuku nao subiu" >&2
+  echo "ERROR: the Shizuku server did not start" >&2
   exit 1
 fi

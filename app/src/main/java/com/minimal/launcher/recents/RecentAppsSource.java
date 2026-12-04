@@ -13,28 +13,28 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * Os apps abertos agora, vindos do sistema.
+ * The apps open right now, coming from the system.
  *
- * Não existe API pública para ler a lista de tasks, então a leitura passa
- * pelo Shizuku, que roda `dumpsys activity recents` com a identidade do
- * shell. Sem Shizuku a tela diz que não tem o que mostrar, em vez de fingir
- * lista vazia.
+ * There is no public API to read the task list, so the read goes through
+ * Shizuku, which runs `dumpsys activity recents` with the shell identity. Without
+ * Shizuku the screen says there is nothing to show, instead of faking an empty
+ * list.
  */
 public final class RecentAppsSource {
 
-    /** O que a tela recebe de volta, sempre na main thread. */
+    /** What the screen gets back, always on the main thread. */
     public interface Callback {
         /**
-         * @param entries apps na ordem de uso, mais recente primeiro.
-         * @param shizukuMissing true quando não deu para ler a lista de tasks.
-         *                "Vazia" e "não deu para saber" são coisas diferentes.
+         * @param entries apps in usage order, most recent first.
+         * @param shizukuMissing true when the task list could not be read.
+         *                "Empty" and "could not tell" are different things.
          */
         void onLoaded(@NonNull List<AppEntry> entries, boolean shizukuMissing);
     }
 
-    /** Lê a saída de `dumpsys activity recents`. Existe para permitir teste. */
+    /** Reads the output of `dumpsys activity recents`. Exists to allow testing. */
     public interface TaskLister {
-        /** @return a saída bruta do comando, ou null se não deu para ler. */
+        /** @return the command's raw output, or null if it could not be read. */
         String readTasks();
     }
 
@@ -42,25 +42,25 @@ public final class RecentAppsSource {
     }
 
     /**
-     * Último resultado conhecido. O preview dos recentes nasce antes de a
-     * leitura nova terminar; sem isto ele entraria vazio e a lista apareceria
-     * depois da troca de tela.
+     * Last known result. The recents preview is born before the new read
+     * finishes; without this it would come in empty and the list would show up
+     * after the screen swap.
      *
-     * A escrita é sempre na main thread (o callback do loadAsync), então não
-     * precisa de sincronização.
+     * Writes always happen on the main thread (the loadAsync callback), so no
+     * synchronization is needed.
      */
     @NonNull
     private static List<AppEntry> cachedEntries = Collections.emptyList();
     private static boolean cachedShizukuMissing;
     private static boolean cachedLoaded;
 
-    /** Cópia da última lista; nunca devolve a lista interna. */
+    /** Copy of the last list; never returns the internal list. */
     @NonNull
     public static List<AppEntry> cachedEntries() {
         return new ArrayList<>(cachedEntries);
     }
 
-    /** true quando a última leitura falhou por falta de Shizuku. */
+    /** true when the last read failed for lack of Shizuku. */
     public static boolean cachedShizukuMissing() {
         return cachedLoaded && cachedShizukuMissing;
     }
@@ -81,21 +81,22 @@ public final class RecentAppsSource {
 
     public static void loadAsync(@NonNull Context context, @NonNull Callback callback) {
         Context appContext = context.getApplicationContext();
-        // O preview e a tela real mostram a mesma lista desde o primeiro
-        // quadro; a leitura nova chega depois e atualiza as duas.
+        // The preview and the real screen show the same list from the first
+        // frame; the new read arrives later and updates both.
         if (cachedLoaded) {
             callback.onLoaded(cachedEntries(), cachedShizukuMissing);
         }
-        // O resultado atravessa os dois pelo holder, porque a assinatura não
-        // leva dado de um Runnable para o outro.
+        // The result crosses from one to the other through the holder, because
+        // the signature carries no data from one Runnable to the other.
         final Result[] holder = new Result[1];
         AppRepository.get(appContext).executeAsync(
                 () -> holder[0] = read(appContext),
                 () -> {
                     Result result = holder[0];
                     if (result == null) {
-                        // A fila falhou antes de read() devolver: sem isto a
-                        // tela ficaria sem lista e sem nenhuma explicação.
+                        // The queue failed before read() returned: without this
+                        // the screen would be left with no list and no
+                        // explanation at all.
                         cachedEntries = Collections.emptyList();
                         cachedShizukuMissing = true;
                         cachedLoaded = true;
@@ -120,8 +121,8 @@ public final class RecentAppsSource {
     }
 
     /**
-     * Lê, interpreta e cruza. Tudo na fila: foi na main thread que a busca
-     * travou na primeira tecla.
+     * Reads, parses and cross-references. All on the queue: it was on the main
+     * thread that search froze on the first keypress.
      */
     @NonNull
     private static Result read(@NonNull Context context) {
@@ -129,7 +130,7 @@ public final class RecentAppsSource {
         try {
             output = new ShizukuTaskLister().readTasks();
         } catch (RuntimeException e) {
-            // Binder morto, Shizuku parado, ROM sem o comando: estado esperado.
+            // Dead binder, Shizuku stopped, ROM without the command: expected state.
             return new Result(Collections.emptyList(), true);
         }
         if (output == null) {
@@ -139,9 +140,9 @@ public final class RecentAppsSource {
     }
 
     /**
-     * Pacotes das tasks → apps de verdade, com o rótulo do Android: o
-     * `dumpsys` devolve o pacote, e sem este cruzamento a linha não teria
-     * nome nem o componente que a abre.
+     * Task packages → real apps, with the Android label: the `dumpsys` returns
+     * the package, and without this cross-reference the row would have no name and
+     * no component to open.
      */
     @NonNull
     private static List<AppEntry> crossWithInstalledApps(@NonNull Context context,
@@ -154,8 +155,9 @@ public final class RecentAppsSource {
 
         HashMap<String, AppEntry> byPackage = new HashMap<>();
         for (AppEntry installed : AppRepository.get(context).getAllApps()) {
-            // putIfAbsent: a lista de apps vem ordenada por rótulo, pacote e
-            // componente, e "último vence" deixaria o componente de nome maior.
+            // putIfAbsent: the app list comes sorted by label, package and
+            // component, and "last wins" would leave the component with the
+            // larger name.
             byPackage.putIfAbsent(installed.packageName, installed);
         }
 

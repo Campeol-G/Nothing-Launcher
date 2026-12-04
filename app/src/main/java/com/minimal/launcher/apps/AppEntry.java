@@ -9,16 +9,17 @@ import android.content.pm.PackageManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/** App lançável, reduzido a pacote, rótulo e componente achatado. O componente é a
- *  identidade estável: o rótulo pode mudar ou duplicar, o componente não. */
+/** Launchable app, reduced to package, label and flattened component. The
+ *  component is the stable identity: the label can change or repeat, the
+ *  component cannot. */
 public final class AppEntry {
 
     public final String packageName;
     public final String label;
-    /** Componente achatado, no formato ComponentName.flattenToString(). */
+    /** Flattened component, in the ComponentName.flattenToString() format. */
     public final String component;
-    /** Rótulo minúsculo e sem acento, calculado uma vez. Normalizar a cada tecla
-     *  eram ~200 apps compilando regex por caractere: a busca travava. */
+    /** Lowercase, accent-free label, computed once. Normalizing on every keypress
+     *  meant ~200 apps compiling a regex per character: search froze. */
     @NonNull
     public final String normalizedLabel;
 
@@ -29,7 +30,7 @@ public final class AppEntry {
         this.normalizedLabel = AppSearch.normalize(label);
     }
 
-    /** Reconstrói a entrada a partir do componente persistido. Retorna null se o app sumiu. */
+    /** Rebuilds the entry from the stored component. Returns null if the app is gone. */
     @Nullable
     public static AppEntry fromComponent(@NonNull Context context, @NonNull String flattened) {
         PackageManager pm = context.getPackageManager();
@@ -63,8 +64,8 @@ public final class AppEntry {
                 new ComponentName(info.activityInfo.packageName, info.activityInfo.name).flattenToString());
     }
 
-    /** Abre a activity favoritada; se ela não existir mais, cai no app inteiro em
-     *  vez de não fazer nada. */
+    /** Opens the favorited activity; if it no longer exists, falls back to the
+     *  whole app instead of doing nothing. */
     public void launch(@NonNull Context context) {
         PackageManager pm = context.getPackageManager();
         ComponentName name = ComponentName.unflattenFromString(component);
@@ -94,12 +95,12 @@ public final class AppEntry {
             context.startActivity(intent);
             return true;
         } catch (ActivityNotFoundException ignored) {
-            // App removido entre a listagem e o toque: silencioso, como esperado.
+            // App removed between the listing and the tap: silent, as expected.
             return false;
         }
     }
 
-    /** Abre a tela de detalhes do app nas Configurações do sistema. */
+    /** Opens the app details screen in the system Settings. */
     public void showAppInfo(@NonNull Context context) {
         try {
             context.startActivity(new Intent(
@@ -110,7 +111,7 @@ public final class AppEntry {
         }
     }
 
-    /** Abre o desinstalador. Retorna false se o sistema não oferecer um. */
+    /** Opens the uninstaller. Returns false if the system does not offer one. */
     public boolean uninstall(@NonNull Context context) {
         Intent intent = new Intent(
                 Intent.ACTION_DELETE,

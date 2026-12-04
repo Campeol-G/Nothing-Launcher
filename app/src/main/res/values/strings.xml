@@ -2,64 +2,63 @@
 <resources>
     <string name="app_name">Nothing Launcher</string>
 
-    <!-- Tela principal -->
-    <string name="favorites_list_description">Lista de apps favoritos</string>
-    <string name="all_apps_list_description">Lista de todos os apps</string>
+    <!-- Home screen -->
+    <string name="favorites_list_description">List of favorite apps</string>
+    <string name="all_apps_list_description">List of all apps</string>
 
-    <!-- Todos os apps / busca -->
-    <string name="search_hint">Buscar</string>
-    <string name="search_idle_hint">Digite o nome de um app</string>
-    <string name="search_no_results">Nenhum app encontrado</string>
-    <string name="search_more_one">+1 outro app</string>
-    <string name="search_more_many">+%1$d outros apps</string>
+    <!-- All apps / search -->
+    <string name="search_hint">Search</string>
+    <string name="search_idle_hint">Type an app name</string>
+    <string name="search_no_results">No apps found</string>
+    <string name="search_more_one">+1 other app</string>
+    <string name="search_more_many">+%1$d other apps</string>
 
-    <!-- Configurações -->
-    <string name="settings_title">Configurações</string>
-    <string name="settings_color_combo_title">Cor de fundo</string>
-    <string name="settings_color_combo_summary">Uma das 10 combinações</string>
-    <string name="settings_dominant_hand_title">Posição da lista</string>
-    <string name="settings_dominant_hand_summary">Esquerda, direita ou no meio</string>
-    <string name="settings_clock_format_title">Relógio</string>
-    <string name="settings_clock_format_summary">Duas linhas ou uma linha condensada</string>
-    <string name="settings_date_format_title">Data</string>
-    <string name="settings_date_format_summary">Por extenso ou numérica</string>
-    <string name="clock_format_stacked">Empilhado</string>
-    <string name="clock_format_line">Linha única</string>
-    <string name="date_format_extended">Por extenso</string>
-    <string name="date_format_numeric">Numérica</string>
-    <string name="settings_font_combo_title">Fontes</string>
-    <string name="settings_font_combo_summary">Interface e relógio</string>
-    <string name="settings_font_size_title">Tamanho da fonte</string>
-    <string name="settings_gestures_title">Gestos</string>
-    <string name="settings_gestures_summary">Recentes: %1$s · Busca: %2$s</string>
-    <string name="gesture_recents_title">Apps recentes</string>
-    <string name="gesture_search_title">Busca</string>
-    <string name="gesture_left">Esquerda</string>
-    <string name="gesture_right">Direita</string>
-    <string name="gesture_up">Cima</string>
-    <string name="gesture_down">Baixo</string>
-    <string name="gesture_both_horizontal">Esquerda ou direita</string>
-    <string name="gesture_both_vertical">Cima ou baixo</string>
-    <string name="gesture_both_short">ambas</string>
-    <string name="gesture_settings_hint">Abrir e fechar são coisas diferentes: fechar a busca e os recentes continuam valendo nos dois sentidos.</string>
-    <string name="hand_right">Direita</string>
-    <string name="hand_left">Esquerda</string>
-    <string name="hand_center">No meio</string>
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_color_combo_title">Background color</string>
+    <string name="settings_dominant_hand_title">List position</string>
+    <string name="settings_dominant_hand_summary">Left, right or center</string>
+    <string name="settings_clock_format_title">Clock</string>
+    <string name="settings_clock_format_summary">Two lines or one condensed line</string>
+    <string name="settings_date_format_title">Date</string>
+    <string name="settings_date_format_summary">Written out or numeric</string>
+    <string name="clock_format_stacked">Stacked</string>
+    <string name="clock_format_line">Single line</string>
+    <string name="date_format_extended">Written out</string>
+    <string name="date_format_numeric">Numeric</string>
+    <string name="settings_font_combo_title">Fonts</string>
+    <string name="settings_font_combo_summary">Interface and clock</string>
+    <string name="settings_font_size_title">Font size</string>
+    <string name="settings_gestures_title">Gestures</string>
+    <string name="settings_gestures_summary">Recents: %1$s · Search: %2$s</string>
+    <string name="gesture_recents_title">Recent apps</string>
+    <string name="gesture_search_title">Search</string>
+    <string name="gesture_left">Left</string>
+    <string name="gesture_right">Right</string>
+    <string name="gesture_up">Up</string>
+    <string name="gesture_down">Down</string>
+    <string name="gesture_both_horizontal">Left or right</string>
+    <string name="gesture_both_vertical">Up or down</string>
+    <string name="gesture_both_short">both</string>
+    <string name="gesture_settings_hint">Opening and closing are different things: closing search and recents still works in both directions.</string>
+    <string name="hand_right">Right</string>
+    <string name="hand_left">Left</string>
+    <string name="hand_center">Center</string>
 
-    <!-- Combinações de cor (colors.md) -->
-    <string name="color_combo_1">1. Creme + Marrom</string>
-    <string name="color_combo_2">2. Bege + Marrom Escuro</string>
-    <string name="color_combo_3">3. Cinza Claro + Grafite</string>
-    <string name="color_combo_4">4. Aço + Grafite frio</string>
-    <string name="color_combo_5">5. Verde Sálvia + Verde Escuro</string>
-    <string name="color_combo_6">6. Areia + Marrom</string>
-    <string name="color_combo_7">7. Amarelo Pálido + Marrom</string>
-    <string name="color_combo_8">8. Rosa Queimado Claro + Vinho Escuro</string>
-    <string name="color_combo_9">9. Azul Céu + Azul Petróleo</string>
-    <string name="color_combo_10">10. Off-White + Preto Suave</string>
-    <string name="color_combo_11">11. Preto OLED</string>
+    <!-- Color combinations (colors.md) -->
+    <string name="color_combo_1">1. Cream + Brown</string>
+    <string name="color_combo_2">2. Beige + Dark Brown</string>
+    <string name="color_combo_3">3. Light Gray + Graphite</string>
+    <string name="color_combo_4">4. Steel + Cool Graphite</string>
+    <string name="color_combo_5">5. Sage Green + Dark Green</string>
+    <string name="color_combo_6">6. Sand + Brown</string>
+    <string name="color_combo_7">7. Pale Yellow + Brown</string>
+    <string name="color_combo_8">8. Light Burnt Pink + Dark Wine</string>
+    <string name="color_combo_9">9. Sky Blue + Petroleum Blue</string>
+    <string name="color_combo_10">10. Off-White + Soft Black</string>
+    <string name="color_combo_11">11. OLED Black</string>
 
-    <!-- Combinações de fonte (fonts.md) -->
+    <!-- Font combinations (fonts.md) -->
     <string name="font_combo_1">1. Noto Sans + Roboto Flex</string>
     <string name="font_combo_2">2. Nunito + Roboto Flex</string>
     <string name="font_combo_3">3. Noto Sans + Lora</string>
@@ -69,51 +68,290 @@
     <string name="font_combo_7">7. Source Sans 3 + Roboto Flex</string>
     <string name="font_combo_8">8. Nunito + Lora</string>
 
-    <!-- Opções de fonte -->
-    <string name="font_size_small">Mínimo</string>
-    <string name="font_size_medium">Pequeno</string>
-    <string name="font_size_large">Médio</string>
-    <string name="font_size_huge">Grande</string>
-    <string name="font_size_giant">Muito grande</string>
+    <!-- Font size options -->
+    <string name="font_size_small">Minimum</string>
+    <string name="font_size_medium">Small</string>
+    <string name="font_size_large">Medium</string>
+    <string name="font_size_huge">Large</string>
+    <string name="font_size_giant">Extra large</string>
 
-    <!-- Favoritos -->
-    <string name="favorites_limit_reached">Máximo de favoritos atingido</string>
+    <!-- Favorites -->
+    <string name="favorites_limit_reached">Favorite limit reached</string>
 
-    <!-- Menu do toque longo -->
-    <string name="menu_add_favorite">Favoritar</string>
-    <string name="menu_remove_favorite">Remover dos favoritos</string>
-    <string name="menu_app_info">Informações do app</string>
-    <string name="menu_uninstall">Desinstalar</string>
+    <!-- Long-press menu -->
+    <string name="menu_add_favorite">Add to favorites</string>
+    <string name="menu_remove_favorite">Remove from favorites</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_uninstall">Uninstall</string>
 
-    <!-- Gerenciar favoritos -->
-    <string name="manage_favorites_title">Favoritos</string>
-    <string name="manage_favorites_hint">Toque para marcar e remover. Segure para reordenar.</string>
-    <string name="manage_favorites_add">Adicionar app</string>
-    <string name="manage_favorites_done">Concluir</string>
-    <string name="manage_favorites_empty">Nenhum favorito ainda.</string>
+    <!-- Manage favorites -->
+    <string name="manage_favorites_title">Favorites</string>
+    <string name="manage_favorites_hint">Tap to mark and remove. Hold to reorder.</string>
+    <string name="manage_favorites_add">Add app</string>
+    <string name="manage_favorites_done">Done</string>
+    <string name="manage_favorites_empty">No favorites yet.</string>
 
-    <!-- Ações -->
-    <string name="action_cancel">Cancelar</string>
+    <!-- Routines: one schedule text, one line per block -->
+    <string name="settings_rotinas_title">Routines</string>
+    <string name="rotinas_title">Routines</string>
+    <string name="rotinas_summary_none">No routines</string>
+    <string name="rotinas_summary_one">1 block</string>
+    <string name="rotinas_summary_blocks">%1$d blocks</string>
+    <string name="rotinas_state_on">On</string>
+    <string name="rotinas_state_off">Off</string>
+    <string name="rotinas_summary_state_none">%1$s · no routines</string>
+    <string name="rotinas_summary_state_one">%1$s · 1 block</string>
+    <string name="rotinas_summary_state_blocks">%1$s · %2$d blocks</string>
+    <string name="rotinas_acessibilidade_label">Routine block guard</string>
+    <string name="rotinas_acessibilidade_descricao">Sends you home when an app hidden by a routine block is opened. Used only when Shizuku is not available.</string>
+    <string name="rotinas_perfil_resumo">%1$s · %2$d allowed · %3$d hidden</string>
+    <string name="rotinas_dnd_nada">total silence</string>
+    <string name="rotinas_dnd_alarmes">alarms only</string>
+    <string name="rotinas_dnd_prioridade">priority only</string>
+    <string name="rotinas_dnd_nao_mexer">does not touch it</string>
+    <string name="rotinas_access_title">Do Not Disturb access</string>
+    <string name="rotinas_access_granted">Granted</string>
+    <string name="rotinas_access_missing">Not granted — tap to open the system settings</string>
+    <string name="rotinas_apps_libera">allowed</string>
+    <string name="rotinas_apps_esconde">hidden</string>
+    <string name="rotinas_apps_list_description">List of apps of this profile</string>
+    <string name="rotinas_bloco_title">Edit %1$s</string>
+    <string name="rotinas_bloco_hint">Do Not Disturb and apps. Save applies the block at the next midnight.</string>
+    <string name="rotinas_bloco_hint_agora">Do Not Disturb and apps. Routines are off, so Save applies the block now.</string>
+    <string name="rotinas_bloco_salvar">Save block</string>
+    <string name="rotinas_bloco_confirm_titulo">Save block?</string>
+    <string name="rotinas_bloco_confirm_amanha">The block will apply tomorrow at 00:00.</string>
+    <string name="rotinas_bloco_confirm_agora">The block will apply now.</string>
+    <string name="rotinas_bloco_limite">Block edit limit reached. Next reset: %1$s.</string>
+    <string name="rotinas_bloco_livre">Not used by any routine — edits are free</string>
+    <string name="rotinas_bloco_usado">Used by a routine · %1$d of %2$d this week · %3$d of %4$d this month</string>
+    <string name="rotinas_bloco_protegido">always allowed</string>
+    <string name="rotinas_bloco_dnd">Do Not Disturb</string>
+    <string name="rotinas_bloco_descartar">Discard changes?</string>
+    <string name="rotinas_bloco_novo">New block</string>
+    <string name="rotinas_rotina_criar">Create routine</string>
+    <string name="rotinas_bloco_nome">Block name</string>
+    <string name="rotinas_bloco_nome_vazio">Enter a block name.</string>
+    <string name="rotinas_bloco_nome_quebra">The block name cannot have line breaks.</string>
+    <string name="rotinas_bloco_nome_uso">The block \"%1$s\" already exists.</string>
+    <string name="rotinas_bloco_vazio">Choose at least one app or set Do Not Disturb.</string>
+    <string name="rotinas_bloco_excluir_titulo">Delete block %1$s?</string>
+    <string name="rotinas_bloco_excluir_livre">The block is not used by any routine. It is removed right away.</string>
+    <string name="rotinas_bloco_excluir_botao">Delete</string>
+    <string name="rotinas_bloco_excluir_usado">This block is used by the routine. Replace it with another block, or delete it anyway (its entries go with it).</string>
+    <string name="rotinas_bloco_excluir_trocar">Replace…</string>
+    <string name="rotinas_bloco_excluir_mesmo_assim">Delete anyway</string>
+    <string name="rotinas_bloco_trocar_titulo">Replace %1$s with…</string>
+    <string name="rotinas_bloco_trocar_msg">Every entry moves to %1$s. It costs one block edit and applies tomorrow at 00:00.</string>
+    <string name="rotinas_bloco_trocar_botao">Replace</string>
+    <string name="rotinas_frase_saida">skip today</string>
+    <string name="rotinas_aviso_dnd">Do Not Disturb access is missing</string>
+    <string name="rotinas_aviso_alarme">Exact alarms are off; blocks may start late</string>
+    <string name="rotinas_aviso_parcial">Blocks are only hiding apps</string>
+    <string name="rotinas_aviso_suspensos">%1$d apps are still suspended</string>
+    <string name="rotinas_aviso_rascunho">Pending changes could not be applied</string>
+    <string name="rotinas_status_dnd">Do Not Disturb</string>
+    <string name="rotinas_status_alarme">Exact alarms</string>
+    <string name="rotinas_status_shizuku">Shizuku</string>
+    <string name="rotinas_status_acessibilidade">Accessibility guard</string>
+    <string name="rotinas_status_enforcement">Enforcement</string>
+    <string name="rotinas_status_full">Full</string>
+    <string name="rotinas_status_partial">Partial</string>
+    <string name="rotinas_status_pendentes">Pending releases</string>
+    <string name="rotinas_status_pendentes_n">%1$d apps still suspended</string>
+    <string name="rotinas_status_concedido">Granted</string>
+    <string name="rotinas_status_nao_concedido">Not granted</string>
+    <string name="rotinas_status_permitido">Allowed</string>
+    <string name="rotinas_status_nao_permitido">Not allowed — blocks may start late</string>
+    <string name="rotinas_status_rodando">Running</string>
+    <string name="rotinas_status_parado">Not running — accessibility fallback</string>
+    <string name="rotinas_requisitos_full">Requirements: full</string>
+    <string name="rotinas_requisitos_atencao">Requirements: needs attention</string>
+    <string name="rotinas_switch_titulo">Routines enabled</string>
+    <string name="rotinas_switch_resumo">%1$d blocks · %2$s</string>
+    <string name="rotinas_dia_titulo">Today</string>
+    <string name="rotinas_dia_desligadas">Routines off</string>
+    <string name="rotinas_dia_vazio">Nothing scheduled today</string>
+    <string name="rotinas_dia_proxima">Next change %1$s</string>
+    <string name="rotinas_dia_proxima_amanha">Next change tomorrow %1$s</string>
+    <string name="rotinas_dia_pulado">Skipped for this occurrence</string>
+    <string name="rotinas_dia_de_ontem">%1$s · from yesterday</string>
+    <string name="rotinas_dia_ate_amanha">%1$s · until tomorrow</string>
+    <string name="rotinas_dia_rascunho">Showing the active schedule. Pending changes apply tomorrow.</string>
+    <string name="rotinas_pular_hoje">Skip today</string>
+    <string name="rotinas_salvo_amanha">Changes apply tomorrow at 00:00</string>
+    <string name="rotinas_salvo_agora">Saved</string>
+    <string name="rotinas_salvar_erro">Cannot save</string>
+    <string name="rotinas_blocos_titulo">Blocks</string>
+    <string name="rotinas_sem_blocos">No blocks yet. Create one to build the routine.</string>
+    <string name="rotinas_bloco_nao_usado">%1$s · not used</string>
+    <string name="rotinas_cota">Blocks: %1$d of %2$d this week · %3$d of %4$d this month · next reset %5$s</string>
+    <string name="rotinas_rascunho_titulo">Pending changes</string>
+    <string name="rotinas_rascunho_em">Applies %1$s at 00:00</string>
+    <string name="rotinas_rascunho_falhou">Pending changes could not be applied. Set the routine up again.</string>
+    <string name="rotinas_rascunho_resumo">Pending: %1$d blocks, %2$d entries · in force now: %3$d blocks, %4$d entries</string>
+    <string name="rotinas_rascunho_descartar">Discard pending changes</string>
+    <string name="rotinas_rascunho_descartar_confirm">Discard the pending changes?</string>
+    <string name="rotinas_pausa_titulo">Planned pause</string>
+    <string name="rotinas_pausa_nenhuma">No pause planned</string>
+    <string name="rotinas_pausa_planejar">Plan a pause</string>
+    <string name="rotinas_pausa_ativa">Pausing until %1$s · extended %2$d/3 · edits %3$d/2</string>
+    <string name="rotinas_pausa_futura">Pause %1$s–%2$s</string>
+    <string name="rotinas_pausa_editar">Change dates</string>
+    <string name="rotinas_pausa_cancelar">Cancel pause</string>
+    <string name="rotinas_pausa_estender">Extend</string>
+    <string name="rotinas_pausa_inicio_titulo">Pause starts</string>
+    <string name="rotinas_pausa_fim_titulo">Pause ends</string>
+    <string name="rotinas_pausa_confirm_titulo">Plan pause?</string>
+    <string name="rotinas_pausa_confirm">The pause routine runs %1$s–%2$s. The normal schedule returns after.</string>
+    <string name="rotinas_pausa_cancelar_confirm">Cancel the planned pause?</string>
+    <string name="rotinas_pausa_estender_titulo">Extend by</string>
+    <string name="rotinas_pausa_estender_msg">The pause will run until %1$s.</string>
+    <string name="rotinas_pausa_dia">1 day</string>
+    <string name="rotinas_pausa_dias">%1$d days</string>
+    <string name="rotinas_pausa_sem_blocos">No blocks yet — create blocks first</string>
+    <string name="rotinas_pausa_criar_blocos">Create blocks first</string>
 
-    <!-- Tela de apps recentes -->
-    <string name="settings_wallpaper_title">Fundo do sistema na cor do app</string>
-    <string name="settings_wallpaper_summary">Pinta o wallpaper do aparelho na cor da tela, para a imagem do sistema não aparecer entre uma tela e outra</string>
+    <!-- Setup assistant -->
+    <string name="rotinas_assistente_titulo">Setup assistant</string>
+    <string name="rotinas_assistente_linha_resumo">Blocks, routine, pause and review</string>
+    <string name="rotinas_assistente_passo">Step %1$d of %2$d · %3$s</string>
+    <string name="rotinas_assistente_etapa_blocos">Blocks</string>
+    <string name="rotinas_assistente_etapa_normal">Normal routine</string>
+    <string name="rotinas_assistente_etapa_pausa">Pause routine and dates</string>
+    <string name="rotinas_assistente_etapa_revisao">Review</string>
+    <string name="rotinas_assistente_avancar">Next</string>
+    <string name="rotinas_assistente_voltar">Back</string>
+    <string name="rotinas_assistente_pronto">Apply done</string>
+    <string name="rotinas_assistente_blocos_dica">A block is a set of apps and a Do Not Disturb level. Tap one to change it.</string>
+    <string name="rotinas_assistente_normal_dica">When the day runs as usual.</string>
+    <string name="rotinas_assistente_pausa_dica">What runs while the pause lasts. It may stay empty.</string>
+    <string name="rotinas_assistente_dias">Days</string>
+    <string name="rotinas_assistente_dias_todos">every day</string>
+    <string name="rotinas_assistente_datas_titulo">Pause dates</string>
+    <string name="rotinas_assistente_pausa_inicio">Starts</string>
+    <string name="rotinas_assistente_pausa_fim">Ends</string>
+    <string name="rotinas_assistente_sem_data">not set</string>
+    <string name="rotinas_assistente_pausa_sem_inicio">Pick the first day of the pause first.</string>
+    <string name="rotinas_assistente_pausa_sem_datas">The pause needs a first day and a last day.</string>
+    <string name="rotinas_assistente_pausa_ativa">The pause is already running — it can only be extended.</string>
+    <string name="rotinas_assistente_pausa_igual">The pause routine must differ from the normal one.</string>
+    <string name="rotinas_assistente_pausa_salva">Pause planned: %1$s – %2$s</string>
+    <string name="rotinas_assistente_erro_vazia">The routine needs at least one entry.</string>
+    <string name="rotinas_assistente_erro_dias">Pick at least one day for every entry.</string>
+    <string name="rotinas_assistente_erro_bloco">Every entry needs a block.</string>
+    <string name="rotinas_assistente_erro_horas">Start and end cannot be the same.</string>
+    <string name="rotinas_assistente_revisao_vazio">Nothing here yet</string>
+    <string name="rotinas_assistente_revisao_sem_mudancas">No day changes</string>
+    <string name="rotinas_assistente_revisao_mudancas">%1$d day changes</string>
+    <string name="rotinas_assistente_cota_titulo">Usage this period</string>
+    <string name="rotinas_assistente_pendente">Pending changes apply on %1$s at 00:00</string>
+    <string name="rotinas_assistente_exportar">Export file</string>
+    <string name="rotinas_assistente_exportar_resumo">Saves a copy of the settings to a file</string>
+    <string name="rotinas_assistente_exportar_titulo">Export the settings?</string>
+    <string name="rotinas_assistente_exportar_msg">The whole settings file, including the schedule, is written to the place you choose.</string>
+    <string name="rotinas_assistente_exportar_cancelado">Nothing was written</string>
+    <string name="atrito_contagem">%1$s\n\n%2$d s</string>
+    <string name="rotinas_desligar_titulo">Turn off routines?</string>
+    <string name="rotinas_desligar_msg">Every block stops and the phone is given back. Your schedule and blocks are kept.</string>
+    <string name="rotinas_desligar_frase">turn off routines</string>
+    <string name="rotinas_desligar_botao">Turn off</string>
+    <string name="rotinas_ajustes_descartados">Outdated adjustments were dropped.</string>
+    <string name="rotinas_pausa_cobre_ajuste">The pause would cover a day adjustment — remove it first.</string>
+    <string name="rotinas_mudar_titulo">Change the routine?</string>
+    <string name="rotinas_mudar_msg">The new schedule takes over tomorrow at 00:00. Type the phrase to confirm.</string>
+    <string name="rotinas_mudar_msg_ajuste">The change applies right away. Type the phrase to confirm.</string>
+    <string name="rotinas_mudar_frase">change routine</string>
+    <string name="rotinas_mudar_botao">Save</string>
+    <string name="rotinas_dia_anterior">Previous day</string>
+    <string name="rotinas_dia_proximo">Next day</string>
+    <string name="rotinas_dia_escolher">Pick a date</string>
+    <string name="rotinas_semana_titulo">This week</string>
+    <string name="rotinas_semana_ver">View routine</string>
+    <string name="rotinas_semana_ver_resumo">The whole week, day by day</string>
+    <string name="rotinas_semana_vazio">No entries</string>
+    <string name="rotinas_semana_hoje"> · today</string>
+    <string name="rotinas_pausa_tela">Pause settings</string>
+    <string name="rotinas_dia_mudar">Change this day</string>
+    <string name="rotinas_dia_mudar_resumo">Pick the day, what changes, and whether it repeats</string>
+    <string name="rotinas_dia_trocar">Swap with another day</string>
+    <string name="rotinas_dia_trocar_resumo">Trade the whole day with a future one</string>
+    <string name="rotinas_ajuste_passo1_titulo">Which day?</string>
+    <string name="rotinas_ajuste_escolher_data">Pick a date</string>
+    <string name="rotinas_ajuste_marca_pausa">in pause</string>
+    <string name="rotinas_ajuste_marca_ocupada">already changed</string>
+    <string name="rotinas_ajuste_data_pausa">That date is inside the planned pause.</string>
+    <string name="rotinas_ajuste_data_ocupada">That date already has a day change.</string>
+    <string name="rotinas_ajuste_titulo">Adjust %1$s</string>
+    <string name="rotinas_ajuste_cauda">Keeps from yesterday: %1$s</string>
+    <string name="rotinas_ajuste_sem_cauda">Nothing carries over from yesterday.</string>
+    <string name="rotinas_ajuste_inicio">Start</string>
+    <string name="rotinas_ajuste_fim">End</string>
+    <string name="rotinas_ajuste_add">Add entry</string>
+    <string name="rotinas_ajuste_remover_linha">Remove</string>
+    <string name="rotinas_ajuste_continuar">Continue</string>
+    <string name="rotinas_ajuste_passo3_titulo">This day only, or every week?</string>
+    <string name="rotinas_ajuste_repetir">Also repeat weekly</string>
+    <string name="rotinas_ajuste_aplicar">Apply</string>
+    <string name="rotinas_ajuste_resumo">%1$s · %2$s</string>
+    <plurals name="rotinas_ajuste_entradas">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="rotinas_ajuste_cauda_aviso">Overnight tail does not repeat and was left out</string>
+    <string name="rotinas_ajuste_vazio">Adjustment needs at least one entry; to clear a day, skip it instead.</string>
+    <string name="rotinas_ajuste_sem_blocos">No blocks yet — there is nothing to change on that day.</string>
+    <string name="rotinas_troca_titulo">Swap %1$s with…</string>
+    <string name="rotinas_troca_resumo">Swap %1$s with %2$s</string>
+    <string name="rotinas_ajustes_titulo">Day changes</string>
+    <string name="rotinas_ajuste_remover">Remove the change for %1$s?</string>
+    <string name="rotinas_ajuste_remover_botao">Remove</string>
+    <string name="rotinas_cota_rotinas">Routine changes: %1$d of %2$d this week · %3$d of %4$d this month · next reset %5$s</string>
+    <string name="saida_titulo">Leave %1$s?</string>
+    <string name="saida_confirmar">Skip now</string>
+    <string name="modo_line_ate">%1$s · until %2$s</string>
+    <string name="modo_line_pulado">%1$s · skipped today</string>
+    <string name="modo_line_mais">%1$s +%2$d · until %3$s</string>
+    <string name="modo_line_mais_sem_hora">%1$s +%2$d</string>
+    <string name="modo_line_desligadas">Routines off</string>
+    <string name="modo_line_pausa">Pause %1$s</string>
+    <string name="modo_line_adjusted">adjusted</string>
+    <string name="modo_line_swapped">swapped</string>
+    <string name="saida_msg">Only this occurrence is skipped. The next block still applies.</string>
+    <string name="rotinas_aviso_dnd_reposto">Do Not Disturb was changed and put back</string>
+    <string name="notificacao_canal_rotinas">Routine changes</string>
+    <string name="notificacao_aplicado_titulo">Routine changes applied</string>
+    <string name="notificacao_aplicado_texto">The schedule from %1$s is now active.</string>
+    <string name="notificacao_falhou_titulo">Routine changes could not be applied</string>
+    <string name="notificacao_falhou_texto">The active schedule was kept. Set the routine up again.</string>
 
-    <!-- Cópia de segurança -->
-    <string name="settings_export_title">Exportar configurações</string>
-    <string name="settings_export_summary">Salva uma cópia num arquivo</string>
-    <string name="settings_import_title">Importar configurações</string>
-    <string name="settings_import_summary">Lê a cópia de um arquivo</string>
-    <string name="settings_export_done">Configurações salvas</string>
-    <string name="settings_export_failed">Não consegui salvar</string>
-    <string name="settings_import_done">Configurações restauradas</string>
-    <string name="settings_import_failed">Arquivo inválido</string>
+    <string name="rotinas_shizuku_ajuda">Shizuku is not available on this device, and without it the routines cannot suspend apps — the blocks only hide them.\n\n1. Download the Shizuku .apk from %1$s and install it — skip this if Shizuku is already installed.\n2. Turn on USB debugging in Developer options.\n3. Start Shizuku over ADB.\n4. Open Shizuku and authorize the launcher.</string>
+    <string name="rotinas_shizuku_abrir">Open the download page</string>
 
-    <string name="recent_list_description">Lista de apps recentes</string>
+    <!-- Actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_discard">Discard</string>
+
+    <!-- Recents screen -->
+    <string name="settings_wallpaper_title">System wallpaper in the app color</string>
+    <string name="settings_wallpaper_summary">Paints the device wallpaper in the screen color, so the system image does not show up between one screen and another</string>
+    <string name="settings_animation_title">Animations</string>
+    <string name="settings_animation_summary">Slide screens in and out</string>
+
+    <!-- Backup -->
+    <string name="settings_import_title">Import settings</string>
+    <string name="settings_import_summary">Reads the copy from a file</string>
+    <string name="settings_export_done">Settings saved</string>
+    <string name="settings_export_failed">Could not save</string>
+    <string name="settings_import_done">Settings restored</string>
+    <string name="settings_import_failed">Invalid file</string>
+
+    <string name="recent_list_description">List of recent apps</string>
     <string name="recent_dismiss">×</string>
-    <string name="recent_dismiss_description">Tirar da lista</string>
-    <string name="recent_clear_all">Limpar tudo</string>
-    <string name="recent_empty">Nenhum app recente</string>
-    <string name="recent_shizuku_required">Esta lista lê os apps abertos no sistema, e só o Shizuku consegue fazer isso. Sem ele a tela fica vazia.</string>
-    <string name="recent_shizuku_missing">Sem Shizuku os apps saem da lista, mas continuam rodando</string>
+    <string name="recent_dismiss_description">Remove from list</string>
+    <string name="recent_clear_all">Clear all</string>
+    <string name="recent_empty">No recent apps</string>
+    <string name="recent_shizuku_required">This list reads the apps open on the system, and only Shizuku can do that. Without it the screen stays empty.</string>
+    <string name="recent_shizuku_missing">Without Shizuku the apps leave the list but keep running</string>
 </resources>

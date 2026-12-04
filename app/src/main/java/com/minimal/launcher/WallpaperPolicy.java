@@ -1,25 +1,26 @@
 package com.minimal.launcher;
 
-/** Quando o app deve repintar o wallpaper. Fica separada do helper porque lá o
- *  Android entra: repintar pode mostrar um diálogo de confirmação do sistema. */
+/** When the app should repaint the wallpaper. It stays separate from the helper
+ *  because Android is involved there: repainting can show a system confirmation
+ *  dialog. */
 public final class WallpaperPolicy {
 
     private WallpaperPolicy() {
     }
 
-    /** A máscara dos três canais de cor, sem o alpha. */
-    private static final int CORES = 0x00FFFFFF;
+    /** Mask of the three color channels, without alpha. */
+    private static final int COLOR_CHANNELS = 0x00FFFFFF;
 
-    /** Deve repintar agora? Cor já aplicada igual a zero significa que não se sabe
-     *  o que há no aparelho, então vale repintar. */
-    public static boolean deveRepintar(boolean ligado, int corPedida, int corJaAplicada) {
-        if (!ligado) {
+    /** Should it repaint now? An applied color of zero means the app does not
+     *  know what is on the device, so repainting is worth it. */
+    public static boolean shouldRepaint(boolean enabled, int desiredColor, int appliedColor) {
+        if (!enabled) {
             return false;
         }
-        if (corJaAplicada == 0) {
+        if (appliedColor == 0) {
             return true;
         }
-        // Só os canais de cor: o wallpaper não tem alpha, e compará-lo faria a mesma cor parecer diferente a cada vez.
-        return (corPedida & CORES) != (corJaAplicada & CORES);
+        // Color channels only: the wallpaper has no alpha, and comparing it would make the same color look different every time.
+        return (desiredColor & COLOR_CHANNELS) != (appliedColor & COLOR_CHANNELS);
     }
 }

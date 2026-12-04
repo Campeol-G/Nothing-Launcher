@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The routines screen: health and controls at the top, then the day, the text and
+  the blocks. Everything is one scroll: the screen carries an editor, a status
+  board and lists, and no section is big enough to deserve a screen of its own.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/preview_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="noHideDescendants" />
+
+    <com.minimal.launcher.EdgeGestureLayout
+        android:id="@+id/root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ScrollView
+            android:id="@+id/rotinas_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/settings_section_padding">
+
+                <TextView
+                    android:id="@+id/rotinas_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:paddingBottom="@dimen/settings_section_padding"
+                    android:text="@string/rotinas_title"
+                    android:textSize="@dimen/settings_title_size" />
+
+                <TextView
+                    android:id="@+id/rotinas_aviso"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:includeFontPadding="false"
+                    android:maxLines="2"
+                    android:paddingTop="@dimen/rotinas_hint_padding"
+                    android:paddingBottom="@dimen/rotinas_hint_padding"
+                    android:textSize="@dimen/settings_summary_size"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/rotinas_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <LinearLayout
+                    android:id="@+id/rotinas_status_detalhes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
+                <FrameLayout
+                    android:id="@+id/rotinas_switch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <!--
+                  The guided setup. The schedule text is not on this screen:
+                  it is the storage format and the import/export format, and the
+                  assistant is how it is written.
+                -->
+                <LinearLayout
+                    android:id="@+id/rotinas_assistente"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/rotinas_hint_padding" />
+
+                <TextView
+                    android:id="@+id/rotinas_dia_titulo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:paddingTop="@dimen/rotinas_section_gap"
+                    android:textSize="@dimen/settings_row_size" />
+
+                <TextView
+                    android:id="@+id/rotinas_dia_resumo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:paddingTop="@dimen/rotinas_hint_padding"
+                    android:textSize="@dimen/settings_summary_size"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/rotinas_dia"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/rotinas_hint_padding" />
+
+                <TextView
+                    android:id="@+id/rotinas_blocos_titulo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:paddingTop="@dimen/rotinas_section_gap"
+                    android:text="@string/rotinas_blocos_titulo"
+                    android:textSize="@dimen/settings_row_size" />
+
+                <LinearLayout
+                    android:id="@+id/rotinas_blocos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/rotinas_cota"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:paddingTop="@dimen/rotinas_hint_padding"
+                    android:textSize="@dimen/settings_summary_size" />
+
+                <LinearLayout
+                    android:id="@+id/rotinas_rascunho"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/rotinas_section_gap"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/rotinas_pausa"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/rotinas_section_gap" />
+            </LinearLayout>
+        </ScrollView>
+    </com.minimal.launcher.EdgeGestureLayout>
+</FrameLayout>

@@ -2,80 +2,188 @@ package com.minimal.launcher;
 
 import android.graphics.Color;
 
-/** Combinações de cores (fundo + texto), conforme colors.md. À noite, inversão dos
- *  canais RGB; o Preto OLED tem variante diurna porque preto sob luz do dia é escuro
- *  demais. */
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/**
+ * The color combinations, one entry each: the home pair, the search bar palette
+ * and, for the combos that are dark by nature, the daytime variant. Everything a
+ * combination owns lives in the same entry, so adding one is a single block here
+ * -- and colors.md is a transcription of this file.
+ */
 public final class ColorCombo {
 
-    /** Índice da combinação ativa: 10 = Preto OLED (padrão). */
-    public static final int CURRENT_COLOR_COMBO_INDEX = 10;
+    /** Home screen pair: what the background and the text are painted with. */
+    public static final class Home {
+        public final int background;
+        public final int text;
 
-    public static final int COUNT = 11;
+        private Home(int background, int text) {
+            this.background = background;
+            this.text = text;
+        }
 
-    /** Combinações noturnas: cada entrada = [fundo, texto]. */
-    private static final int[][] HOMES = {
-        {Color.parseColor("#F4EFE3"), Color.parseColor("#2F2A22")}, // 1. Creme + Marrom
-        {Color.parseColor("#E8DDC8"), Color.parseColor("#342C24")}, // 2. Bege + Marrom Escuro
-        {Color.parseColor("#E6E5E0"), Color.parseColor("#292929")}, // 3. Cinza Claro + Grafite
-        {Color.parseColor("#CCD3D6"), Color.parseColor("#1F2A30")}, // 4. Aço + Grafite frio
-        {Color.parseColor("#D9E2D0"), Color.parseColor("#283329")}, // 5. Verde Sálvia + Verde Escuro
-        {Color.parseColor("#E7D8C3"), Color.parseColor("#332A20")}, // 6. Areia + Marrom
-        {Color.parseColor("#F1E7C8"), Color.parseColor("#302B20")}, // 7. Amarelo Pálido + Marrom
-        {Color.parseColor("#E8D5D2"), Color.parseColor("#39272A")}, // 8. Rosa Queimado Claro + Vinho Escuro
-        {Color.parseColor("#C9DEEB"), Color.parseColor("#123243")}, // 9. Azul Céu + Azul Petróleo
-        {Color.parseColor("#F2F0E9"), Color.parseColor("#1E1E1C")}, // 10. Off-White + Preto Suave
-        {Color.parseColor("#000000"), Color.parseColor("#F2F0E9")}, // 11. Preto OLED
+        @NonNull
+        private Home inverted() {
+            return new Home(invert(background), invert(text));
+        }
+    }
+
+    /** Search bar palette, in the order the bar reads it. */
+    public static final class Bar {
+        public final int background;
+        public final int text;
+        public final int placeholder;
+        public final int border;
+
+        private Bar(int background, int text, int placeholder, int border) {
+            this.background = background;
+            this.text = text;
+            this.placeholder = placeholder;
+            this.border = border;
+        }
+
+        @NonNull
+        private Bar inverted() {
+            return new Bar(invert(background), invert(text), invert(placeholder), invert(border));
+        }
+    }
+
+    /** One combination. The night colors are always set; {@link #day} only exists
+     *  for the combos that are dark by nature. */
+    public static final class Combo {
+        @NonNull public final Home home;
+        @NonNull public final Bar bar;
+        /** Daytime face of a combo that is dark by nature; null for the light ones. */
+        @Nullable public final Combo day;
+
+        private Combo(@NonNull Home home, @NonNull Bar bar) {
+            this(home, bar, null);
+        }
+
+        private Combo(@NonNull Home home, @NonNull Bar bar, @Nullable Combo day) {
+            this.home = home;
+            this.bar = bar;
+            this.day = day;
+        }
+
+        /** Same combination with every channel inverted: the night face of a light one. */
+        @NonNull
+        Combo inverted() {
+            return new Combo(home.inverted(), bar.inverted());
+        }
+    }
+
+    // ------------------------------------------------------------ the table
+
+    private static final Combo CREAM_BROWN = new Combo(
+            home("#F4EFE3", "#2F2A22"),
+            bar("#E8E1D3", "#3A342B", "#71695D", "#D8CFBE"));
+
+    private static final Combo BEIGE_DARK_BROWN = new Combo(
+            home("#E8DDC8", "#342C24"),
+            bar("#DCD0BA", "#40362B", "#736859", "#CCBDA5"));
+
+    private static final Combo LIGHT_GRAY_GRAPHITE = new Combo(
+            home("#E6E5E0", "#292929"),
+            bar("#D8D7D2", "#30302F", "#70706C", "#C9C8C3"));
+
+    private static final Combo STEEL_COOL_GRAPHITE = new Combo(
+            home("#CCD3D6", "#1F2A30"),
+            bar("#C0C9CD", "#22303A", "#5E6C74", "#A2AFB4"));
+
+    private static final Combo SAGE_DARK_GREEN = new Combo(
+            home("#D9E2D0", "#283329"),
+            bar("#CBD6C1", "#303A30", "#687265", "#BAC7AF"));
+
+    private static final Combo SAND_BROWN = new Combo(
+            home("#E7D8C3", "#332A20"),
+            bar("#D9C8B0", "#3C3025", "#75685A", "#C8B69D"));
+
+    private static final Combo PALE_YELLOW_BROWN = new Combo(
+            home("#F1E7C8", "#302B20"),
+            bar("#E6D9B5", "#393226", "#756B58", "#D4C59D"));
+
+    private static final Combo BURNT_PINK_DARK_WINE = new Combo(
+            home("#E8D5D2", "#39272A"),
+            bar("#DCC4C1", "#433033", "#79686A", "#CDAEAA"));
+
+    private static final Combo SKY_PETROLEUM_BLUE = new Combo(
+            home("#C9DEEB", "#123243"),
+            bar("#BBD6E6", "#183B4C", "#5B7A8A", "#9CBECB"));
+
+    private static final Combo OFF_WHITE_SOFT_BLACK = new Combo(
+            home("#F2F0E9", "#1E1E1C"),
+            bar("#E5E2D9", "#282825", "#6D6C66", "#D2CFC5"));
+
+    /**
+     * The one combo that is dark by nature. Black under daylight is too dark, so
+     * it declares a light face for the day and keeps the black one for the night.
+     */
+    private static final Combo OLED_BLACK = new Combo(
+            home("#000000", "#F2F0E9"),
+            bar("#000000", "#F2F0E9", "#8A8A85", "#2E2E2E"),
+            new Combo(
+                    home("#F2F0E9", "#1E1E1C"),
+                    bar("#E5E2D9", "#282825", "#6D6C66", "#D2CFC5")));
+
+    /** File order is the order the combos are numbered in the settings picker. */
+    private static final Combo[] COMBOS = {
+            CREAM_BROWN,
+            BEIGE_DARK_BROWN,
+            LIGHT_GRAY_GRAPHITE,
+            STEEL_COOL_GRAPHITE,
+            SAGE_DARK_GREEN,
+            SAND_BROWN,
+            PALE_YELLOW_BROWN,
+            BURNT_PINK_DARK_WINE,
+            SKY_PETROLEUM_BLUE,
+            OFF_WHITE_SOFT_BLACK,
+            OLED_BLACK,
     };
 
-    /** Variante diurna dos combos escuros por natureza; vazia para os claros, que de
-     *  dia já valem como escritos. */
-    private static final int[][] HOMES_DAY = {
-        null, null, null, null, null, null, null, null, null, null,
-        {Color.parseColor("#F2F0E9"), Color.parseColor("#1E1E1C")}, // 11 de dia
-    };
+    public static final int COUNT = COMBOS.length;
 
-    /** Combinações noturnas da busca: [fundo, texto, placeholder, borda]. */
-    private static final int[][] SEARCH_BARS = {
-        {Color.parseColor("#E8E1D3"), Color.parseColor("#3A342B"), Color.parseColor("#71695D"), Color.parseColor("#D8CFBE")},
-        {Color.parseColor("#DCD0BA"), Color.parseColor("#40362B"), Color.parseColor("#736859"), Color.parseColor("#CCBDA5")},
-        {Color.parseColor("#D8D7D2"), Color.parseColor("#30302F"), Color.parseColor("#70706C"), Color.parseColor("#C9C8C3")},
-        {Color.parseColor("#C0C9CD"), Color.parseColor("#22303A"), Color.parseColor("#5E6C74"), Color.parseColor("#A2AFB4")},
-        {Color.parseColor("#CBD6C1"), Color.parseColor("#303A30"), Color.parseColor("#687265"), Color.parseColor("#BAC7AF")},
-        {Color.parseColor("#D9C8B0"), Color.parseColor("#3C3025"), Color.parseColor("#75685A"), Color.parseColor("#C8B69D")},
-        {Color.parseColor("#E6D9B5"), Color.parseColor("#393226"), Color.parseColor("#756B58"), Color.parseColor("#D4C59D")},
-        {Color.parseColor("#DCC4C1"), Color.parseColor("#433033"), Color.parseColor("#79686A"), Color.parseColor("#CDAEAA")},
-        {Color.parseColor("#BBD6E6"), Color.parseColor("#183B4C"), Color.parseColor("#5B7A8A"), Color.parseColor("#9CBECB")},
-        {Color.parseColor("#E5E2D9"), Color.parseColor("#282825"), Color.parseColor("#6D6C66"), Color.parseColor("#D2CFC5")},
-        {Color.parseColor("#000000"), Color.parseColor("#F2F0E9"), Color.parseColor("#8A8A85"), Color.parseColor("#2E2E2E")},
-    };
-
-    /** Variante diurna da busca para os combos escuros por natureza. */
-    private static final int[][] SEARCH_BARS_DAY = {
-        null, null, null, null, null, null, null, null, null, null,
-        {Color.parseColor("#E5E2D9"), Color.parseColor("#282825"), Color.parseColor("#6D6C66"), Color.parseColor("#D2CFC5")},
-    };
+    /** Index of the default combination, so the constant follows the table. */
+    public static final int CURRENT_COLOR_COMBO_INDEX = indexOf(OLED_BLACK);
 
     private ColorCombo() {
     }
 
-    /** Este combo é escuro por natureza, e por isso tem variante diurna. */
+    /** The combination at the index, clamped to the known range. */
+    @NonNull
+    public static Combo get(int index) {
+        return COMBOS[Math.max(0, Math.min(COMBOS.length - 1, index))];
+    }
+
+    /** Is this combo dark by nature, and that is why it declares a daytime face? */
     public static boolean isDarkNative(int index) {
-        return index >= 0 && index < HOMES_DAY.length && HOMES_DAY[index] != null;
+        return get(index).day != null;
     }
 
-    public static int[][] getCombos() {
-        return HOMES;
+    @NonNull
+    private static Home home(String background, String text) {
+        return new Home(Color.parseColor(background), Color.parseColor(text));
     }
 
-    public static int[][] getCombosDay() {
-        return HOMES_DAY;
+    @NonNull
+    private static Bar bar(String background, String text, String placeholder, String border) {
+        return new Bar(Color.parseColor(background), Color.parseColor(text),
+                Color.parseColor(placeholder), Color.parseColor(border));
     }
 
-    public static int[][] getSearchBars() {
-        return SEARCH_BARS;
+    private static int indexOf(@NonNull Combo combo) {
+        for (int index = 0; index < COMBOS.length; index++) {
+            if (COMBOS[index] == combo) {
+                return index;
+            }
+        }
+        // Unreachable while the table lists every constant: failing here beats
+        // shipping a default that silently points at another color.
+        throw new IllegalStateException("Default combo is missing from COMBOS");
     }
 
-    public static int[][] getSearchBarsDay() {
-        return SEARCH_BARS_DAY;
+    private static int invert(int rgb) {
+        return 0xFF000000 | (~rgb & 0x00FFFFFF);
     }
 }

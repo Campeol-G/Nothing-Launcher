@@ -3,13 +3,13 @@ package com.minimal.launcher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/** As direções configuráveis dos gestos, sem Android dentro: dá para testar. */
+/** The configurable gesture directions, with no Android inside: testable. */
 public final class GestureSettings {
 
     private GestureSettings() {
     }
 
-    /** O gesto lateral que abre os recentes. */
+    /** The side gesture that opens recents. */
     public enum Horizontal {
         LEFT("left"),
         RIGHT("right"),
@@ -33,8 +33,8 @@ public final class GestureSettings {
                     return value;
                 }
             }
-            // O gesto sempre abriu para os dois lados; valor antigo não pode
-            // desligar a tela de recentes sem a pessoa ter escolhido isso.
+            // The gesture has always opened to both sides; an old value must not
+            // turn the recents screen off without the person choosing that.
             return BOTH;
         }
 
@@ -47,7 +47,7 @@ public final class GestureSettings {
         }
     }
 
-    /** O gesto vertical que abre a busca a partir da Home. */
+    /** The vertical gesture that opens search from Home. */
     public enum Vertical {
         UP("up"),
         DOWN("down"),
@@ -71,8 +71,8 @@ public final class GestureSettings {
                     return value;
                 }
             }
-            // A busca sempre abriu puxando para cima; "ambas" era o padrão
-            // antigo no XML, mas a Home ignorava e usava cima.
+            // Search has always opened by pulling up; "both" was the old XML
+            // default, but Home ignored it and used up.
             return UP;
         }
 

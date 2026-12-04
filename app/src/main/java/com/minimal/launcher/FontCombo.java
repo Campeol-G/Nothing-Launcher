@@ -7,11 +7,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 
-/** Combinações de fontes, conforme fonts.md. Recurso que não carrega cai na fonte
- *  padrão; o índice das preferências escolhe a combinação. */
+/** Font combinations, per fonts.md. A resource that fails to load falls back to
+ *  the default font; the preference index picks the combination. */
 public final class FontCombo {
 
-    /** Índice da combinação ativa: 0 = Noto Sans + Roboto Flex (padrão). */
+    /** Index of the active combination: 0 = Noto Sans + Roboto Flex (default). */
     public static final int CURRENT_FONT_COMBO_INDEX = 0;
 
     private static final Typeface[] INTERFACE_FONTS = new Typeface[8];
@@ -22,7 +22,7 @@ public final class FontCombo {
     private FontCombo() {
     }
 
-    /** Fonte de interface: os nomes dos apps nas listas. */
+    /** Interface font: the app names in the lists. */
     @NonNull
     public static Typeface getInterfaceFont(@NonNull Context context) {
         return load(context, INTERFACE_FONTS,
@@ -36,7 +36,7 @@ public final class FontCombo {
                 R.font.nunito_regular);     // 8. Nunito
     }
 
-    /** Fonte do relógio: números com desenho próprio, diferente da interface. */
+    /** Clock font: digits with a character of their own, distinct from the interface. */
     @NonNull
     public static Typeface getClockFont(@NonNull Context context) {
         return load(context, CLOCK_FONTS,
@@ -50,7 +50,7 @@ public final class FontCombo {
                 R.font.nunito_regular);     // 8. Nunito
     }
 
-    /** Fonte de títulos: Configurações e outros destaques. */
+    /** Title font: Settings and other highlights. */
     @NonNull
     public static Typeface getTitleFont(@NonNull Context context) {
         return load(context, TITLE_FONTS,
@@ -64,21 +64,22 @@ public final class FontCombo {
                 R.font.lora_medium);            // 8. Lora Medium
     }
 
-    /** Condensada para a linha única: "18:02" ocupa ~2.55 larguras de glifo na Roboto
-     *  Flex e a faixa de cima fica pela metade sem uso. Vale para todos os combos. */
+    /** Condensed font for the single line: "18:02" takes ~2.55 glyph widths in
+     *  Roboto Flex and the top band sits half unused. Applies to every combo. */
     @NonNull
     public static Typeface getClockFontCondensed(@NonNull Context context) {
         return load(context, CLOCK_FONTS_CONDENSED, R.font.roboto_condensed_regular);
     }
 
-    /** Fonte da busca. Todos os combos usam a fonte de interface. */
+    /** Search font. Every combo uses the interface font. */
     @NonNull
     public static Typeface getSearchFont(@NonNull Context context) {
         return getInterfaceFont(context);
     }
 
-    /** Carrega a fonte do combo escolhido, uma vez só por combo. O índice vem das
-     *  preferências: mudar esse número no código muda o padrão sem tocar em mais nada. */
+    /** Loads the chosen combo's font, once per combo. The index comes from the
+     *  preferences: changing that number in code changes the default and nothing
+     *  else. */
     @NonNull
     private static Typeface load(@NonNull Context context,
                                  @NonNull Typeface[] cache,

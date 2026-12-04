@@ -10,8 +10,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** Ordem dos favoritos, numa única string separada por \n dentro do SharedPreferences:
- *  StringSet é um conjunto sem ordem, e ordem é requisito aqui. */
+/** Favorite order, in a single \n-separated string inside SharedPreferences: StringSet
+ *  is an unordered set, and order is a requirement here. */
 public final class FavoritesStore {
 
     private static final String KEY_FAVORITES = "favorites";
@@ -27,8 +27,8 @@ public final class FavoritesStore {
         this.repository = AppRepository.get(this.appContext);
     }
 
-    /** Favoritos legíveis, na ordem salva. Componentes que não existem mais são removidos
-     *  da persistência na leitura, para a lista não crescer sozinha. */
+    /** Readable favorites, in the saved order. Components that no longer exist are
+     *  removed from storage on read, so the list does not grow on its own. */
     public List<AppEntry> getFavorites() {
         List<String> raw = readRaw();
         List<AppEntry> result = new ArrayList<>(raw.size());
@@ -46,7 +46,7 @@ public final class FavoritesStore {
         return result;
     }
 
-    /** Só os componentes, sem tocar no PackageManager. Usado por isFavorite/remove. */
+    /** Only the components, without touching PackageManager. Used by isFavorite/remove. */
     public List<String> getFavoriteComponents() {
         return Collections.unmodifiableList(readRaw());
     }
@@ -90,7 +90,7 @@ public final class FavoritesStore {
         writeRaw(raw);
     }
 
-    /** Some com todos os favoritos de um pacote. Usado quando ele é desinstalado. */
+    /** Drops every favorite of a package. Used when it is uninstalled. */
     public void removePackage(String packageName) {
         String prefix = packageName + "/";
         List<String> raw = readRaw();
@@ -105,11 +105,11 @@ public final class FavoritesStore {
         }
     }
 
-    /** Roda uma única vez, na primeira execução: Configurações, Câmera e Telefone. */
+    /** Runs a single time, on the first launch: Settings, Camera and Phone. */
     public void ensureSeeded() {
-        // A lista existente manda: semear de novo apagaria a da pessoa. A chave
-        // sobrevive mesmo com a lista vazia, e lista vazia é escolha de quem
-        // removeu, não falta de semente.
+        // The existing list wins: seeding again would erase the person's own. The
+        // key survives even with an empty list, and an empty list is the choice of
+        // whoever removed them, not a missing seed.
         if (prefs.contains(KEY_FAVORITES)) {
             return;
         }

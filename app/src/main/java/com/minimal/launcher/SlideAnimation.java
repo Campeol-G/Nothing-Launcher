@@ -7,9 +7,9 @@ import android.view.animation.DecelerateInterpolator;
 import androidx.annotation.NonNull;
 
 /**
- * A entrada e a saída das telas, em slide, compartilhadas pelas duas telas de
- * consulta: dois números em dois lugares dão uma tela com 220ms e outra com
- * 170ms sem ninguém perceber. Regra nas duas: entra pelo lado oposto ao dedo.
+ * Screen entry and exit slides, shared by both lookup screens: two numbers in
+ * two places give one screen 220ms and the other 170ms without anyone noticing.
+ * Rule for both: it enters from the opposite side of the finger.
  */
 public final class SlideAnimation {
 
@@ -17,77 +17,95 @@ public final class SlideAnimation {
     }
 
     /**
-     * Curto o suficiente para não virar espera: 200ms é o que o olho acompanha
-     * sem achar que está esperando. Abaixo disso a tela pisca; acima, o gesto
-     * parece lento.
+     * Short enough not to become a wait: 200ms is what the eye follows without
+     * feeling like it is waiting. Below that the screen blinks; above it, the
+     * gesture feels slow.
      */
-    public static final long DURACAO_ENTRADA_MS = 200L;
-    public static final long DURACAO_SAIDA_MS = 170L;
+    public static final long ENTER_DURATION_MS = 200L;
+    public static final long EXIT_DURATION_MS = 170L;
 
-    /** Desliza para dentro, vindo de baixo, como quem puxa uma gaveta. */
-    public static void entrarDeBaixo(@NonNull View tela) {
-        float altura = alturaDe(tela);
-        tela.setTranslationY(altura);
-        tela.setAlpha(0f);
-        tela.animate()
+    /** Slides in from the bottom, like pulling a drawer open. */
+    public static void enterFromBottom(@NonNull View view) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            view.setTranslationY(0f);
+            view.setAlpha(1f);
+            return;
+        }
+        float height = heightOf(view);
+        view.setTranslationY(height);
+        view.setAlpha(0f);
+        view.animate()
                 .translationY(0f)
                 .alpha(1f)
-                .setDuration(DURACAO_ENTRADA_MS)
+                .setDuration(ENTER_DURATION_MS)
                 .setInterpolator(new DecelerateInterpolator(1.6f))
                 .start();
     }
 
-    /** Some descendo, e só então faz o que veio depois. */
-    public static void sairParaBaixo(@NonNull View tela, @NonNull Runnable aoTerminar) {
-        tela.animate()
-                .translationY(alturaDe(tela))
+    /** Fades out downward and only then runs what came after. */
+    public static void exitToBottom(@NonNull View view, @NonNull Runnable onFinished) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            onFinished.run();
+            return;
+        }
+        view.animate()
+                .translationY(heightOf(view))
                 .alpha(0f)
-                .setDuration(DURACAO_SAIDA_MS)
+                .setDuration(EXIT_DURATION_MS)
                 .setInterpolator(new AccelerateInterpolator(1.6f))
-                .withEndAction(aoTerminar)
+                .withEndAction(onFinished)
                 .start();
     }
 
     /**
-     * Desliza para dentro vindo de um lado.
+     * Slides in from one side.
      *
-     * @param lado LADO_ESQUERDO ou LADO_DIREITO, de onde ela entra.
+     * @param side SIDE_LEFT or SIDE_RIGHT, where it enters from.
      */
-    public static void entrarDoLado(@NonNull View tela, int lado) {
-        float largura = larguraDe(tela);
-        tela.setTranslationX(lado == LADO_ESQUERDO ? -largura : largura);
-        tela.setAlpha(0f);
-        tela.animate()
+    public static void enterFromSide(@NonNull View view, int side) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            view.setTranslationX(0f);
+            view.setAlpha(1f);
+            return;
+        }
+        float width = widthOf(view);
+        view.setTranslationX(side == SIDE_LEFT ? -width : width);
+        view.setAlpha(0f);
+        view.animate()
                 .translationX(0f)
                 .alpha(1f)
-                .setDuration(DURACAO_ENTRADA_MS)
+                .setDuration(ENTER_DURATION_MS)
                 .setInterpolator(new DecelerateInterpolator(1.6f))
                 .start();
     }
 
-    /** Sai na direção de onde o dedo foi. */
-    public static void sairParaOLado(@NonNull View tela, int direcaoDoDedo,
-                                      @NonNull Runnable aoTerminar) {
-        tela.animate()
-                .translationX(direcaoDoDedo == EdgeGestureLayout.DIRECTION_RIGHT
-                        ? larguraDe(tela) : -larguraDe(tela))
+    /** Leaves in the direction the finger went. */
+    public static void exitToSide(@NonNull View view, int fingerDirection,
+                                   @NonNull Runnable onFinished) {
+        if (!AnimationGate.deveAnimar(view.getContext())) {
+            onFinished.run();
+            return;
+        }
+        view.animate()
+                .translationX(fingerDirection == EdgeGestureLayout.DIRECTION_RIGHT
+                        ? widthOf(view) : -widthOf(view))
                 .alpha(0f)
-                .setDuration(DURACAO_SAIDA_MS)
+                .setDuration(EXIT_DURATION_MS)
                 .setInterpolator(new AccelerateInterpolator(1.6f))
-                .withEndAction(aoTerminar)
+                .withEndAction(onFinished)
                 .start();
     }
 
-    public static final int LADO_ESQUERDO = 1;
-    public static final int LADO_DIREITO = 2;
+    public static final int SIDE_LEFT = 1;
+    public static final int SIDE_RIGHT = 2;
 
-    private static float alturaDe(@NonNull View tela) {
-        return tela.getHeight() > 0 ? tela.getHeight()
-                : tela.getResources().getDisplayMetrics().heightPixels;
+    private static float heightOf(@NonNull View view) {
+        return view.getHeight() > 0 ? view.getHeight()
+                : view.getResources().getDisplayMetrics().heightPixels;
     }
 
-    private static float larguraDe(@NonNull View tela) {
-        return tela.getWidth() > 0 ? tela.getWidth()
-                : tela.getResources().getDisplayMetrics().widthPixels;
+    private static float widthOf(@NonNull View view) {
+        return view.getWidth() > 0 ? view.getWidth()
+                : view.getResources().getDisplayMetrics().widthPixels;
     }
 }

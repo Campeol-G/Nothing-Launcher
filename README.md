@@ -1,122 +1,126 @@
 # Nothing Launcher
 
-Launcher Android de tela única: sem ícones, sem widgets, sem páginas. Fundo sólido,
-o relógio em cima, uma lista de favoritos embaixo. E uma tela à parte com os apps
-abertos no sistema, só em texto.
+Single-screen Android launcher: no icons, no widgets, no pages. Solid background,
+the clock on top, a list of favorites below. Plus a separate screen with the apps
+open on the system, text only.
 
-Roda em Android 8.0 ou superior.
-
----
-
-## Alpha. Leia isto antes de instalar
-
-Isto é software de uso pessoal, em construção. Não está na Play Store e não tem
-versão assinada.
-
-O que isso significa na prática:
-
-- **Foi testado em um aparelho só** — um Samsung com Android 13. Não há teste em
-  outras marcas nem em outras versões do Android.
-- **A tela de apps recentes depende do Shizuku** e de um comando de shell
-  (`dumpsys`) cujo formato de saída não é uma API estável. Ela pode deixar de
-  funcionar numa atualização de ROM. Não quebrou ainda, mas é o ponto mais frágil
-  do app.
-- **O Shizuku morre a cada reinício do aparelho** e precisa ser ligado de novo
-  por ADB. Sem ele, a tela de recentes mostra um aviso e as outras duas telas
-  funcionam normal.
-- **Não há teste automático de interface.** São 34 testes de lógica pura (parser
-  da lista, ranqueamento, guarda do "não se mate", política do arrasto lateral).
-  O resto — o visual, os gestos — foi verificado à mão em um aparelho, e é o que
-  pode surprising te.
-
-Se você perde o aparelho de vez por usar isso como launcher principal, não
-instale ainda.
+Runs on Android 8.0 or later.
 
 ---
 
-## Telas
+## Alpha. Read this before installing
 
-**Inicial** — o relógio, a data e os favoritos.
+This is personal-use software, under construction. It is not on the Play Store and
+has no signed build.
 
-![Tela inicial](images/homescreen11.png)
+What that means in practice:
 
-**Busca** — o app que melhor responde ao texto, logo acima do teclado, e quantos
-outros ficaram de fora. O ranqueamento aceita o nome pela metade: `gmb` acha
-*Gaming Hub*, `tk` acha TikTok.
+- **It was tested on a single device** — a Samsung on Android 13. There is no
+  testing on other brands or other Android versions.
+- **The recents screen depends on Shizuku** and on a shell command (`dumpsys`)
+  whose output format is not a stable API. It may stop working on a ROM update. It
+  has not broken yet, but it is the app's most fragile point.
+- **Shizuku dies on every device reboot** and has to be started again over ADB.
+  Without it, the recents screen shows a notice and the other two screens work
+  normally.
+- **There is no automated UI test.** There are 34 pure logic tests (list parser,
+  ranking, the "do not kill yourself" guard, the side drag policy). The rest — the
+  look, the gestures — was checked by hand on one device, and that is what can
+  surprise you.
 
-![Busca](images/searchScreen11.png)
+If losing the device for good because you use this as your main launcher is not
+acceptable, do not install it yet.
 
-**Apps recentes** — os apps abertos no sistema, em texto. Cada linha sai de dois
-jeitos: pelo X, ou arrastando o dedo para o lado em cima dela.
+---
 
-![Apps recentes](images/activitScreen11.png)
+## Screens
 
-### A posição da lista
+**Home** — the clock, the date and the favorites.
 
-A lista de favoritos fica na lateral da mão dominante, à esquerda ou à direita —
-ou no meio da tela, para quem usa as duas mãos. Trocar é em *Configurações →
-Posição da lista*.
+![Home screen](images/homescreen11.png)
 
-O tamanho do texto tem cinco degraus, de *Mínimo* a *Muito grande*, em
-*Configurações → Tamanho da fonte*. Ele muda o relógio, a data e os nomes da
-lista; quantos favoritos cabem na tela é recalculado junto.
+**Search** — the app that best answers the text, right above the keyboard, and how
+many others were left out. The ranking accepts a half-typed name: `gmb` finds
+*Gaming Hub*, `tk` finds TikTok.
 
-### As cores
+![Search](images/searchScreen11.png)
 
-São 11 combinações de fundo e texto, definidas em [`colors.md`](colors.md) e
-[`searchScreen.md`](searchScreen.md). Trocar de cor é em *Configurações → Cor de
-fundo*. O fundo da tela **é** a cor escolhida — não existe wallpaper.
+**Recent apps** — the apps open on the system, in text. Each row leaves in two
+ways: through the X, or by dragging a finger sideways over it.
 
-As oito telas abaixo foram tiradas no aparelho de verdade. Uma ressalva: a combo
-**11 (Preto OLED) só é preta à noite**. De dia o app troca o OLED por off-white
-porque preto sob luz do sol é desconfortável — e de dia ela fica idêntica à 10.
-Por isso as fotos da 11 são noturnas, e as da 10 são diurnas.
+![Recent apps](images/activitScreen11.png)
 
-| Cor | Inicial | Busca | Recentes |
+### List position
+
+The favorites list sits on the dominant hand's side, left or right — or in the
+middle of the screen, for people who use both hands. Switch it in *Settings → List
+position*.
+
+Text size has five steps, from *Minimum* to *Extra large*, in *Settings → Font
+size*. It changes the clock, the date and the names in the list; how many favorites
+fit on screen is recalculated along with it.
+
+### The colors
+
+There are 11 background and text combinations, defined in [`colors.md`](colors.md)
+and [`searchScreen.md`](searchScreen.md). Switching color is in *Settings →
+Background color*. The screen background **is** the chosen color — there is no
+wallpaper.
+
+The eight screens below were taken on the real device. One caveat: combo **11 (OLED
+Black) is only black at night**. During the day the app swaps OLED for off-white
+because black under sunlight is uncomfortable — and during the day it looks
+identical to 10. That is why the photos of 11 are at night and the photos of 10 are
+in daylight.
+
+| Color | Home | Search | Recents |
 |---|---|---|---|
-| 1. Creme + Marrom | [inicial](images/homescreen1.png) | [busca](images/searchScreen1.png) | [recentes](images/activitScreen1.png) |
-| 2. Bege + Marrom escuro | [inicial](images/homescreen2.png) | [busca](images/searchScreen2.png) | [recentes](images/activitScreen2.png) |
-| 3. Cinza claro + Grafite | [inicial](images/homescreen3.png) | [busca](images/searchScreen3.png) | [recentes](images/activitScreen3.png) |
-| 4. Aço + Grafite frio | [inicial](images/homescreen4.png) | [busca](images/searchScreen4.png) | [recentes](images/activitScreen4.png) |
-| 6. Areia + Marrom | [inicial](images/homescreen6.png) | [busca](images/searchScreen6.png) | [recentes](images/activitScreen6.png) |
-| 9. Azul céu + Azul petróleo | [inicial](images/homescreen9.png) | [busca](images/searchScreen9.png) | [recentes](images/activitScreen9.png) |
-| 10. Off-white + Preto suave | [inicial](images/homescreen10.png) | [busca](images/searchScreen10.png) | [recentes](images/activitScreen10.png) |
-| 11. Preto OLED (padrão) | [inicial](images/homescreen11.png) | [busca](images/searchScreen11.png) | [recentes](images/activitScreen11.png) |
+| 1. Cream + Brown | [home](images/homescreen1.png) | [search](images/searchScreen1.png) | [recents](images/activitScreen1.png) |
+| 2. Beige + Dark brown | [home](images/homescreen2.png) | [search](images/searchScreen2.png) | [recents](images/activitScreen2.png) |
+| 3. Light gray + Graphite | [home](images/homescreen3.png) | [search](images/searchScreen3.png) | [recents](images/activitScreen3.png) |
+| 4. Steel + Cool graphite | [home](images/homescreen4.png) | [search](images/searchScreen4.png) | [recents](images/activitScreen4.png) |
+| 6. Sand + Brown | [home](images/homescreen6.png) | [search](images/searchScreen6.png) | [recents](images/activitScreen6.png) |
+| 9. Sky blue + Petroleum blue | [home](images/homescreen9.png) | [search](images/searchScreen9.png) | [recents](images/activitScreen9.png) |
+| 10. Off-white + Soft black | [home](images/homescreen10.png) | [search](images/searchScreen10.png) | [recents](images/activitScreen10.png) |
+| 11. OLED Black (default) | [home](images/homescreen11.png) | [search](images/searchScreen11.png) | [recents](images/activitScreen11.png) |
 
-As prints se tiram de novo com `./shots.sh`, e `conferir_cores.py` mede a cor de
-cada arquivo e compara com a paleta — um print de cor errada passaria batido.
+The screenshots are taken again with `./shots.sh`, and `conferir_cores.py`
+measures each file's color and compares it with the palette — a screenshot with
+the wrong color would slip by otherwise.
 
 ---
 
-## Para rodar
+## Running it
 
-### O que precisa
+### What you need
 
-| Item | Versão |
+| Item | Version |
 |---|---|
-| JDK | 17 ou superior (o build foi feito com 27) |
-| Android SDK | platform **android-37** e build-tools compatível |
-| Gradle | 9.8 ou superior — o plugin do Android usado aqui é o **9.4.1** |
+| JDK | 17 or later (the build was made with 27) |
+| Android SDK | platform **android-37** and a compatible build-tools |
+| Gradle | 9.8 or later — the Android plugin used here is **9.4.1** |
 
-O **Android Studio** já vem com JDK, Gradle e SDK Manager, então se você o tem
-instalado ele é o caminho mais curto: abra a pasta do projeto e espere o sync.
+**Android Studio** already ships with a JDK, Gradle and the SDK Manager, so if you
+have it installed it is the shortest path: open the project folder and wait for
+the sync.
 
-Pelo terminal, o passo que assombra é o Gradle. **O repositório não tem o
-`gradlew`** — a pasta `gradle/wrapper/` tem só o `gradle-wrapper.properties`, sem
-o `gradlew` nem o `gradle-wrapper.jar` que fariam o build se instalar sozinho.
-Ou seja: o Gradle 9.8+ precisa estar no `PATH` da sua máquina.
+From the terminal, the step that haunts people is Gradle. **The repository does not
+have `gradlew`** — the `gradle/wrapper/` folder only has
+`gradle-wrapper.properties`, without the `gradlew` or the `gradle-wrapper.jar` that
+would make the build install itself. In other words: Gradle 9.8+ has to be on your
+machine's `PATH`.
 
-| Sistema | Como ficar com o Gradle |
+| System | How to get Gradle |
 |---|---|
-| Linux | `sdk install gradle 9.8.1` (SDKMAN) ou o pacote da sua distro |
-| macOS | `brew install gradle`, ou o `.zip` de [gradle.org](https://gradle.org/install/) |
-| Windows | o `.zip` de [gradle.org](https://gradle.org/install/), descompactado, com a pasta `bin` dentro no `PATH` |
+| Linux | `sdk install gradle 9.8.1` (SDKMAN) or your distro's package |
+| macOS | `brew install gradle`, or the `.zip` from [gradle.org](https://gradle.org/install/) |
+| Windows | the `.zip` from [gradle.org](https://gradle.org/install/), unzipped, with its `bin` folder on the `PATH` |
 
-Confira com `gradle --version`.
+Check with `gradle --version`.
 
-### Compilar
+### Building
 
-No Linux e no macOS:
+On Linux and macOS:
 
 ```bash
 cd ~/Projects/launcher
@@ -124,247 +128,246 @@ gradle assembleDebug
 # → app/build/outputs/apk/debug/app-debug.apk
 ```
 
-No Windows, no Prompt de comando (o `~` não existe lá — use o caminho inteiro):
+On Windows, in the Command Prompt (`~` does not exist there — use the full path):
 
 ```bat
-cd C:\Users\voce\Projetos\launcher
+cd C:\Users\you\Projects\launcher
 gradle assembleDebug
 ```
 
-### Onde o Android SDK está
+### Where the Android SDK is
 
-O Gradle procura o SDK em três lugares, nessa ordem: a propriedade `sdk.dir` do
-`local.properties`, a variável `ANDROID_HOME` e o caminho padrão da plataforma.
-Qualquer um dos dois primeiros resolve, e eles servem para qualquer sistema
-operacional.
+Gradle looks for the SDK in three places, in this order: the `sdk.dir` property in
+`local.properties`, the `ANDROID_HOME` variable and the platform's default path.
+Either of the first two resolves it, and both work on any operating system.
 
-**Jeito 1 — variável de ambiente** (vale para os três, e é o que o Android Studio
-e qualquer CI usam):
+**Way 1 — environment variable** (works on all three, and is what Android Studio
+and any CI use):
 
 ```bash
-export ANDROID_HOME=/caminho/do/seu/Android/Sdk   # Linux e macOS
-setx ANDROID_HOME "C:\Users\voce\AppData\Local\Android\Sdk"   # Windows, no PowerShell
+export ANDROID_HOME=/path/to/your/Android/Sdk   # Linux and macOS
+setx ANDROID_HOME "C:\Users\you\AppData\Local\Android\Sdk"   # Windows, in PowerShell
 ```
 
-**Jeito 2 — arquivo `local.properties`** na raiz do projeto. Ele é específico da
-sua máquina e está no `.gitignore` de propósito:
+**Way 2 — `local.properties` file** in the project root. It is specific to your
+machine and is in `.gitignore` on purpose:
 
 ```properties
 # Linux
-sdk.dir=/home/voce/Android/Sdk
+sdk.dir=/home/you/Android/Sdk
 
 # macOS
-sdk.dir=/Users/voce/Library/Android/sdk
+sdk.dir=/Users/you/Library/Android/sdk
 
 # Windows
-sdk.dir=C\:\\Users\\voce\\AppData\\Local\\Android\\Sdk
+sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk
 ```
 
-No Windows as barras precisam de escape porque o `:` do `C:` seria lido como
-separador de propriedade. A forma que quase nunca erra é usar barra normal:
+On Windows the backslashes need escaping because the `:` in `C:` would be read as a
+property separator. The form that almost never fails is to use forward slashes:
 
 ```properties
-sdk.dir=C:/Users/voce/AppData/Local/Android/Sdk
+sdk.dir=C:/Users/you/AppData/Local/Android/Sdk
 ```
 
-### Instalar
+### Installing
 
-Pelo terminal, com o aparelho em modo USB:
+From the terminal, with the device in USB mode:
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Definir como launcher padrão
+### Setting it as the default launcher
 
-Pelo terminal:
+From the terminal:
 
 ```bash
 adb shell cmd package set-home-activity com.minimal.launcher/.HomeActivity
 ```
 
-Ou pelo aparelho: **Configurações → Apps → Apps padrão → App de início →
-Nothing Launcher**.
+Or on the device: **Settings → Apps → Default apps → Home app → Nothing
+Launcher**.
 
 ---
 
-## Shizuku: obrigatório para a tela de apps recentes
+## Shizuku: required for the recents screen
 
-Um app comum não consegue ver os apps abertos no sistema. Android não dá essa
-informação — nem para o launcher anterior, nem para o seu. O Shizuku empresta os
-privilégios de shell do sistema para o app, e é com ele que a lista é montada.
+A regular app cannot see the apps open on the system. Android does not give out that
+information — not to the previous launcher, not to yours. Shizuku lends the app the
+system's shell privileges, and that is what the list is built with.
 
-**Sem Shizuku, nada quebra**: a tela inicial, a busca e as configurações funcionam
-igual. A tela de recentes mostra um aviso explicando o que falta.
+**Without Shizuku, nothing breaks**: the home screen, search and settings work the
+same. The recents screen shows a notice explaining what is missing.
 
-Como instalar:
+How to install it:
 
-1. Baixe o [Shizuku](https://github.com/RikkaApps/Shizuku/releases) (arquivo
-   `.apk`) e instale.
-2. **Ative a depuração por USB** (ou depuração sem fio, em *Opções do
-   desenvolvedor*).
-3. Ligue o Shizuku por ADB — o script [`shizuku.sh`](shizuku.sh) faz isso:
+1. Download [Shizuku](https://github.com/RikkaApps/Shizuku/releases) (the `.apk`
+   file) and install it.
+2. **Turn on USB debugging** (or wireless debugging, in *Developer options*).
+3. Start Shizuku over ADB — the [`shizuku.sh`](shizuku.sh) script does that:
 
    ```bash
-   ./shizuku.sh            # o aparelho USB conectado
-   ./shizuku.sh SERIAL     # com mais de um aparelho
+   ./shizuku.sh            # the connected USB device
+   ./shizuku.sh SERIAL     # with more than one device
    ```
 
-   O script acha o Shizuku instalado, sobe o servidor e confere que ele ficou
-   no ar. Em Windows, rode no WSL ou no Git Bash.
-4. Abra o Shizuku, autorize o Nothing Launcher, e volte ao launcher.
+   The script finds the installed Shizuku, starts the server and checks that it
+   stayed up. On Windows, run it in WSL or Git Bash.
+4. Open Shizuku, authorize Nothing Launcher, and go back to the launcher.
 
-O caminho do script é o do Shizuku 13, em que o servidor é o binário do próprio
-app (`libshizuku.so`), e não o `start.sh` do app de ferramentas — que saiu de
-circulação. O script ainda funciona se o aparelho tiver as libs nativas guardadas
-dentro do APK em vez de extraídas: nesse caso ele tira o binário de lá e manda
-para o aparelho.
+The script's path is the Shizuku 13 one, where the server is the app's own binary
+(`libshizuku.so`) and not the tool app's `start.sh` — which is out of circulation.
+The script still works if the device keeps its native libs packed inside the APK
+instead of extracted: in that case it takes the binary from there and pushes it to
+the device.
 
-**Depois de reiniciar o aparelho, repita o passo 3.** O Shizuku não sobrevive ao
-boot — e o Samsung reinicia o aparelho sozinho, uma vez por mês, quando instala
-a atualização de segurança. É o mesmo script, rodando de novo.
-
----
-
-## Cópia de segurança
-
-As configurações moram num arquivo só, dentro do app. Duas coisas as
-protegem:
-
-- **Exportar** — *Configurações → Exportar configurações* grava uma cópia num
-  arquivo que você escolhe (Drive, Downloads, onde for). O arquivo é texto
-  simples, e serve para levar as configurações para outro aparelho.
-- **Importar** — *Configurações → Importar configurações* troca as
-  configurações atuais pelas do arquivo.
-
-Dentro do app, as preferências são copiadas para um espelho a cada mudança. Se o
-arquivo de preferências aparecer vazio numa largada — o caso de um aparelho que
-volta de alguma limpeza — o espelho devolve tudo sozinho.
-
-Uma linha de log por largada, em `logcat -s LAUNCHER`, registra o número do
-usuário e as preferências lidas. O número do usuário importa: cada perfil do
-aparelho tem as suas preferências, e uma tela "virgem" de manhã pode ser a de
-outro perfil.
+**After rebooting the device, repeat step 3.** Shizuku does not survive a boot —
+and Samsung reboots the device on its own, once a month, when it installs the
+security update. It is the same script, running again.
 
 ---
 
-## Gestos
+## Backup
 
-| Gesto | Resultado |
+The settings live in a single file, inside the app. Two things protect them:
+
+- **Export** — *Settings → Export settings* writes a copy into a file you choose
+  (Drive, Downloads, wherever). The file is plain text, and it serves to carry the
+  settings to another device.
+- **Import** — *Settings → Import settings* replaces the current settings with the
+  file's.
+
+Inside the app, the preferences are copied to a mirror on every change. If the
+preferences file shows up empty at startup — the case of a device coming back from
+some cleanup — the mirror hands everything back on its own.
+
+One log line per startup, in `logcat -s LAUNCHER`, records the user number and the
+preferences that were read. The user number matters: each profile on the device has
+its own preferences, and a "virgin" screen in the morning may belong to another
+profile.
+
+---
+
+## Gestures
+
+| Gesture | Result |
 |---|---|
-| Tocar no nome | Abre o app |
-| Toque longo no nome | Favoritar, informações do app, desinstalar |
-| Toque longo na área vazia | Abre a busca |
-| Toque longo no relógio ou na data | Abre as configurações |
-| Arrastar para cima | Abre a busca |
-| Arrastar para o lado | Abre a tela de apps recentes |
-| Arrastar para baixo | Fecha a tela de busca e a de recentes |
-| Arrastar para o lado, na tela de recentes | Fecha a tela, se o dedo começou fora dos apps |
-| Arrastar para o lado, em cima de um app | Tira aquele app da lista |
+| Tap the name | Opens the app |
+| Long press the name | Add to favorites, app info, uninstall |
+| Long press the empty area | Opens search |
+| Long press the clock or the date | Opens settings |
+| Drag up | Opens search |
+| Drag sideways | Opens the recents screen |
+| Drag down | Closes the search and recents screens |
+| Drag sideways, on the recents screen | Closes the screen, if the finger started away from the apps |
+| Drag sideways, on top of an app | Takes that app off the list |
 
-O arrasto lateral vale **em qualquer lugar da tela e para os dois lados** — ele é
-ambidestro e não depende da mão configurada. Precisa percorrer 8% da largura da
-tela, o que dá um arrasto curto de polegar.
+The side drag works **anywhere on the screen and in both directions** — it is
+ambidextrous and does not depend on the configured hand. It has to cover 8% of the
+screen width, which makes for a short thumb drag.
 
-Na tela de apps recentes o mesmo arrasto significa duas coisas, e quem decide é
-só **de onde o dedo partiu**: em cima de uma linha ele apaga aquele app, e fora
-das linhas ele fecha a tela. Fora das linhas é o vazio que sobra acima da lista
-(ela cresce de baixo para cima), as margens laterais e a faixa do rodapé. Com a
-lista cheia em cima da tela, sobra o **botão voltar do sistema**, que fecha igual
-e ainda sai deslizando pelo lado em que a tela entrou.
+On the recents screen the same drag means two things, and what decides is only
+**where the finger started**: on top of a row it dismisses that app, away from the
+rows it closes the screen. Away from the rows means the empty space left above the
+list (it grows from the bottom up), the side margins and the footer band. With the
+list full at the top of the screen, what is left is the **system back button**,
+which closes the same way and also leaves sliding from the side the screen entered
+from.
 
-O X e o arrasto fazem a mesma coisa e existem os dois de propósito: o X é o alvo
-que o dedo acha sem olhar, e o arrasto é o gesto curto para quem já sabe que a
-linha está ali. O arrasto apaga a partir de um terço da largura da linha, bem
-menos que a metade que seria o padrão — apagar é uma ação de leitura, a pessoa
-já decidiu e o dedo só confirma.
+The X and the drag do the same thing and both exist on purpose: the X is the target
+the finger finds without looking, and the drag is the short gesture for whoever
+already knows the row is there. The drag dismisses from one third of the row width,
+well under the half that would be the default — dismissing is a reading action, the
+person already decided and the finger only confirms.
 
-A tela de apps recentes entra deslizando pelo lado **oposto** ao do dedo e sai
-indo **com** ele, em 200ms — o suficiente para o olho acompanhar sem virar espera.
+The recents screen enters sliding from the side **opposite** the finger and leaves
+going **with** it, in 200ms — enough for the eye to follow without becoming a wait.
 
-Ele não dispara em arrasto vertical, que é de quem rola a lista ou puxa a busca
-para cima. A trava de eixo existe para isso.
+It does not fire on a vertical drag, which belongs to whoever scrolls the list or
+pulls search up. The axis lock exists for that.
 
 ---
 
-## O que ele pede ao sistema
+## What it asks the system for
 
-Três permissões, todas no manifesto e nenhuma com diálogo:
+Three permissions, all in the manifest and none with a dialog:
 
-| Permissão | Para quê |
+| Permission | What for |
 |---|---|
-| `QUERY_ALL_PACKAGES` | Ler a lista de apps instalados, para a busca e os favoritos |
-| `moe.shizuku.manager.permission.API_V23` | Poder pedir autorização ao Shizuku |
-| `SET_WALLPAPER` | Pintar o wallpaper do aparelho, se a pessoa ligar o item das configurações |
+| `QUERY_ALL_PACKAGES` | Reading the list of installed apps, for search and favorites |
+| `moe.shizuku.manager.permission.API_V23` | Being able to ask Shizuku for authorization |
+| `SET_WALLPAPER` | Painting the device wallpaper, if the person turns on the settings item |
 
-Não pede acesso a notificações, não usa serviço de acessibilidade, não usa
-serviço em segundo plano e não faz rede. Nada disso existe no app.
+It does not ask for notification access, does not use an accessibility service, does
+not use a background service and does not touch the network. None of that exists in
+the app.
 
-O launcher apenas esconde as barras do sistema e deixa você puxá-las quando
-quiser; as notificações continuam funcionando como sempre.
+The launcher only hides the system bars and lets you pull them whenever you want;
+notifications keep working as always.
 
-### O wallpaper na cor do app
+### The wallpaper in the app color
 
-Em *Configurações → Fundo do sistema na cor do app*. Ligado, o app pinta o
-wallpaper do aparelho com a cor atual da tela, e ele acompanha as trocas de cor.
-Desligado, ele para de mexer.
+In *Settings → System wallpaper in the app color*. When on, the app paints the
+device wallpaper with the screen's current color, and it follows color changes. When
+off, it stops touching it.
 
-Isso não é vaidade: resolve os vãos que **não são do app**. O bloqueio, a janela
-de recents do sistema e a transição entre apps são telas do sistema, e nenhum app
-de terceiro pode tomá-las — o bloqueio exige permissão restrita e o recents mora
-dentro do SystemUI. São exatamente os lugares onde a imagem do aparelho aparecia
-atravessando o launcher. Trocar o wallpaper é a única alavanca que o app tem
-sobre eles: não conserta o desenho, conserta o que aparece quando o desenho não
-chega.
+This is not vanity: it covers the gaps that **are not the app's**. The lock screen,
+the system recents window and the transition between apps are system screens, and no
+third-party app can take them over — the lock screen requires a restricted
+permission and recents lives inside SystemUI. Those are exactly the places where the
+device's image showed through the launcher. Changing the wallpaper is the only lever
+the app has over them: it does not fix the drawing, it fixes what shows up when the
+drawing does not arrive.
 
-O item vem desligado. O Android pode pedir confirmação ao trocar o wallpaper — **no
-aparelho testado o launcher é dispensado do diálogo** e a troca é imediata.
-
----
-
-## O que ele ainda não faz
-
-- **Não substitui a tela de recents do Android.** A tela de recents mora dentro do
-  SystemUI e não tem API pública para um app de terceiros substituir. Esta é uma
-  tela à parte.
-- **Não tem ícone, miniatura, imagem nem animação de transição.** Por projeto.
-- **Não sabe de app aberto por notificação ou link** — a lista é a de apps com tela
-  aberta, não histórico de uso.
-- **O gesto do sistema não é substituído.** Trocar o gesto oficial de recents por
-  este é o próximo alvo, e ainda não foi feito.
-- **Sem build assinado.** `assembleRelease` precisa de uma chave que não está no
-  repositório.
+The item comes turned off. Android may ask for confirmation when changing the
+wallpaper — **on the device tested the launcher is exempt from the dialog** and the
+change is immediate.
 
 ---
 
-## Estrutura
+## What it still does not do
+
+- **It does not replace Android's recents screen.** The recents screen lives inside
+  SystemUI and has no public API for a third-party app to replace it. This is a
+  screen of its own.
+- **It has no icon, thumbnail, image or transition animation.** By design.
+- **It does not know about an app opened from a notification or a link** — the list
+  is that of apps with an open screen, not a usage history.
+- **The system gesture is not replaced.** Swapping the official recents gesture for
+  this one is the next target, and it has not been done yet.
+- **No signed build.** `assembleRelease` needs a key that is not in the repository.
+
+---
+
+## Structure
 
 ```
 app/src/main/java/com/minimal/launcher/
-├── HomeActivity.java        tela inicial: relógio + favoritos
-├── SearchActivity.java      busca
-├── EdgeGestureLayout.java   resolve o conflito entre gesto e rolagem
-├── ThemeHelper.java         cores, inversão noturna, insets
-├── ColorCombo.java          as 11 combinações de cor
-├── FontCombo.java           as 8 combinações de fonte
-├── Prefs.java               preferências
-├── apps/                    lista de apps, favoritos, busca
-├── recents/                 tela de apps recentes (lista real, via Shizuku)
-└── settings/                configurações
+├── HomeActivity.java        home screen: clock + favorites
+├── SearchActivity.java      search
+├── EdgeGestureLayout.java   resolves the conflict between gesture and scroll
+├── ThemeHelper.java         colors, night inversion, insets
+├── ColorCombo.java          the 11 color combinations
+├── FontCombo.java           the 8 font combinations
+├── Prefs.java               preferences
+├── apps/                    app list, favorites, search
+├── recents/                 recents screen (real list, through Shizuku)
+└── settings/                settings
 ```
 
-O porquê de cada decisão está em
-[`docs/superpowers/specs/`](docs/superpowers/specs/). As notas técnicas de cada
-armadilha encontrada estão em [`docs/notas-tecnicas.md`](docs/notas-tecnicas.md).
+The reasoning behind each decision is in
+[`docs/superpowers/specs/`](docs/superpowers/specs/). The technical notes on each
+trap found are in [`docs/notas-tecnicas.md`](docs/notas-tecnicas.md) — personal
+notes, written in Portuguese.
 
-## Testes
+## Tests
 
 ```bash
-gradle :app:testDebugUnitTest    # 34 testes de lógica pura
-gradle :app:lintDebug            # análise estática
+gradle :app:testDebugUnitTest    # 34 pure logic tests
+gradle :app:lintDebug            # static analysis
 ```
 
-Os testes cobrem o parser da lista de apps abertos, a regra de dispensa por
-instante, a guarda que impede o app de se encerrar e a política do arrasto
-lateral — incluindo quem fica com o gesto quando ele nasce em cima de um app. Não
-cobrem interface.
+The tests cover the open-apps list parser, the dismissal-by-instant rule, the guard
+that keeps the app from killing itself and the side drag policy — including who owns
+the gesture when it starts on top of an app. They do not cover the UI.

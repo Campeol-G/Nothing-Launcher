@@ -7,9 +7,9 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 /**
- * O gesto vertical da Home que abre a busca. A tela de busca entra como
- * preview enquanto o dedo sobe (ou desce, se a preferência permitir) e a
- * activity real só é aberta quando o preview está no lugar.
+ * Home's vertical gesture that opens search. The search screen comes in as a
+ * preview while the finger moves up (or down, if the preference allows it) and
+ * the real activity is only opened once the preview is in place.
  */
 public final class SearchGesture {
 
@@ -34,14 +34,14 @@ public final class SearchGesture {
         this.transition = new ScreenTransition(root, previewHost);
     }
 
-    /** Relê a preferência. Chamar no onCreate e de novo no onResume. */
+    /** Re-reads the preference. Call in onCreate and again in onResume. */
     public void bind() {
         GestureSettings.Vertical directions = new Prefs(activity).getGestureSearch();
         root.setVerticalGesture(directions.allowsUp(), directions.allowsDown(),
                 scrollChild, new Listener());
     }
 
-    /** Limpa o que ficou do gesto anterior; chamar no onResume. */
+    /** Clears whatever the previous gesture left behind; call in onResume. */
     public void reset() {
         root.setTranslationY(0f);
         transition.reset();
@@ -64,11 +64,11 @@ public final class SearchGesture {
         }
 
         @Override
-        public void onGestureComplete(int direction) {
+        public void onGestureComplete(int direction, float velocity) {
             transition.complete(() -> {
                 activity.startActivity(SearchActivity.intentAfterPreview(activity));
                 activity.overridePendingTransition(0, 0);
-            }, null);
+            }, null, velocity);
         }
     }
 }

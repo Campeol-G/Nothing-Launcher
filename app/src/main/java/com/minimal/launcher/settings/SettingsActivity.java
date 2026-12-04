@@ -24,27 +24,25 @@ import com.minimal.launcher.R;
 import com.minimal.launcher.RecentsGesture;
 import com.minimal.launcher.ThemeHelper;
 import com.minimal.launcher.WallpaperHelper;
+import com.minimal.launcher.rotinas.Modo;
+import com.minimal.launcher.rotinas.RotinasActivity;
+import com.minimal.launcher.rotinas.RotinasStore;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 /**
- * Configurações dentro do launcher, no mesmo estilo: só texto, sem ícones.
+ * Settings inside the launcher, in the same style: text only, no icons.
  *
- * Cada escolha altera a tela principal, então a activity se recria em vez de
- * existir um mecanismo de "a tela de baixo se atualize".
+ * Every choice changes the main screen, so the activity recreates itself instead
+ * of having a "the screen below refreshes itself" mechanism.
  */
 public final class SettingsActivity extends AppCompatActivity {
 
-  /** O arquivo é escolhido pela pessoa, fora do app: o backup sobrevive a
-   *  qualquer limpeza do aparelho. */
-  private final ActivityResultLauncher<String> exportar =
-      registerForActivityResult(new ActivityResultContracts.CreateDocument("text/plain"),
-          this::gravar);
-
-  private final ActivityResultLauncher<String[]> importar =
-      registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::ler);
+  /** The file is chosen by the person, outside the app: the backup survives any
+   *  device cleanup. */
+  private final ActivityResultLauncher<String[]> importLauncher =
+      registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::readBackup);
 
   private Prefs prefs;
   private SettingsUi ui;
@@ -72,8 +70,8 @@ public final class SettingsActivity extends AppCompatActivity {
     title.setTextSize(TypedValue.COMPLEX_UNIT_PX,
         getResources().getDimension(R.dimen.settings_title_size));
 
-    // Depois de todos os findViewById: o preview infla uma árvore com ids
-    // repetidos e não pode roubar a raiz desta tela.
+    // After every findViewById: the preview inflates a tree with repeated ids and
+    // must not steal this screen's root.
     recentsGesture = new RecentsGesture(this, root, previewHost);
     recentsGesture.bind();
   }
@@ -81,12 +79,12 @@ public final class SettingsActivity extends AppCompatActivity {
   @Override
   protected void onResume() {
     super.onResume();
-    // Voltar dos recentes deixa a raiz deslocada; a direção pode ter mudado
-    // por um backup importado enquanto esta tela estava parada.
+    // Coming back from recents leaves the root offset; the direction may have
+    // changed through an imported backup while this screen was stopped.
     recentsGesture.bind();
     recentsGesture.reset();
-    // Reconstruir é o jeito mais curto de refletir o resumo novo dos gestos e
-    // qualquer preferência restaurada.
+    // Rebuilding is the shortest way to reflect the new gestures summary and any
+    // restored preference.
     rows.removeAllViews();
     buildRows(rows);
   }
@@ -180,83 +178,98 @@ public final class SettingsActivity extends AppCompatActivity {
         gesturesSummary(),
         () -> startActivity(new Intent(this, GestureSettingsActivity.class))));
 
+    rows.addView(ui.option(getString(R.string.settings_rotinas_title),
+        rotinasSummary(),
+        () -> startActivity(new Intent(this, RotinasActivity.class))));
+
     rows.addView(ui.toggle(getString(R.string.settings_wallpaper_title),
         getString(R.string.settings_wallpaper_summary),
-        prefs.isWallpaperSolidario(),
-        ligado -> {
-          prefs.setWallpaperSolidario(ligado);
-          // Repinta na hora: o item existe para ver o efeito.
-          WallpaperHelper.aplicarSePrecisar(this);
+        prefs.isWallpaperFollowingColor(),
+        enabled -> {
+          prefs.setWallpaperFollowingColor(enabled);
+          // Repaints right away: the item exists to see the effect.
+          WallpaperHelper.applyIfNeeded(this);
           recreate();
         }));
 
-    rows.addView(ui.option(getString(R.string.settings_export_title),
-        getString(R.string.settings_export_summary),
-        () -> exportar.launch("nothing-launcher.txt")));
+    rows.addView(ui.toggle(getString(R.string.settings_animation_title),
+        getString(R.string.settings_animation_summary),
+        prefs.isAnimacoesLigadas(),
+        enabled -> {
+          prefs.setAnimacoesLigadas(enabled);
+          recreate();
+        }));
 
+    // The export lives with the routine it belongs to: the setup assistant
+    // writes the file after the review, where the schedule is shown.
     rows.addView(ui.option(getString(R.string.settings_import_title),
         getString(R.string.settings_import_summary),
-        () -> importar.launch(new String[] {"text/plain", "application/octet-stream", "*/*"})));
+        () -> importLauncher.launch(new String[] {"text/plain", "application/octet-stream", "*/*"})));
   }
 
-  // ------------------------------------------------------ cópia de segurança
+  // ---------------------------------------------------------------- backup
 
-  private void gravar(@Nullable Uri arquivo) {
-    if (arquivo == null) {
+  private void readBackup(@Nullable Uri file) {
+    if (file == null) {
       return;
     }
-    try (OutputStream out = getContentResolver().openOutputStream(arquivo)) {
-      if (out == null) {
-        throw new IOException("sem stream");
-      }
-      PrefsBackup.exportTo(this, out);
-      aviso(R.string.settings_export_done);
-    } catch (IOException e) {
-      aviso(R.string.settings_export_failed);
-    }
-  }
-
-  private void ler(@Nullable Uri arquivo) {
-    if (arquivo == null) {
-      return;
-    }
-    int chaves;
-    try (InputStream in = getContentResolver().openInputStream(arquivo)) {
+    int keyCount;
+    try (InputStream in = getContentResolver().openInputStream(file)) {
       if (in == null) {
-        throw new IOException("sem stream");
+        throw new IOException("no stream");
       }
-      chaves = PrefsBackup.importFrom(this, in);
+      keyCount = PrefsBackup.importFrom(this, in);
     } catch (IOException e) {
-      aviso(R.string.settings_import_failed);
+      notify(R.string.settings_import_failed);
       return;
     }
-    if (chaves == 0) {
-      aviso(R.string.settings_import_failed);
+    if (keyCount == 0) {
+      notify(R.string.settings_import_failed);
       return;
     }
-    // O wallpaper gravado é o da configuração importada, e a tela muda de cor.
-    WallpaperHelper.aplicarSePrecisar(this);
-    aviso(R.string.settings_import_done);
+    // The stored wallpaper is the imported preference's, and the screen changes
+    // color.
+    WallpaperHelper.applyIfNeeded(this);
+    // An imported schedule may have to be on right now. The state of what was
+    // applied lives in a file, out of the preferences, exactly so that an import
+    // cannot leave the phone silent with nobody to undo it.
+    Modo.invalidarCache();
+    Modo.atualizar(this);
+    notify(R.string.settings_import_done);
     recreate();
   }
 
-  private void aviso(int mensagem) {
-    Toast.makeText(this, mensagem, Toast.LENGTH_SHORT).show();
+  private void notify(int message) {
+    Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
   }
 
-  // -------------------------------------------------------------- rótulos
+  // --------------------------------------------------------------- labels
+
+  /** How many blocks the schedule has and whether routines are on. */
+  private String rotinasSummary() {
+    int blocos = new RotinasStore(this).agendaAtiva().perfis().size();
+    String estado = getString(prefs.isRotinasLigadas()
+        ? R.string.rotinas_state_on : R.string.rotinas_state_off);
+    if (blocos == 0) {
+      return getString(R.string.rotinas_summary_state_none, estado);
+    }
+    return blocos == 1
+        ? getString(R.string.rotinas_summary_state_one, estado)
+        : getString(R.string.rotinas_summary_state_blocks, estado, blocos);
+  }
 
   private String gesturesSummary() {
-    // O resumo é uma frase; os rótulos do diálogo é que começam com maiúscula.
+    // The summary is a sentence; the dialog labels are the ones that start with a
+    // capital letter.
     return getString(R.string.settings_gestures_summary,
-        minuscula(recentsLabel(prefs.getGestureRecents())),
-        minuscula(searchLabel(prefs.getGestureSearch())));
+        lowercaseFirst(recentsLabel(prefs.getGestureRecents())),
+        lowercaseFirst(searchLabel(prefs.getGestureSearch())));
   }
 
-  private String minuscula(String texto) {
-    return texto.isEmpty()
-        ? texto
-        : Character.toLowerCase(texto.charAt(0)) + texto.substring(1);
+  private String lowercaseFirst(String text) {
+    return text.isEmpty()
+        ? text
+        : Character.toLowerCase(text.charAt(0)) + text.substring(1);
   }
 
   private String recentsLabel(@NonNull GestureSettings.Horizontal value) {
@@ -328,17 +341,17 @@ public final class SettingsActivity extends AppCompatActivity {
   }
 
   /**
-   * Rótulos dos tamanhos de fonte, na mesma ordem de Prefs.FONT_SCALES.
+   * Font size labels, in the same order as Prefs.FONT_SCALES.
    *
-   * A lista é o que amarra as duas: um tamanho novo sem rótulo, ou um rótulo
-   * sem tamanho, mostra um item sem nome no seletor.
+   * This list is what ties the two together: a new size without a label, or a
+   * label without a size, shows an unnamed item in the picker.
    */
   private static final int[] FONT_SIZE_LABELS = {
-      R.string.font_size_small,   // Mínimo
-      R.string.font_size_medium,  // Pequeno
-      R.string.font_size_large,   // Médio
-      R.string.font_size_huge,    // Grande
-      R.string.font_size_giant,   // Muito grande
+      R.string.font_size_small,   // Minimum
+      R.string.font_size_medium,  // Small
+      R.string.font_size_large,   // Medium
+      R.string.font_size_huge,    // Large
+      R.string.font_size_giant,   // Extra large
   };
 
   private String fontSizeLabel(float scale) {

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Tela filha de Configurações → Gestos. Mesma estrutura da tela pai, com o
-  host de preview atrás para o arrasto lateral abrir os recentes do mesmo jeito
-  que nas outras telas.
+  Child screen of Settings → Gestures. Same structure as the parent screen, with
+  the preview host behind so the side drag opens recents the same way it does on
+  the other screens.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

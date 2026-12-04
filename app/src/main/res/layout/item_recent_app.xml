@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Uma linha da tela de apps recentes: o nome de um lado, o X na outra ponta.
+  One row of the recents screen: the name on one side, the X on the other end.
 
-  O nome e o X ficam em extremos opostos de propósito. Com eles juntos, o dedo
-  tinha que acertar o nome exato para abrir o app e o X para fechar; separados,
-  a área inteira entre eles serve para abrir, e o X é um alvo fixo que o polegar
-  acha sem olhar.
+  The name and the X sit at opposite ends on purpose. With them together, the
+  finger had to hit the exact name to open the app and the X to close; separated,
+  the whole area between them opens the app, and the X is a fixed target the thumb
+  finds without looking.
 
-  O nome tem weight=1 e o X é fixo: é o que faz o nome encostar na ponta
-  contrária e o X ficar sempre na mesma coluna, para a lista inteira.
+  The name has weight=1 and the X is fixed: that is what makes the name touch the
+  opposite end and keeps the X in the same column for the whole list.
 
-  A linha é alta (o padding é do AppNameText) e o nome tem tamanho grande, porque
-  a tela fica muito vazia se as linhas forem curtas e miúdas.
+  The row is tall (the padding belongs to AppNameText) and the name is large,
+  because the screen gets very empty if the rows are short and tiny.
 
-  O X é um glifo, não um ícone: um caractere na fonte de interface, sem drawable.
-  Os 14dp de padding em volta dele são o que dá a área de toque de 48dp sem que
-  o "×" fique enorme — o glifo sozinho tem umas 20dp.
+  The X is a glyph, not an icon: a character in the interface font, with no
+  drawable. The 14dp padding around it is what gives the 48dp touch area without
+  the "×" becoming huge — the glyph alone is about 20dp.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -38,8 +38,8 @@
         android:textSize="@dimen/recent_app_name_size" />
 
     <!--
-      O X é o único filho que responde a clique aqui: a área útil da linha, que é
-      o nome e o espaço entre ele e o X, abre o app.
+      The X is the only child that answers a click here: the row's usable area,
+      which is the name and the space between it and the X, opens the app.
     -->
     <TextView
         android:id="@+id/recent_app_dismiss"

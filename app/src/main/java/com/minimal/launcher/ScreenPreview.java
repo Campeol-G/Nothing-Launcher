@@ -21,24 +21,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A tela de destino em uma View, para entrar junto com o arrasto. Usa o mesmo
- * layout e o mesmo tema da activity real; a diferença é que não recebe toque,
- * não abre teclado e a raiz fica com id NO_ID para não roubar o findViewById
- * da tela de verdade.
+ * The destination screen as a View, so it can come in along with the drag. It
+ * uses the same layout and the same theme as the real activity; the difference
+ * is that it takes no touch, opens no keyboard, and its root gets id NO_ID so
+ * it does not steal the real screen's findViewById.
  */
 public final class ScreenPreview {
 
     private ScreenPreview() {
     }
 
-    /** Preview da busca parada, sem teclado e sem consulta. */
+    /** Preview of the idle search screen, without keyboard and without a query. */
     @NonNull
     public static View search(@NonNull AppCompatActivity activity) {
         View root = LayoutInflater.from(activity)
                 .inflate(R.layout.activity_search, null, false);
         root.setId(View.NO_ID);
-        // O overload de Context pinta só a view; o de Activity trocaria o
-        // windowBackground da tela atual pela cor da busca.
+        // The Context overload paints the view only; the Activity one would swap
+        // the current screen's windowBackground for the search color.
         ThemeHelper.paint((Context) activity, root, true);
         ThemeHelper.applyInsets(activity, root, 26, 22, 10);
         SearchScreenStyle.apply(activity, root);
@@ -58,7 +58,7 @@ public final class ScreenPreview {
         return root;
     }
 
-    /** Preview dos recentes com a última lista conhecida. */
+    /** Recents preview with the last known list. */
     @NonNull
     public static RecentsPreview recents(@NonNull AppCompatActivity activity) {
         View root = LayoutInflater.from(activity)
@@ -111,7 +111,7 @@ public final class ScreenPreview {
         root.setClickable(false);
     }
 
-    /** O preview dos recentes guarda o adapter para atualizar a lista a cada gesto. */
+    /** The recents preview keeps the adapter so it can refresh the list on every gesture. */
     public static final class RecentsPreview {
 
         private final View root;
@@ -137,7 +137,7 @@ public final class ScreenPreview {
             return root;
         }
 
-        /** Relê o cache: a lista pode ter mudado desde a última vez que a Home apareceu. */
+        /** Re-reads the cache: the list may have changed since Home last appeared. */
         public void refresh() {
             List<AppEntry> entries = RecentAppsSource.cachedEntries();
             adapter.setItems(entries);
@@ -146,8 +146,8 @@ public final class ScreenPreview {
                 clearAll.setVisibility(View.GONE);
                 hintScroll.setVisibility(View.VISIBLE);
                 hint.setVisibility(View.VISIBLE);
-                // O aviso do Shizuku é acionável na tela real, e lá não fica
-                // apagado; a dica de lista vazia é secundária.
+                // The Shizuku notice is actionable on the real screen, and there
+                // it is not dimmed; the empty-list tip is secondary.
                 hint.setAlpha(missing ? 1f : 0.7f);
                 hint.setText(missing
                         ? R.string.recent_shizuku_required

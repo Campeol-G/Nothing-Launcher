@@ -27,23 +27,30 @@ import com.minimal.launcher.apps.AppListAdapter;
 import com.minimal.launcher.apps.AppListCallback;
 import com.minimal.launcher.apps.AppMenu;
 import com.minimal.launcher.apps.FavoritesStore;
+import com.minimal.launcher.rotinas.AtritoDialog;
+import com.minimal.launcher.rotinas.Estado;
+import com.minimal.launcher.rotinas.Minutos;
+import com.minimal.launcher.rotinas.Modo;
+import com.minimal.launcher.rotinas.NivelDnd;
+import com.minimal.launcher.rotinas.RotinasActivity;
 import com.minimal.launcher.settings.SettingsActivity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tela única do launcher: hora e data no topo, apps escolhidos sem ícone e
- * perto do polegar da mão dominante. O desenho parte do espaço útil da janela,
- * não da tela física: em tela baixa ou com fonte grande, a lista rola em vez
- * de esconder o que ficou embaixo.
+ * The launcher's single screen: time and date at the top, chosen apps without
+ * icons and close to the dominant hand's thumb. The layout starts from the
+ * window's usable space, not the physical screen: on a short screen or with a
+ * large font, the list scrolls instead of hiding whatever fell below.
  */
 public final class HomeActivity extends AppCompatActivity
         implements AppListCallback, AppMenu.Listener, SystemTimeWatcher.Listener {
 
-    /** Piso da data, em sp: com fonte do sistema em 2,0×, vale 22dp na tela. */
+    /** Date floor, in sp: with the system font at 2.0x, it is worth 22dp on screen. */
     private static final int DATE_FLOOR_SP = 11;
 
-    /** Piso do relógio, em dp. É reduzido se a faixa disponível for menor. */
+    /** Clock floor, in dp. It is lowered when the available band is smaller. */
     private static final int CLOCK_FLOOR_DP = 24;
 
     private EdgeGestureLayout root;
@@ -51,6 +58,10 @@ public final class HomeActivity extends AppCompatActivity
     private TextView clock;
     private TextView clockMinutes;
     private TextView date;
+    /** The routine that is on, under the clock; gone when there is none. */
+    private TextView modoLine;
+    /** The first warning, when there is one; the routines screen lists them all. */
+    private TextView avisoLine;
     private RecyclerView favoritesList;
 
     private Prefs prefs;
@@ -64,16 +75,16 @@ public final class HomeActivity extends AppCompatActivity
     private RecentsGesture recentsGesture;
     private SearchGesture searchGesture;
 
-    /** Assinatura do último cálculo: evita reaplicar o mesmo desenho. */
+    /** Signature of the last calculation: avoids reapplying the same layout. */
     private String metricsSignature = "";
     private float appliedScale;
 
-    /** Cache da altura de uma linha, por largura e escala efetiva. */
+    /** Cached height of one row, by width and effective scale. */
     private int rowCacheWidth = -1;
     private float rowCacheScale = -1f;
     private int rowCacheHeight;
 
-    /** Preferências em uso. Quando mudam, a tela é recriada. */
+    /** Preferences in use. When they change, the screen is recreated. */
     private String appliedPrefs = "";
 
     @Override
@@ -90,14 +101,16 @@ public final class HomeActivity extends AppCompatActivity
         clock = findViewById(R.id.clock);
         clockMinutes = findViewById(R.id.clock_minutes);
         date = findViewById(R.id.date);
+        modoLine = findViewById(R.id.modo_line);
+        avisoLine = findViewById(R.id.home_aviso);
         favoritesList = findViewById(R.id.favorites_list);
 
         ThemeHelper.applyInsets(this, root, 26, 22, 12);
         ThemeHelper.paint(this, root, false);
         ThemeHelper.applySystemBars(this);
 
-        // A tipografia vem antes das medidas: o piso do cabeçalho depende da
-        // altura real da linha da data.
+        // Typography comes before the measurements: the header floor depends on
+        // the real height of the date line.
         applyTypography();
         applyHomeMetrics();
 
@@ -105,8 +118,8 @@ public final class HomeActivity extends AppCompatActivity
         favoritesList.setLayoutManager(new LinearLayoutManager(this));
         favoritesList.setAdapter(favoritesAdapter);
 
-        // Lateral da mão dominante: onde o polegar alcança e vê o horário.
-        int horizontal = horizontalDaLista(prefs.getDominantHand());
+        // Side of the dominant hand: where the thumb reaches and sees the time.
+        int horizontal = listHorizontalGravity(prefs.getDominantHand());
         ViewGroup.LayoutParams raw = favoritesList.getLayoutParams();
         FrameLayout.LayoutParams params = (raw instanceof FrameLayout.LayoutParams)
                 ? (FrameLayout.LayoutParams) raw
@@ -117,13 +130,13 @@ public final class HomeActivity extends AppCompatActivity
         favoritesList.setLayoutParams(params);
         favoritesList.setPadding(0, 0, 0, 0);
 
-        // Na paisagem um canto deixa meia tela vazia: a lista é match_parent e cada linha se centraliza.
+        // In landscape a corner leaves half the screen empty: the list is match_parent and each row centers itself.
         if (getResources().getConfiguration().orientation
                 == Configuration.ORIENTATION_LANDSCAPE) {
             favoritesAdapter.setTextGravity(Gravity.CENTER);
         }
 
-        // Toque longo na área vazia: não depende do começo do arrasto.
+        // Long press on the empty area: does not depend on where the drag began.
         root.setOnLongClickListener(v -> {
             startActivity(new Intent(this, SearchActivity.class));
             return true;
@@ -134,20 +147,27 @@ public final class HomeActivity extends AppCompatActivity
             return true;
         });
 
-        // Os previews vêm depois de todos os findViewById: eles inflam as
-        // mesmas telas e têm ids repetidos.
+        // The line of the routine is the door out of it: it opens the wait and the
+        // phrase, which is the only way out a block has. Without a block it opens
+        // the routines screen, which is where the switch lives.
+        modoLine.setOnClickListener(v -> sairDoBloco());
+        avisoLine.setOnClickListener(v ->
+                startActivity(new Intent(this, RotinasActivity.class)));
+
+        // The previews come after every findViewById: they inflate the same
+        // screens and have repeated ids.
         ViewGroup previewHost = findViewById(R.id.preview_host);
         searchGesture = new SearchGesture(this, root, favoritesList, previewHost);
         searchGesture.bind();
         recentsGesture = new RecentsGesture(this, root, previewHost);
         recentsGesture.bind();
 
-        // A raiz muda de tamanho e de padding com insets, multijanela e dobra.
+        // The root changes size and padding with insets, split screen and fold.
         root.addOnLayoutChangeListener((v, left, top, right, bottom,
                                         oldLeft, oldTop, oldRight, oldBottom) ->
                 applyHomeMetrics());
 
-        // Na tela inicial o voltar não faz nada: é a última activity do app.
+        // On the home screen back does nothing: it is the app's last activity.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -169,7 +189,7 @@ public final class HomeActivity extends AppCompatActivity
     protected void onResume() {
         super.onResume();
 
-        // Recriar é mais barato que um "atualize-se" em tela só, e a transição está desligada por estilo.
+        // Recreating is cheaper than a screen-local "refresh", and the transition is off by style.
         String current = prefsSignature();
         if (!current.equals(appliedPrefs)) {
             appliedPrefs = current;
@@ -177,23 +197,27 @@ public final class HomeActivity extends AppCompatActivity
             return;
         }
 
-        // O gesto pode ter deixado a raiz deslocada e o preview visível. A
-        // transição nunca mexe em alpha, mas o alpha volta a 1 por segurança:
-        // era ele que deixava a Home invisível na tentativa anterior.
+        // The gesture may have left the root offset and the preview visible. The
+        // transition never touches alpha, but alpha goes back to 1 as a safety
+        // net: it was what left the Home invisible on the previous attempt.
         searchGesture.bind();
         searchGesture.reset();
         recentsGesture.bind();
         recentsGesture.reset();
         root.setAlpha(1f);
 
-        // Wallpaper do aparelho, se a pessoa mandou seguir a cor: aqui, e não no início do processo — a cor pode ter mudado.
-        WallpaperHelper.aplicarSePrecisar(this);
+        // Device wallpaper, if the person asked it to follow the color: here, not
+        // at process start — the color may have changed.
+        WallpaperHelper.applyIfNeeded(this);
 
         ThemeHelper.applySystemBars(this);
-        // Insets e tamanho de janela podem ter mudado enquanto a tela estava parada.
+        // Insets and window size may have changed while the screen was stopped.
         applyHomeMetrics();
+        // Coming back from another app is when a block most likely started or
+        // ended: the state is checked here, not only on the minute tick.
+        Modo.atualizar(this);
         updateClock();
-        // Favoritos podem ter sido adicionados na busca ou removidos no menu.
+        // Favorites may have been added in search or removed from the menu.
         favoritesAdapter.setItems(visibleFavorites());
     }
 
@@ -204,9 +228,10 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * Preferências que mudam o desenho, com a escala efetiva — é ela que
-     * aparece em cada setTextSize. A orientação não entra: o manifesto tira
-     * esta tela do configChanges, e o ajuste automático mede a borda mais longa.
+     * Preferences that change the layout, with the effective scale — that is
+     * what shows up in every setTextSize. Orientation is not part of it: the
+     * manifest keeps this screen out of configChanges, and auto-sizing measures
+     * the long edge.
      */
     private String prefsSignature() {
         return prefs.getDominantHand() + '|'
@@ -220,14 +245,140 @@ public final class HomeActivity extends AppCompatActivity
                 + prefs.getGestureSearch().key();
     }
 
-    // ------------------------------------------------------------- relógio
+    // --------------------------------------------------------------- clock
 
     @Override
     public void onSystemTimeChanged() {
+        // The minute is the heartbeat of the schedule: the block that starts now
+        // gets applied here, and the one that just ended gives the phone back.
+        Modo.atualizar(this);
         updateClock();
     }
 
+    /**
+     * The line that says which routine is on: the block and when it ends, the
+     * skipped mark, the other blocks sharing the instant, or the setup state
+     * while routines are off.
+     */
+    private void updateModoLine(@NonNull Modo.Permissao permissao) {
+        Estado estado = permissao.estado;
+        String perfil = estado.perfilPrincipal;
+
+        if (!permissao.status.ligadas) {
+            // G1: routines off announces no absence — no line at all.
+            mostrarModoLine(View.GONE);
+            return;
+        }
+        if (perfil == null) {
+            if (!permissao.status.pausaLinha.isEmpty()) {
+                modoLine.setText(getString(R.string.modo_line_pausa,
+                        permissao.status.pausaLinha));
+                mostrarModoLine(View.VISIBLE);
+                return;
+            }
+            mostrarModoLine(View.GONE);
+            return;
+        }
+        if (estado.pulado) {
+            modoLine.setText(getString(R.string.modo_line_pulado, perfil));
+        } else {
+            int outros = Math.max(0, estado.ativas.size() - 1);
+            if (estado.proxima == null) {
+                modoLine.setText(outros == 0
+                        ? perfil
+                        : getString(R.string.modo_line_mais_sem_hora, perfil, outros));
+            } else {
+                String hora = Minutos.texto(estado.proxima.hora);
+                modoLine.setText(outros == 0
+                        ? getString(R.string.modo_line_ate, perfil, hora)
+                        : getString(R.string.modo_line_mais, perfil, outros, hora));
+            }
+            if (!permissao.status.ajusteMarca.isEmpty()) {
+                modoLine.append(" · " + getString(
+                        "swapped".equals(permissao.status.ajusteMarca)
+                                ? R.string.modo_line_swapped
+                                : R.string.modo_line_adjusted));
+            }
+        }
+        mostrarModoLine(View.VISIBLE);
+    }
+
+    /** The first warning only: the routines screen is where each one is explained. */
+    private void updateAviso(@NonNull Modo.Permissao permissao) {
+        Modo.Status status = permissao.status;
+        // G1: routines off announces no absence — no warning line either.
+        if (!status.ligadas) {
+            mostrarAviso(View.GONE);
+            return;
+        }
+        String texto;
+        if (status.rascunhoInvalido) {
+            texto = getString(R.string.rotinas_aviso_rascunho);
+        } else if (status.avisoDnd) {
+            texto = getString(R.string.rotinas_aviso_dnd_reposto);
+        } else if (status.enforcementParcial) {
+            texto = getString(R.string.rotinas_aviso_parcial);
+        } else if (status.suspensosPendentes > 0) {
+            texto = getString(R.string.rotinas_aviso_suspensos, status.suspensosPendentes);
+        } else if (!status.dndAcesso && permissao.estado.dnd != NivelDnd.NAO_MEXER) {
+            texto = getString(R.string.rotinas_aviso_dnd);
+        } else if (!status.alarmeExato) {
+            texto = getString(R.string.rotinas_aviso_alarme);
+        } else {
+            texto = null;
+        }
+        if (texto == null) {
+            mostrarAviso(View.GONE);
+            return;
+        }
+        avisoLine.setText(texto);
+        mostrarAviso(View.VISIBLE);
+    }
+
+    /** Showing or hiding the line changes the clock's band: it is recomputed here. */
+    private void mostrarModoLine(int visibilidade) {
+        if (modoLine.getVisibility() == visibilidade) {
+            return;
+        }
+        modoLine.setVisibility(visibilidade);
+        applyClockAutosize();
+    }
+
+    /** Same band account as the routine line: the warning also takes from the clock. */
+    private void mostrarAviso(int visibilidade) {
+        if (avisoLine.getVisibility() == visibilidade) {
+            return;
+        }
+        avisoLine.setVisibility(visibilidade);
+        applyClockAutosize();
+    }
+
+    /** Out of the block: the wait and the phrase; outside it, the routines screen. */
+    private void sairDoBloco() {
+        Modo.Permissao permissao = Modo.agora(this);
+        String perfil = permissao.estado.perfilPrincipal;
+        if (perfil == null || permissao.estado.pulado) {
+            startActivity(new Intent(this, RotinasActivity.class));
+            return;
+        }
+        // Opening the way out is what clears the warning: the person is standing
+        // in the door.
+        Modo.limparAviso(this);
+        AtritoDialog.abrir(this,
+                getString(R.string.saida_titulo, perfil),
+                getString(R.string.saida_msg),
+                getString(R.string.rotinas_frase_saida),
+                getString(R.string.saida_confirmar),
+                () -> {
+                    Modo.pular(this);
+                    recreate();
+                });
+    }
+
     private void updateClock() {
+        Modo.Permissao permissao = Modo.agora(this);
+        updateModoLine(permissao);
+        updateAviso(permissao);
         long now = System.currentTimeMillis();
         boolean stacked = Prefs.CLOCK_STACKED.equals(prefs.getClockFormat());
         if (stacked) {
@@ -250,37 +401,40 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * Onde a lista fica: na lateral da mão dominante, ou no meio da tela.
+     * Where the list sits: on the dominant hand's side, or in the middle of the
+     * screen.
      *
-     * O meio é para quem usa as duas mãos: a lista deixa de ser um canto e
-     * vira o meio da tela, que é onde o olho já está, no relógio.
+     * The middle is for people who use both hands: the list stops being a
+     * corner and becomes the middle of the screen, which is where the eye
+     * already is, on the clock.
      */
-    private static int horizontalDaLista(String dominantHand) {
+    private static int listHorizontalGravity(String dominantHand) {
         if (Prefs.ALIGN_CENTER.equals(dominantHand)) {
             return Gravity.CENTER_HORIZONTAL;
         }
         return Prefs.ALIGN_RIGHT.equals(dominantHand) ? Gravity.END : Gravity.START;
     }
 
-    // ------------------------------------------------- bloco de hora e data
+    // --------------------------------------------------- time and date block
 
     /**
-     * Calcula o desenho a partir da janela menos os insets e o padding da raiz.
-     * A assinatura inclui largura, altura, os quatro paddings e a escala: só
-     * reaplica quando um deles muda, o que evita loop de layout.
+     * Computes the layout from the window minus the insets and the root
+     * padding. The signature includes width, height, the four paddings and the
+     * scale: it only reapplies when one of them changes, which avoids a layout
+     * loop.
      */
     private void applyHomeMetrics() {
         int width = root.getWidth();
         int height = root.getHeight();
         if (width <= 0 || height <= 0) {
-            // Antes do primeiro layout: estimativa para o primeiro frame.
+            // Before the first layout: an estimate for the first frame.
             width = getResources().getDisplayMetrics().widthPixels;
             height = getResources().getDisplayMetrics().heightPixels;
         }
 
         float scale = LauncherUtils.getFontScale(this);
-        // A quantidade entra na assinatura porque o estado de rolagem depende
-        // dela: adicionar um favorito pode fazer a lista deixar de caber.
+        // The count is part of the signature because the scroll state depends
+        // on it: adding a favorite can make the list stop fitting.
         String signature = width + "|" + height + '|'
                 + root.getPaddingLeft() + '|' + root.getPaddingTop() + '|'
                 + root.getPaddingRight() + '|' + root.getPaddingBottom() + '|'
@@ -363,8 +517,9 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * Altura real de uma linha, com a fonte e o padding do adapter. Medir em
-     * vez de estimar é o que impede a lista de passar da área visível.
+     * Real height of one row, with the adapter's font and padding. Measuring
+     * instead of estimating is what keeps the list from overflowing the visible
+     * area.
      */
     private int rowHeightPx(int widthPx, float scale) {
         if (widthPx == rowCacheWidth
@@ -391,12 +546,39 @@ public final class HomeActivity extends AppCompatActivity
         return rowCacheHeight;
     }
 
-    /** Altura da linha da data no tamanho máximo, não no tamanho do autoSize. */
+    /** Date line height at the maximum size, not at the autoSize size. */
     private int dateLinePx() {
         TextPaint paint = new TextPaint(date.getPaint());
         paint.setTextSize(maxDateSizePx());
         Paint.FontMetrics metrics = paint.getFontMetrics();
         return (int) Math.ceil(metrics.descent - metrics.ascent);
+    }
+
+    /** Height of the routine line, measured from the font and not from the view:
+     *  the value is needed before the first layout, when the view has no height. */
+    private int modoLinePx() {
+        return lineHeightPx(R.dimen.mode_line_size) + clockDateGapPx();
+    }
+
+    /**
+     * The warning may wrap to two lines; the band reserves both before the first
+     * layout, when the view has no line count yet. Under-reserving here would let
+     * the warning push the clock out on the very frame it appears.
+     */
+    private int avisoLinePx() {
+        return 2 * lineHeightPx(R.dimen.home_aviso_size) + clockDateGapPx();
+    }
+
+    private int lineHeightPx(int dimen) {
+        TextPaint paint = new TextPaint(modoLine.getPaint());
+        paint.setTextSize(getResources().getDimension(dimen)
+                * LauncherUtils.getFontScale(this));
+        Paint.FontMetrics metrics = paint.getFontMetrics();
+        return (int) Math.ceil(metrics.descent - metrics.ascent);
+    }
+
+    private int clockDateGapPx() {
+        return getResources().getDimensionPixelSize(R.dimen.clock_date_gap);
     }
 
     private float maxDateSizePx() {
@@ -410,8 +592,8 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * Data por extenso não cabe na largura nem no piso? Usa a numérica neste
-     * desenho; a preferência por extenso continua gravada.
+     * Written-out date does not fit the width, even at the floor? This layout
+     * uses the numeric one; the written-out preference stays saved.
      */
     private boolean dateTooWide(String text) {
         int available = date.getWidth()
@@ -432,9 +614,9 @@ public final class HomeActivity extends AppCompatActivity
     }
 
     /**
-     * Fonte de cada campo, conforme o formato escolhido. Empilhado põe as
-     * horas em clock e os minutos em clock_minutes; linha única esconde os
-     * minutos e devolve o peso ao relógio de cima.
+     * Font for each field, according to the chosen format. Stacked puts the
+     * hours in clock and the minutes in clock_minutes; single line hides the
+     * minutes and gives the weight back to the top clock.
      */
     private void applyTypography() {
         float scale = LauncherUtils.getFontScale(this);
@@ -456,15 +638,26 @@ public final class HomeActivity extends AppCompatActivity
                 : FontCombo.getClockFont(this));
         clockMinutes.setTypeface(FontCombo.getClockFont(this));
         date.setTypeface(FontCombo.getInterfaceFont(this));
+        modoLine.setTypeface(FontCombo.getInterfaceFont(this));
+        modoLine.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.mode_line_size) * scale);
+        avisoLine.setTypeface(FontCombo.getInterfaceFont(this));
+        avisoLine.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.home_aviso_size) * scale);
     }
 
     /**
-     * Empilhado divide a faixa ao meio: dois dígitos esbarram menos na largura.
-     * O piso de 24dp cede se a faixa disponível for menor, para o relógio nunca
-     * receber uma faixa negativa.
+     * Stacked splits the band in half: two digits collide less with the width.
+     * The 24dp floor gives way when the available band is smaller, so the clock
+     * never receives a negative band.
      */
     private void applyClockAutosize() {
-        int available = Math.max(1, headerHeightPx - dateLinePx());
+        // The routine line and the warning live inside the block and take their
+        // band from the clock: a band of zero is what pushing it out looks like.
+        int daRotina = modoLine.getVisibility() == View.VISIBLE ? modoLinePx() : 0;
+        int doAviso = avisoLine.getVisibility() == View.VISIBLE ? avisoLinePx() : 0;
+        int available = Math.max(1,
+                headerHeightPx - dateLinePx() - daRotina - doAviso);
         int band = Prefs.CLOCK_STACKED.equals(prefs.getClockFormat())
                 ? Math.max(1, available / 2)
                 : available;
@@ -479,18 +672,30 @@ public final class HomeActivity extends AppCompatActivity
                 floor, ceiling, 1, TypedValue.COMPLEX_UNIT_PX);
     }
 
-    // -------------------------------------------------------- favoritos
+    // ----------------------------------------------------------- favorites
 
     /**
-     * Os favoritos que cabem na tela. O que exceder o limite não é apagado:
-     * fica guardado e continua alcançável pela busca.
+     * The favorites that fit on the screen. Whatever exceeds the limit is not
+     * deleted: it stays stored and remains reachable through search.
      */
     @NonNull
     private List<AppEntry> visibleFavorites() {
         List<AppEntry> all = favoritesStore.getFavorites();
-        int count = LauncherUtils.favoritesToShow(fitFavorites, all.size(),
+        // Hidden apps leave the screen too: a favorite that opens during the block
+        // is the block not working.
+        Modo.Permissao permissao = Modo.agora(this);
+        List<AppEntry> visiveis = all;
+        if (!permissao.semRestricao()) {
+            visiveis = new ArrayList<>(all.size());
+            for (AppEntry entry : all) {
+                if (permissao.permitido(entry.packageName)) {
+                    visiveis.add(entry);
+                }
+            }
+        }
+        int count = LauncherUtils.favoritesToShow(fitFavorites, visiveis.size(),
                 LauncherUtils.FAVORITES_MIN, LauncherUtils.FAVORITES_MAX);
-        return all.size() <= count ? all : all.subList(0, count);
+        return visiveis.size() <= count ? visiveis : visiveis.subList(0, count);
     }
 
     @Override
@@ -506,8 +711,9 @@ public final class HomeActivity extends AppCompatActivity
 
     @Override
     public void onFavoritesChanged() {
-        // A altura da lista muda quando o número de favoritos cruza o espaço
-        // disponível; recalcular antes de trocar os itens evita lista cortada.
+        // The list height changes when the number of favorites crosses the
+        // available space; recalculating before swapping the items avoids a
+        // clipped list.
         applyHomeMetrics();
         favoritesAdapter.setItems(visibleFavorites());
     }

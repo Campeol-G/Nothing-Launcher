@@ -22,24 +22,25 @@ import com.minimal.launcher.ThemeHelper;
 import java.util.function.Consumer;
 
 /**
- * As linhas e o diálogo de escolha única das duas telas de configuração. Ficam
- * iguais de propósito: a tela filha não pode parecer de outro app.
+ * The rows and the single-choice dialog of both settings screens. They are
+ * deliberately identical: the child screen must not look like it belongs to
+ * another app.
  */
-final class SettingsUi {
+public final class SettingsUi {
 
-    interface OnPicked {
+    public interface OnPicked {
         void onPicked(int index);
     }
 
     private final AppCompatActivity activity;
 
-    SettingsUi(@NonNull AppCompatActivity activity) {
+    public SettingsUi(@NonNull AppCompatActivity activity) {
         this.activity = activity;
     }
 
-    /** Linha com título e valor atual; o toque abre o seletor ou outra tela. */
+    /** Row with title and current value; the tap opens the picker or another screen. */
     @NonNull
-    View option(String title, String valueLabel, @NonNull Runnable onClick) {
+    public View option(String title, String valueLabel, @NonNull Runnable onClick) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setGravity(Gravity.START);
@@ -56,10 +57,10 @@ final class SettingsUi {
         return row;
     }
 
-    /** Linha de liga e desliga: a pergunta aqui é de estado, não de escolha. */
+    /** On/off row: the question here is one of state, not of choice. */
     @NonNull
-    View toggle(String title, String summary, boolean ligado,
-                @NonNull Consumer<Boolean> onChange) {
+    public View toggle(String title, String summary, boolean enabled,
+                       @NonNull Consumer<Boolean> onChange) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -67,47 +68,49 @@ final class SettingsUi {
         row.setClickable(true);
         row.setFocusable(true);
 
-        LinearLayout textos = new LinearLayout(activity);
-        textos.setOrientation(LinearLayout.VERTICAL);
-        textos.addView(label(title, R.dimen.settings_row_size, false));
-        textos.addView(label(summary, R.dimen.settings_summary_size, true));
-        row.addView(textos, new LinearLayout.LayoutParams(0,
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.addView(label(title, R.dimen.settings_row_size, false));
+        texts.addView(label(summary, R.dimen.settings_summary_size, true));
+        row.addView(texts, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch interruptor = new Switch(activity);
-        interruptor.setChecked(ligado);
-        interruptor.setTextColor(ThemeHelper.getHomeForegroundColor(activity));
-        // O Switch é só a figura: o alvo é a linha inteira. Clicável, ele
-        // consumiria o toque e ligaria sozinho, e a preferência não seria gravada.
-        interruptor.setClickable(false);
-        interruptor.setFocusable(false);
+        Switch switchView = new Switch(activity);
+        switchView.setChecked(enabled);
+        switchView.setTextColor(ThemeHelper.getHomeForegroundColor(activity));
+        // The Switch is only the picture: the target is the whole row. Clickable,
+        // it would consume the touch and toggle itself, and the preference would
+        // never be saved.
+        switchView.setClickable(false);
+        switchView.setFocusable(false);
         row.setOnClickListener(v -> {
-            interruptor.setChecked(!interruptor.isChecked());
-            onChange.accept(interruptor.isChecked());
+            switchView.setChecked(!switchView.isChecked());
+            onChange.accept(switchView.isChecked());
         });
-        row.addView(interruptor);
+        row.addView(switchView);
 
         return row;
     }
 
     @NonNull
-    TextView label(String text, int sizeRes, boolean secondary) {
+    public TextView label(String text, int sizeRes, boolean secondary) {
         TextView view = new TextView(activity);
         view.setText(text);
         view.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 activity.getResources().getDimension(sizeRes));
-        // Nascem depois de ThemeHelper.paint(), que só alcança a árvore que já
-        // existia: sem esta cor sumiriam sobre um combo escuro.
+        // They are born after ThemeHelper.paint(), which only reaches the tree
+        // that already existed: without this color they would vanish over a dark
+        // combo.
         view.setTextColor(ThemeHelper.getHomeForegroundColor(activity));
         view.setTypeface(FontCombo.getInterfaceFont(activity));
         if (secondary) {
-            // Recuado, mas ainda legível: o valor atual é informação, não enfeite.
+            // Recessed, but still readable: the current value is information, not decoration.
             view.setAlpha(0.7f);
         }
         return view;
     }
 
-    /** selectableItemBackground é resolvido pelo tema; não existe como recurso. */
+    /** selectableItemBackground is resolved by the theme; it does not exist as a resource. */
     @Nullable
     Drawable ripple() {
         TypedValue value = new TypedValue();
@@ -117,8 +120,8 @@ final class SettingsUi {
                 : null;
     }
 
-    void chooseSingle(String title, String[] labels, int selectedIndex,
-                      @NonNull OnPicked onPicked) {
+    public void chooseSingle(String title, String[] labels, int selectedIndex,
+                             @NonNull OnPicked onPicked) {
         new AlertDialog.Builder(activity)
                 .setTitle(title)
                 .setSingleChoiceItems(labels, selectedIndex, (dialog, which) -> {

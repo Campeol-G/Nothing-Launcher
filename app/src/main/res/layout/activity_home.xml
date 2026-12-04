@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Bloco de hora e data no topo, com altura calculada a partir do espaço útil da
-  janela (ver HomeActivity.applyHomeMetrics) — o relógio é o elemento principal
-  e ocupa a faixa de cima de ponta a ponta.
+  Time and date block at the top, with the height computed from the window's
+  usable space (see HomeActivity.applyHomeMetrics) — the clock is the main element
+  and takes the top band from edge to edge.
 
-  O relógio usa autoSize dentro do espaço que sobra no bloco, então preenche a
-  faixa qualquer que seja o formato: 24h, 12h com AM/PM, ou um idioma que estoure
-  a largura.
+  The clock uses autoSize inside the space left in the block, so it fills the band
+  whatever the format: 24h, 12h with AM/PM, or a language that overflows the
+  width.
 
-  A lista de favoritos fica ancorada logo abaixo do bloco, no espaço que sobra:
-  o topo da lista é a altura do cabeçalho mais a folga.
+  The favorites list is anchored right below the block, in the space that is left:
+  the top of the list is the header height plus the gap.
 
-  Nada de layout_weight: o EdgeGestureLayout é um FrameLayout, e o atributo seria
-  ignorado — foi o que deixou a lista invisível numa versão anterior.
+  No layout_weight: EdgeGestureLayout is a FrameLayout, and the attribute would be
+  ignored — that is what left the list invisible in a previous version.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- A tela de destino é desenhada atrás; a raiz atual cobre tudo até o dedo movê-la. -->
+    <!-- The destination screen is drawn behind; the current root covers everything until the finger moves it. -->
     <FrameLayout
         android:id="@+id/preview_host"
         android:layout_width="match_parent"
@@ -48,12 +48,12 @@
             android:textSize="@dimen/date_size" />
 
         <!--
-          maxLines sem singleLine, de propósito.
+          maxLines without singleLine, on purpose.
 
-          singleLine="true" no Android também liga ellipsize=END e
-          horizontallyScrolling. Com os dois ligados o autoSize deixa de encolher o
-          texto e o horário aparece cortado como "19:...". maxLines sozinho deixa
-          o autoSize fazer o trabalho dele, que é nunca cortar.
+          singleLine="true" on Android also turns on ellipsize=END and
+          horizontallyScrolling. With both on, autoSize stops shrinking the text and
+          the time shows up cut as "19:...". maxLines alone lets autoSize do its
+          job, which is to never cut.
         -->
         <TextView
             android:id="@+id/clock"
@@ -67,8 +67,9 @@
             android:maxLines="1" />
 
         <!--
-          Só existe no formato empilhado: 18 em cima, 02 embaixo. Escondido, ele
-          some do cálculo de peso e o relógio de cima fica com a faixa inteira.
+          It only exists in the stacked format: 18 on top, 02 below. Hidden, it
+          drops out of the weight calculation and the top clock gets the whole
+          band.
         -->
         <TextView
             android:id="@+id/clock_minutes"
@@ -81,14 +82,59 @@
             android:letterSpacing="-0.04"
             android:maxLines="1"
             android:visibility="gone" />
+
+        <!--
+          The routine that is on: "estudo · até 18:00". It only exists while a
+          block covers the current time, so the clock keeps the whole band on a
+          day with no schedule — and while it is visible the clock band is
+          reduced by its height, or the clock would push it out of the block.
+
+          It is the door out of a block as well: a tap opens the exit, which
+          waits a minute and asks for the phrase.
+        -->
+        <TextView
+            android:id="@+id/modo_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingTop="@dimen/clock_date_gap"
+            android:textSize="@dimen/mode_line_size"
+            android:visibility="gone" />
+
+        <!--
+          The first thing that is wrong, when something is: DND access missing,
+          partial enforcement, an app that could not be released, a draft that
+          failed. One line, because the home is not the place to explain it — a
+          tap opens the routines screen, where every status is listed.
+        -->
+        <TextView
+            android:id="@+id/home_aviso"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:alpha="0.7"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:paddingTop="@dimen/clock_date_gap"
+            android:textSize="@dimen/home_aviso_size"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!--
-      Ancorada logo abaixo do bloco do relógio, e não centralizada: o gravity é
-      top e a distância vem de uma margem superior igual à altura do cabeçalho
-      mais a folga. Antes era center_vertical com um translationY de meia altura
-      do cabeçalho, que centralizava a lista no meio da tela e deixava o relógio
-      longe dela.
+      Anchored right below the clock block, not centered: gravity is top and the
+      distance comes from a top margin equal to the header height plus the gap. It
+      used to be center_vertical with a translationY of half the header height,
+      which centered the list in the middle of the screen and left the clock far
+      from it.
     -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/favorites_list"

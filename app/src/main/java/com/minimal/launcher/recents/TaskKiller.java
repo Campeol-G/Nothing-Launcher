@@ -5,19 +5,19 @@ import androidx.annotation.NonNull;
 import java.util.List;
 
 /**
- * Encerrar apps. Só isso — o X da tela de recentes é o que tira o app da
- * lista. Encerrar é o bônus e pode não vir: app de sistema não morre com
- * `force-stop`, e sem Shizuku nada é encerrado. Nada disso é falha, e é por
- * isso que a interface não devolve sucesso.
+ * Killing apps. Just that — the X on the recents screen is what takes the app off
+ * the list. Killing is the bonus and may not come: system apps do not die with
+ * `force-stop`, and without Shizuku nothing is killed. None of that is a failure,
+ * which is why the interface does not return success.
  */
 public interface TaskKiller {
 
-    /** Dá para encerrar agora? Só decide; não pendura isso na tela. */
+    /** Can it kill right now? It only decides; it does not hang this on the screen. */
     boolean isAvailable();
 
-    /** Melhor esforço: some, não lança, e não devolve sucesso. */
+    /** Best effort: it fails silently, does not throw, and does not return success. */
     void kill(@NonNull String packageName);
 
-    /** Melhor esforço, como kill. */
+    /** Best effort, like kill. */
     void killAll(@NonNull List<String> packageNames);
 }

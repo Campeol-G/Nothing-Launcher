@@ -12,17 +12,17 @@ import com.minimal.launcher.R;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Menu do toque longo, o mesmo na tela inicial e na busca: no máximo quatro linhas de
- *  texto, sem ícone. O limite de favoritos vem de quem chama, porque cada tela conhece
- *  o próprio espaço. */
+/** Long-press menu, the same on the home screen and in search: at most four text
+ *  rows, no icon. The favorites limit comes from the caller, because each screen
+ *  knows its own space. */
 public final class AppMenu {
 
-    /** O que a tela faz depois de uma escolha do menu. */
+    /** What the screen does after a menu choice. */
     public interface Listener {
-        /** Favoritos mudaram: a lista de origem precisa se recarregar. */
+        /** Favorites changed: the source list needs to reload. */
         void onFavoritesChanged();
 
-        /** A tela pode simplesmente fechar, se quiser. */
+        /** The screen may simply close, if it wants to. */
         void onMenuDismissed();
     }
 
@@ -39,8 +39,8 @@ public final class AppMenu {
         show(context, entry, listener, Integer.MAX_VALUE);
     }
 
-    /** O limite de favoritos vem de quem chama: ao estourar, o app avisa em vez de
-     *  adicionar. */
+    /** The favorites limit comes from the caller: once it is reached, the app warns
+     *  instead of adding. */
     public static void show(@NonNull final Context context,
                             @NonNull final AppEntry entry,
                             @Nullable final Listener listener,
@@ -78,7 +78,7 @@ public final class AppMenu {
                                 favorites.remove(entry.component);
                                 notifyChanged(listener);
                             } else if (favorites.getFavorites().size() >= maxFavorites) {
-                                // A tela inicial está cheia: o app avisa e não adiciona.
+                                // The home screen is full: the app warns and does not add.
                                 Toast.makeText(context, R.string.favorites_limit_reached,
                                         Toast.LENGTH_SHORT).show();
                             } else {

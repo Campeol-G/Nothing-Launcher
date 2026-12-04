@@ -1,32 +1,45 @@
 package com.minimal.launcher;
 
-/** Log do app: o wallpaper é silencioso por natureza, e a largada precisa deixar
- *  rastro de com quem ela foi. */
-final class Log {
+/** App log: the wallpaper is silent by nature, and startup needs to leave a
+ *  trace of who it ran for. */
+public final class Log {
 
     private Log() {
     }
 
     private static final String TAG_WALLPAPER = "WALLPAPER";
     private static final String TAG_LAUNCHER = "LAUNCHER";
+    private static final String TAG_MODO = "MODO";
 
-    static void pintou(int cor) {
-        android.util.Log.i(TAG_WALLPAPER, "pintado #" + Integer.toHexString(cor));
+    static void painted(int color) {
+        android.util.Log.i(TAG_WALLPAPER, "painted #" + Integer.toHexString(color));
     }
 
-    static void recusou(Throwable erro) {
-        android.util.Log.e(TAG_WALLPAPER, "recusado: " + erro);
+    static void refused(Throwable error) {
+        android.util.Log.e(TAG_WALLPAPER, "refused: " + error);
     }
 
     /**
-     * A largada, com o usuário e as preferências lidas.
+     * The routine mode: what was applied to the phone and what was given back.
      *
-     * O número do usuário importa: cada perfil do aparelho tem as suas
-     * preferências, e uma tela "virgem" de manhã pode ser a de outro perfil.
+     * It is logged because the failure that matters here is silent in both
+     * directions — a phone left quiet, or a block that never turned on — and
+     * neither shows up anywhere else in the system.
      */
-    static void iniciou(int userId, String prefs, boolean restaurou) {
+    public static void modo(String mensagem) {
+        android.util.Log.i(TAG_MODO, mensagem);
+    }
+
+    /**
+     * Startup, with the user and the preferences that were read.
+     *
+     * The user number matters: each profile on the device has its own
+     * preferences, and a "virgin" screen in the morning may belong to another
+     * profile.
+     */
+    static void started(int userId, String prefs, boolean restored) {
         android.util.Log.i(TAG_LAUNCHER, "user=" + userId
-                + (restaurou ? " restaurado" : "")
+                + (restored ? " restored" : "")
                 + " prefs=" + prefs);
     }
 }

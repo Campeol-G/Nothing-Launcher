@@ -13,10 +13,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * O que a tela faz com a lista de apps abertos depois que o sistema a devolveu.
+ * What the screen does with the list of open apps after the system handed it
+ * back.
  *
- * A ordem agora é a do sistema, não o histórico de uso, e dispensar é
- * decisão da pessoa: o app fica fora até ela mandar de volta.
+ * The order is now the system's, not the usage history, and dismissing is the
+ * person's decision: the app stays out until they send it back.
  */
 public class RecentRankerTest {
 
@@ -28,63 +29,63 @@ public class RecentRankerTest {
         return map;
     }
 
-    @Test public void mantemAOrdemDoSistema() {
+    @Test public void keepsTheSystemOrder() {
         List<String> result = RecentRanker.apply(
                 Arrays.asList("com.discord", "com.android.chrome", "com.whatsapp"),
                 Collections.emptyMap(), Collections.emptyMap());
         assertEquals(Arrays.asList("com.discord", "com.android.chrome", "com.whatsapp"), result);
     }
 
-    @Test public void escondeODispensado() {
+    @Test public void hidesTheDismissedOne() {
         List<String> result = RecentRanker.apply(
                 Arrays.asList("com.discord", "com.android.chrome", "com.whatsapp"),
                 dismissed("com.android.chrome"), Collections.emptyMap());
         assertEquals(Arrays.asList("com.discord", "com.whatsapp"), result);
     }
 
-    @Test public void esconderUmNaoMexeNosOutros() {
+    @Test public void hidingOneDoesNotTouchTheOthers() {
         List<String> result = RecentRanker.apply(
                 Arrays.asList("com.a", "com.b", "com.c"),
                 dismissed("com.b"), Collections.emptyMap());
         assertEquals(Arrays.asList("com.a", "com.c"), result);
     }
 
-    @Test public void dispensadoVoltaQuandoSomeDaDispensa() {
-        // Contrafluxo do "limpar tudo": nada é mais descartado, então tudo volta.
+    @Test public void dismissedComesBackWhenDismissalIsGone() {
+        // The counter-flow of "clear all": nothing is discarded anymore, so everything comes back.
         List<String> result = RecentRanker.apply(
                 Arrays.asList("com.a", "com.b"),
                 Collections.emptyMap(), Collections.emptyMap());
         assertEquals(Arrays.asList("com.a", "com.b"), result);
     }
 
-    @Test public void pacoteRepetidoApareceUmaVezNaPosicaoMaisRecente() {
-        // A lista crua pode vir com o mesmo pacote duas vezes (duas tasks); a
-        // primeira ocorrência é a task mais recente, que é a que a pessoa quer.
+    @Test public void repeatedPackageAppearsOnceAtTheMostRecentPosition() {
+        // The raw list may bring the same package twice (two tasks); the first
+        // occurrence is the most recent task, which is the one the person wants.
         List<String> result = RecentRanker.apply(
                 Arrays.asList("com.a", "com.b", "com.a", "com.c"),
                 Collections.emptyMap(), Collections.emptyMap());
         assertEquals(Arrays.asList("com.a", "com.b", "com.c"), result);
     }
 
-    @Test public void listaVaziaDevolveListaVazia() {
+    @Test public void emptyListReturnsEmptyList() {
         assertTrue(RecentRanker.apply(Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap()).isEmpty());
     }
 
-    @Test public void appReabertoDepoisDaDispensaVolta() {
-        // A dispensa guarda o INSTANTE, não só o pacote: sem ele não há como
-        // saber se a task é de antes ou de depois do descarte.
+    @Test public void reopenedAppComesBackAfterDismissal() {
+        // The dismissal stores the INSTANT, not just the package: without it there
+        // is no telling whether the task predates or postdates the removal.
         Map<String, Long> dismissedAt = new java.util.HashMap<>();
         dismissedAt.put("com.a", 1000L);
-        // Task de antes da dispensa (active 500): continua fora.
-        Map<String, Long> ativaAntes = Collections.singletonMap("com.a", 500L);
-        // A pessoa reabriu depois (active 1500): volta sozinho.
-        Map<String, Long> ativaDepois = Collections.singletonMap("com.a", 1500L);
+        // Task from before the dismissal (active 500): stays out.
+        Map<String, Long> activeBefore = Collections.singletonMap("com.a", 500L);
+        // The person reopened it afterwards (active 1500): it comes back on its own.
+        Map<String, Long> activeAfter = Collections.singletonMap("com.a", 1500L);
 
-        List<String> antes = RecentRanker.apply(
-                Arrays.asList("com.a"), dismissedAt, ativaAntes);
-        List<String> depois = RecentRanker.apply(
-                Arrays.asList("com.a"), dismissedAt, ativaDepois);
-        assertEquals(Collections.emptyList(), antes);
-        assertEquals(Collections.singletonList("com.a"), depois);
+        List<String> before = RecentRanker.apply(
+                Arrays.asList("com.a"), dismissedAt, activeBefore);
+        List<String> after = RecentRanker.apply(
+                Arrays.asList("com.a"), dismissedAt, activeAfter);
+        assertEquals(Collections.emptyList(), before);
+        assertEquals(Collections.singletonList("com.a"), after);
     }
 }

@@ -1,3 +1,3 @@
-# App sem reflection, sem serialização e sem dependências opcionais:
-# as regras padrão do Android-optimize.txt bastam.
+# App with no reflection, no serialization and no optional dependencies:
+# Android-optimize.txt's default rules are enough.
 -dontwarn org.jetbrains.annotations.**

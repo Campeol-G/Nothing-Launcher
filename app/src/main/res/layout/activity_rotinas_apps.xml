@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Picking apps for one profile, by tap. Only text: the name and, when the app is
+  marked, the word that says what it is — the same list style as every other
+  screen, with a third state in it.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <FrameLayout
+        android:id="@+id/preview_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="noHideDescendants" />
+
+    <com.minimal.launcher.EdgeGestureLayout
+        android:id="@+id/root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/rotinas_apps_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:paddingBottom="@dimen/settings_section_padding"
+            android:textSize="@dimen/settings_title_size" />
+
+        <TextView
+            android:id="@+id/rotinas_apps_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="@dimen/settings_section_padding"
+            android:paddingBottom="@dimen/rotinas_hint_padding"
+            android:textSize="@dimen/settings_summary_size" />
+
+        <!--
+          Only in create mode: the name of the block being written. No background
+          and no cursor drawable, like the schedule text: the app has no themed
+          widgets, and an underline from the platform theme would be the only
+          element on screen that belongs to another design.
+        -->
+        <EditText
+            android:id="@+id/rotinas_apps_nome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@null"
+            android:hint="@string/rotinas_bloco_nome"
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions"
+            android:maxLines="1"
+            android:paddingTop="@dimen/rotinas_hint_padding"
+            android:paddingBottom="@dimen/rotinas_hint_padding"
+            android:singleLine="true"
+            android:textCursorDrawable="@null"
+            android:textSize="@dimen/settings_row_size"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/rotinas_apps_config"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rotinas_apps_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:contentDescription="@string/rotinas_apps_list_description"
+            android:overScrollMode="never"
+            android:scrollbars="none" />
+
+        <TextView
+            android:id="@+id/rotinas_apps_salvar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingTop="18dp"
+            android:paddingBottom="18dp"
+            android:text="@string/rotinas_bloco_salvar"
+            android:textSize="@dimen/settings_row_size" />
+    </LinearLayout>
+
+</com.minimal.launcher.EdgeGestureLayout>
+</FrameLayout>

@@ -21,8 +21,8 @@ import com.minimal.launcher.ThemeHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A linha de um app: só o nome, na fonte de interface, na lateral da mão dominante.
- *  Sem ícone, sem badge. */
+/** One app's row: just the name, in the interface font, on the dominant hand's
+ *  side. No icon, no badge. */
 public final class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHolder> {
 
     private final List<AppEntry> items = new ArrayList<>();
@@ -44,7 +44,7 @@ public final class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.Vi
         this.textGravity = gravityFor(prefs.getDominantHand());
         this.fontScale = LauncherUtils.getFontScale(context);
         this.baseTextSizePx = context.getResources().getDimension(R.dimen.app_name_size);
-        // A cor vem aqui, e não de ThemeHelper.paint(): as linhas nascem depois de qualquer pintura da árvore e herdariam a cor do tema.
+        // The color comes from here, not from ThemeHelper.paint(): the rows are born after any tree painting and would inherit the theme's color.
         this.textColor = ThemeHelper.getHomeForegroundColor(context);
     }
 

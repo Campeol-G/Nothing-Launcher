@@ -6,6 +6,16 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.minimal.launcher.rotinas.Agenda;
+import com.minimal.launcher.rotinas.Ajustes;
+import com.minimal.launcher.rotinas.CotaBlocos;
+import com.minimal.launcher.rotinas.CotaRotinas;
+import com.minimal.launcher.rotinas.DiferencaRotinas;
+import com.minimal.launcher.rotinas.Pausa;
+import com.minimal.launcher.rotinas.PausaRegras;
+import com.minimal.launcher.rotinas.RotinaParser;
+import java.time.LocalDate;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -18,23 +28,36 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Cópia das preferências: uma dentro do app, outra num arquivo escolhido pela
- * pessoa.
+ * Preferences copy: one inside the app, another in a file chosen by the person.
  *
- * A cópia interna é reescrita a cada mudança e devolvida sozinha se as
- * preferências aparecerem vazias na largada — o caso de um arquivo de
- * preferências perdido. A exportação sai do app, e sobrevive a qualquer
- * limpeza do aparelho.
+ * The internal copy is rewritten on every change and handed back on its own if
+ * the preferences show up empty at startup — the case of a lost preferences
+ * file. The export leaves the app and survives any device cleanup.
  */
 public final class PrefsBackup {
 
     private static final String FILE = "prefs_backup.txt";
 
-    /** O listener vive aqui: o SharedPreferences só guarda referência fraca. */
+    private static final String ROTINAS_ATIVA = "rotinas_ativa";
+    private static final String ROTINAS_RASCUNHO = "rotinas_rascunho";
+    private static final String ROTINAS_RASCUNHO_EM = "rotinas_rascunho_em";
+    private static final String ROTINAS_RASCUNHO_FALHOU = "rotinas_rascunho_falhou";
+    private static final String ROTINAS_COTA_BLOCOS = "rotinas_cota_blocos";
+    private static final String ROTINAS_COTA_ROTINAS = "rotinas_cota_rotinas";
+    private static final String ROTINAS_AJUSTES = "rotinas_ajustes";
+    private static final String ROTINAS_SKIP = "rotinas_skip";
+    private static final String ROTINAS_AVISO_DND = "rotinas_aviso_dnd";
+    private static final String ROTINAS_PAUSA_INICIO = "rotinas_pausa_inicio";
+    private static final String ROTINAS_PAUSA_FIM = "rotinas_pausa_fim";
+    private static final String ROTINAS_PAUSA_EXTENSOES = "rotinas_pausa_extensoes";
+    private static final String ROTINAS_PAUSA_EDICOES = "rotinas_pausa_edicoes";
+    private static final String ROTINAS_PAUSA_ANTERIOR_FIM = "rotinas_pausa_anterior_fim";
+
+    /** The listener lives here: SharedPreferences only keeps a weak reference. */
     @Nullable
     private static SharedPreferences.OnSharedPreferenceChangeListener listener;
 
-    /** Durante a importação o espelho espera o fim, para não escrever N vezes. */
+    /** During an import the mirror waits for the end, so it does not write N times. */
     private static boolean importing;
 
     private PrefsBackup() {
@@ -45,7 +68,7 @@ public final class PrefsBackup {
                 .getSharedPreferences(Prefs.NAME, Context.MODE_PRIVATE);
     }
 
-    /** Registra o espelho: a cópia interna é reescrita a cada mudança. */
+    /** Registers the mirror: the internal copy is rewritten on every change. */
     static void watch(@NonNull Context context) {
         if (listener != null) {
             return;
@@ -60,7 +83,7 @@ public final class PrefsBackup {
         save(app);
     }
 
-    /** Devolve as preferências do espelho quando elas vieram vazias. */
+    /** Hands the mirror's preferences back when they came up empty. */
     static boolean restoreIfEmpty(@NonNull Context context) {
         SharedPreferences prefs = prefs(context);
         if (!prefs.getAll().isEmpty()) {
@@ -78,12 +101,12 @@ public final class PrefsBackup {
         return true;
     }
 
-    /** As preferências em uma linha, para o log da largada. */
-    static String resumo(@NonNull Context context) {
+    /** The preferences on a single line, for the startup log. */
+    static String summary(@NonNull Context context) {
         return serialize(prefs(context).getAll()).replace('\n', ';');
     }
 
-    // ------------------------------------------------------- arquivo interno
+    // ------------------------------------------------------- internal file
 
     private static void save(@NonNull Context context) {
         String text = serialize(prefs(context).getAll());
@@ -92,32 +115,39 @@ public final class PrefsBackup {
         try (FileOutputStream out = new FileOutputStream(temp)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            android.util.Log.w("PREFS", "espelho nao gravado: " + e);
+            android.util.Log.w("PREFS", "mirror not written: " + e);
             return;
         }
-        // Renomear troca o arquivo inteiro de uma vez: um espelho pela metade
-        // seria pior do que nenhum.
+        // Renaming swaps the whole file at once: a half-written mirror would be
+        // worse than none.
         if (!temp.renameTo(target)) {
-            android.util.Log.w("PREFS", "espelho nao trocado: " + target);
+            android.util.Log.w("PREFS", "mirror not swapped: " + target);
         }
     }
 
-    // ------------------------------------------------------ exportação externa
+    // ------------------------------------------------------- external export
 
-    /** Escreve as preferências no arquivo que a pessoa escolheu. */
+    /** Writes the preferences to the file the person chose. */
     public static void exportTo(@NonNull Context context, @NonNull OutputStream out)
             throws IOException {
         out.write(serialize(prefs(context).getAll()).getBytes(StandardCharsets.UTF_8));
         out.flush();
     }
 
-    /** Troca as preferências pelas do arquivo. Devolve quantas chaves entraram. */
+    /** Replaces the preferences with the file's. Returns how many keys came in. */
     public static int importFrom(@NonNull Context context, @NonNull InputStream in)
             throws IOException {
         Map<String, Object> values = parse(read(in));
         if (values.isEmpty()) {
             return 0;
         }
+        Map<String, Object> preparado = prepararImportacao(values);
+        if (preparado == null) {
+            // An invalid schedule rejects the whole import: applying the other keys
+            // while silently dropping the schedule would be worse than refusing.
+            return 0;
+        }
+        values = preparado;
         importing = true;
         try {
             apply(prefs(context), values);
@@ -128,12 +158,164 @@ public final class PrefsBackup {
         return values.size();
     }
 
-    // ------------------------------------------------------------- formato
+    /**
+     * Cleans a backup before it touches the preferences: the schedule must parse,
+     * drafts and skips belong to the phone they came from, and the quota is
+     * normalized so a hand-edited file cannot break the counter.
+     *
+     * @return the map to apply, or null when the import must be rejected whole.
+     */
+    @Nullable
+    static Map<String, Object> prepararImportacao(@NonNull Map<String, Object> values) {
+        Map<String, Object> limpo = new HashMap<>(values);
+
+        Object ativa = limpo.get(ROTINAS_ATIVA);
+        if (ativa != null) {
+            if (!(ativa instanceof String)) {
+                return null;
+            }
+            String texto = (String) ativa;
+            if (!texto.trim().isEmpty()) {
+                Agenda agenda = RotinaParser.parse(texto);
+                if (!agenda.erros().isEmpty()) {
+                    return null;
+                }
+            }
+        }
+
+        // A draft would be promoted on the importing phone at the next midnight,
+        // and a skip would suppress somebody else's block today.
+        limpo.remove(ROTINAS_RASCUNHO);
+        limpo.remove(ROTINAS_RASCUNHO_EM);
+        limpo.remove(ROTINAS_RASCUNHO_FALHOU);
+        limpo.remove(ROTINAS_SKIP);
+        limpo.remove(ROTINAS_AVISO_DND);
+
+        Object cota = limpo.get(ROTINAS_COTA_BLOCOS);
+        if (cota instanceof String) {
+            String normalizada = CotaBlocos.serializar(CotaBlocos.parse((String) cota));
+            if (normalizada.isEmpty()) {
+                limpo.remove(ROTINAS_COTA_BLOCOS);
+            } else {
+                limpo.put(ROTINAS_COTA_BLOCOS, normalizada);
+            }
+        } else if (cota != null) {
+            // A number or boolean here is not the line format; dropping the quota is
+            // safer than letting the first edit crash while counting.
+            limpo.remove(ROTINAS_COTA_BLOCOS);
+        }
+
+        Object cotaRotinas = limpo.get(ROTINAS_COTA_ROTINAS);
+        if (cotaRotinas instanceof String) {
+            String normalizada =
+                    CotaRotinas.serializar(CotaRotinas.parse((String) cotaRotinas));
+            if (normalizada.isEmpty()) {
+                limpo.remove(ROTINAS_COTA_ROTINAS);
+            } else {
+                limpo.put(ROTINAS_COTA_ROTINAS, normalizada);
+            }
+        } else if (cotaRotinas != null) {
+            limpo.remove(ROTINAS_COTA_ROTINAS);
+        }
+
+        if (!pausaValida(limpo)) {
+            return null;
+        }
+
+        // Adjustments ride along only when they can still apply: malformed lines
+        // fall out in the parse, and anything expired or swallowed by the
+        // imported pause falls out here. What stays is exactly what the day
+        // view would show.
+        Object ajustes = limpo.get(ROTINAS_AJUSTES);
+        if (ajustes instanceof String) {
+            Pausa pausa = Pausa.ler(
+                    texto(limpo.get(ROTINAS_PAUSA_INICIO)),
+                    texto(limpo.get(ROTINAS_PAUSA_FIM)),
+                    inteiro(limpo.get(ROTINAS_PAUSA_EXTENSOES)),
+                    inteiro(limpo.get(ROTINAS_PAUSA_EDICOES)));
+            String normalizados = Ajustes.parse((String) ajustes)
+                    .semInvalidos(LocalDate.now(), pausa).semConflitos().serializar();
+            if (normalizados.isEmpty()) {
+                limpo.remove(ROTINAS_AJUSTES);
+            } else {
+                limpo.put(ROTINAS_AJUSTES, normalizados);
+            }
+        } else if (ajustes != null) {
+            limpo.remove(ROTINAS_AJUSTES);
+        }
+
+        return limpo;
+    }
 
     /**
-     * O formato é uma chave por linha: tipo, chave e valor, separados por tab.
-     * As strings são escapadas, porque a lista de favoritos tem quebra de
-     * linha dentro dela.
+     * A pause rides along only as a consistent set: well-formed dates within the
+     * 45-day cap and routines that actually differ. Garbage dates drop the keys
+     * (like a bad quota line); a pause that changes nothing rejects the file.
+     */
+    private static boolean pausaValida(@NonNull Map<String, Object> limpo) {
+        Object inicio = limpo.get(ROTINAS_PAUSA_INICIO);
+        Object fim = limpo.get(ROTINAS_PAUSA_FIM);
+        String inicioIso = inicio instanceof String ? ((String) inicio).trim() : "";
+        String fimIso = fim instanceof String ? ((String) fim).trim() : "";
+        if (inicioIso.isEmpty() && fimIso.isEmpty()) {
+            removerPausa(limpo);
+            return true;
+        }
+        Pausa pausa = Pausa.ler(inicioIso, fimIso,
+                inteiro(limpo.get(ROTINAS_PAUSA_EXTENSOES)),
+                inteiro(limpo.get(ROTINAS_PAUSA_EDICOES)));
+        if (!pausa.existe()) {
+            removerPausa(limpo);
+            return true;
+        }
+        if (pausa.diasTotal() > PausaRegras.MAXIMO_DIAS) {
+            return false;
+        }
+        Object ativa = limpo.get(ROTINAS_ATIVA);
+        if (ativa instanceof String) {
+            Agenda agenda = RotinaParser.parse((String) ativa);
+            if (DiferencaRotinas.iguais(agenda.normal(), agenda.pausa(), agenda.perfisMap())) {
+                return false;
+            }
+        }
+        limpo.put(ROTINAS_PAUSA_INICIO, inicioIso);
+        limpo.put(ROTINAS_PAUSA_FIM, fimIso);
+        limpo.put(ROTINAS_PAUSA_EXTENSOES, pausa.extensoes);
+        limpo.put(ROTINAS_PAUSA_EDICOES, pausa.edicoes);
+        Object anterior = limpo.get(ROTINAS_PAUSA_ANTERIOR_FIM);
+        if (anterior instanceof String && !((String) anterior).trim().isEmpty()
+                && Pausa.ler((String) anterior, (String) anterior, 0, 0).inicio == null) {
+            limpo.remove(ROTINAS_PAUSA_ANTERIOR_FIM);
+        }
+        return true;
+    }
+
+    private static void removerPausa(@NonNull Map<String, Object> limpo) {
+        limpo.remove(ROTINAS_PAUSA_INICIO);
+        limpo.remove(ROTINAS_PAUSA_FIM);
+        limpo.remove(ROTINAS_PAUSA_EXTENSOES);
+        limpo.remove(ROTINAS_PAUSA_EDICOES);
+        limpo.remove(ROTINAS_PAUSA_ANTERIOR_FIM);
+    }
+
+    private static int inteiro(@Nullable Object valor) {
+        if (valor instanceof Number) {
+            return Math.max(0, ((Number) valor).intValue());
+        }
+        return 0;
+    }
+
+    @NonNull
+    private static String texto(@Nullable Object valor) {
+        return valor instanceof String ? ((String) valor).trim() : "";
+    }
+
+    // -------------------------------------------------------------- format
+
+    /**
+     * The format is one key per line: type, key and value, separated by tabs.
+     * Strings are escaped, because the favorites list has a line break inside
+     * it.
      */
     @NonNull
     static String serialize(@NonNull Map<String, ?> values) {

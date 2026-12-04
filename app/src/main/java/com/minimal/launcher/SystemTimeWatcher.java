@@ -10,9 +10,9 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 /**
- * Mantém relógio e data em dia sem timer próprio: ACTION_TIME_TICK chega uma
- * vez por minuto, e os demais eventos cobrem mudança de 12h/24h, fuso e data
- * com a tela principal aberta.
+ * Keeps clock and date current without a timer of its own: ACTION_TIME_TICK
+ * arrives once a minute, and the other events cover 12h/24h switches, time zone
+ * and date changes while the main screen is open.
  */
 public final class SystemTimeWatcher {
 
@@ -46,7 +46,7 @@ public final class SystemTimeWatcher {
         filter.addAction(Intent.ACTION_TIME_CHANGED);
         filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         filter.addAction(Intent.ACTION_DATE_CHANGED);
-        // ACTION_TIME_TICK vem do sistema: sem RECEIVER_EXPORTED não chega no Android 13+.
+        // ACTION_TIME_TICK comes from the system: without RECEIVER_EXPORTED it does not arrive on Android 13+.
         ContextCompat.registerReceiver(appContext, receiver, filter,
                 ContextCompat.RECEIVER_EXPORTED);
     }
@@ -58,7 +58,7 @@ public final class SystemTimeWatcher {
         try {
             appContext.unregisterReceiver(receiver);
         } catch (IllegalArgumentException ignored) {
-            // Já desmarcado: nada a fazer.
+            // Already unregistered: nothing to do.
         }
         filter = null;
     }

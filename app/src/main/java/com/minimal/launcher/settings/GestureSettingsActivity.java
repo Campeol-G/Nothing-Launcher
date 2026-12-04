@@ -2,6 +2,7 @@ package com.minimal.launcher.settings;
 
 import android.os.Bundle;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -19,8 +20,8 @@ import com.minimal.launcher.RecentsGesture;
 import com.minimal.launcher.ThemeHelper;
 
 /**
- * Configurações → Gestos. As duas ações são filhas de uma linha pai de verdade,
- * e não cabeçalhos soltos: cada uma abre um seletor com as direções possíveis.
+ * Settings → Gestures. The two actions are children of a real parent row, not
+ * loose headers: each one opens a picker with the possible directions.
  */
 public final class GestureSettingsActivity extends AppCompatActivity {
 
@@ -56,8 +57,8 @@ public final class GestureSettingsActivity extends AppCompatActivity {
 
         buildRows(rows);
 
-        // Depois de todos os findViewById: o preview infla uma árvore com ids
-        // repetidos e não pode roubar a raiz desta tela.
+        // After every findViewById: the preview inflates a tree with repeated ids
+        // and must not steal this screen's root.
         recentsGesture = new RecentsGesture(this, root, previewHost);
         recentsGesture.bind();
     }
@@ -65,14 +66,14 @@ public final class GestureSettingsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Voltar dos recentes deixa a raiz deslocada; a direção também pode ter
-        // mudado por um backup importado enquanto esta tela estava parada.
+        // Coming back from recents leaves the root offset; the direction may also
+        // have changed through an imported backup while this screen was stopped.
         recentsGesture.bind();
         recentsGesture.reset();
     }
 
     private void buildRows(@NonNull LinearLayout rows) {
-        rows.addView(ui.option(getString(R.string.gesture_recents_title),
+        View recentsRow = ui.option(getString(R.string.gesture_recents_title),
                 recentsLabel(prefs.getGestureRecents()),
                 () -> ui.chooseSingle(
                         getString(R.string.gesture_recents_title),
@@ -87,7 +88,14 @@ public final class GestureSettingsActivity extends AppCompatActivity {
                                             ? GestureSettings.Horizontal.RIGHT
                                             : GestureSettings.Horizontal.BOTH);
                             recreate();
-                        })));
+                        }));
+        // G2: larger touch target on the Settings → recents path (+8dp vertical).
+        int extra = Math.round(8f * getResources().getDisplayMetrics().density);
+        recentsRow.setPadding(recentsRow.getPaddingLeft(),
+                recentsRow.getPaddingTop() + extra,
+                recentsRow.getPaddingRight(),
+                recentsRow.getPaddingBottom() + extra);
+        rows.addView(recentsRow);
 
         rows.addView(ui.option(getString(R.string.gesture_search_title),
                 searchLabel(prefs.getGestureSearch()),

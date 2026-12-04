@@ -2,26 +2,46 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Uso pessoal: Needed to list and launch every installed app. -->
+    <!-- Personal use: needed to list and launch every installed app. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <!-- Acesso à API do Shizuku, em nível normal: é o app que pede permissão
-         ao Shizuku, não o servidor. -->
+    <!-- Access to Shizuku's API at the normal level: it is the app that asks
+         Shizuku for permission, not the server. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
-    <!-- Pintar o wallpaper do aparelho na cor do app, só quando a pessoa liga
-         o item das configurações. Serve para os vãos que não são nossos: o
-         bloqueio, o recents do sistema e a transição entre apps. -->
+    <!-- Painting the device wallpaper in the app color, only when the person turns
+         on the settings item. It covers the gaps that are not ours: the lock
+         screen, the system recents and the transition between apps. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <!-- Do Not Disturb for the routines. It is a normal permission, but the access
+         it stands for is not: the person grants it by hand in the system settings,
+         once. Without it a block hides and closes apps, and does not silence the
+         phone. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- A routine boundary must fire with the screen off and another app open.
+         Without exact alarms the system may delay it; the app then falls back to
+         an inexact alarm and says so on the routines screen. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- After a reboot the stored suspensions must be released and the current
+         block reapplied before any screen opens. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- The routines screen asks for this when routines are turned on: the
+         notification with the pending release warning is the visible half of a
+         failed Shizuku call. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- Para o aviso da tela de recentes abrir a página do Shizuku. -->
+        <!-- So the recents screen notice can open Shizuku's page. -->
         <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.intent.action.DELETE" />
@@ -30,8 +50,8 @@
     </queries>
 
     <!--
-      Sem serviços e sem permissões especiais: o launcher não lê notificações,
-      elas continuam sendo tratadas pelo sistema.
+      No services and no special permissions: the launcher does not read
+      notifications, they keep being handled by the system.
     -->
     <application
         android:name=".LauncherApp"
@@ -41,17 +61,17 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.MinimalLauncher">
 
-        <!-- Teclado fica no configChanges das quatro: abrir o teclado não é
-             mudança de desenho, a janela é adjustNothing e a tela precisa só
-             do aviso de insets. -->
+        <!-- The keyboard is in the configChanges of all four: opening the keyboard
+             is not a layout change, the window is adjustNothing and the screen
+             only needs the insets notice. -->
 
-        <!-- A tela inicial mede a tela (altura do relógio, margens e número de
-             favoritos saem de LauncherUtils) e não existe
-             onConfigurationChanged: sem recriar, o desenho ficaria assado na
-             caixa errada. Só ela deixa orientation|screenLayout|screenSize|
-             smallestScreenSize de fora. -->
+        <!-- The home screen measures the screen (clock height, margins and number
+             of favorites come from LauncherUtils) and has no
+             onConfigurationChanged: without recreating, the layout would be baked
+             into the wrong box. It is the only one that leaves
+             orientation|screenLayout|screenSize|smallestScreenSize out. -->
 
-        <!-- Trocar o launcher padrão funciona pelo filtro HOME. -->
+        <!-- Swapping the default launcher works through the HOME filter. -->
         <activity
             android:name=".HomeActivity"
             android:clearTaskOnLaunch="true"
@@ -70,10 +90,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Busca, configurações e recentes aceitam o configChanges completo:
-             getFontFactor mede a borda mais longa, então nada do que assam
-             depende da orientação. A busca não pode ser recriada: na rotação o
-             teclado pisca e a tela se fecharia sozinha. -->
+        <!-- Search, settings and recents accept the full configChanges:
+             getFontFactor measures the longest edge, so none of what gets baked
+             depends on orientation. Search must not be recreated: on rotation the
+             keyboard blinks and the screen would close itself. -->
         <activity
             android:name=".SearchActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
@@ -103,12 +123,52 @@
             android:theme="@style/Theme.MinimalLauncher"
             android:windowSoftInputMode="adjustNothing" />
 
+        <!-- The routines editor has a keyboard, so it reserves the space for it:
+             the text being edited may not end up under the keys. -->
+        <activity
+            android:name=".rotinas.RotinasActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
+        <activity
+            android:name=".rotinas.RotinasAppsActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
         <!--
-          Sem CATEGORY_LAUNCHER, de propósito: é o que a mantém fora da lista de
-          apps e da busca, que listam o que tem essa categoria. O atalho do
-          sistema a alcança por intent explícito.
-          Sem excludeFromRecents porque ela substitui o recents na prática do
-          usuário: escondê-la tiraria o gesto de voltar.
+          The guided setup: the way the schedule is written now. It has no
+          keyboard of its own — every choice is a picker — so it reserves no
+          space for one.
+        -->
+        <activity
+            android:name=".rotinas.RotinasAssistenteActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
+        <!-- Pause planning on its own screen: dates with no friction. -->
+        <activity
+            android:name=".rotinas.RotinasPausaActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MinimalLauncher"
+            android:windowSoftInputMode="adjustNothing" />
+
+        <!--
+          Without CATEGORY_LAUNCHER, on purpose: that is what keeps it out of the app
+          list and out of search, which list whatever has that category. The system
+          shortcut reaches it by explicit intent.
+          Without excludeFromRecents because it replaces recents in the user's
+          practice: hiding it would remove the back gesture.
         -->
         <activity
             android:name=".recents.RecentAppsActivity"
@@ -118,11 +178,43 @@
             android:theme="@style/Theme.MinimalLauncher"
             android:windowSoftInputMode="adjustNothing" />
 
-        <!-- O provider do Shizuku é quem adquire o binder; declarado à mão porque
-             o artefato dev.rikka.shizuku:provider não o declara no manifesto dele.
-             A permissão não pode ser a API_V23: é o shizuku_server, com identidade
-             de shell, que precisa abrir este provider para mostrar o consentimento;
-             com a API_V23 a abertura é negada com "Permission Denial". -->
+        <!-- The boundary alarm and the moments when the clock or the schedule can
+             disagree with the phone: boot, app update, time and date changes, and
+             the exact-alarm permission coming back. Not exported: the system
+             delivers protected broadcasts to unexported receivers, and no other
+             app needs to wake this one. -->
+        <receiver
+            android:name=".rotinas.AlarmeRotinas"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.minimal.launcher.rotinas.FRONTEIRA" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".rotinas.ServicoBloqueio"
+            android:exported="true"
+            android:label="@string/rotinas_acessibilidade_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/servico_bloqueio" />
+        </service>
+
+        <!-- Shizuku's provider is what acquires the binder; declared by hand because
+             the dev.rikka.shizuku:provider artifact does not declare it in its own
+             manifest. The permission cannot be API_V23: it is shizuku_server, with
+             the shell identity, that needs to open this provider to show the
+             consent; with API_V23 the open is denied with "Permission Denial". -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

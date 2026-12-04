@@ -9,9 +9,10 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Hora e data no formato do celular: DateFormat.getTimeFormat já traz a
- * preferência 12h/24h do sistema, e o skeleton do locale respeita a ordem
- * dia/mês do país. hours e minutes separam a hora para o relógio empilhado.
+ * Time and date in the phone's format: DateFormat.getTimeFormat already brings
+ * the system's 12h/24h preference, and the locale skeleton respects the
+ * country's day/month order. hours and minutes split the time for the stacked
+ * clock.
  */
 public final class ClockFormatter {
 
@@ -22,7 +23,7 @@ public final class ClockFormatter {
         return DateFormat.getTimeFormat(context).format(new Date(millis));
     }
 
-    /** Data numérica, como 06/10/2026 ou 10/06/2026, conforme o locale. */
+    /** Numeric date, such as 10/06/2026 or 06/10/2026, according to the locale. */
     public static String dateNumeric(@NonNull Context context, long millis) {
         Locale locale = Locale.getDefault();
         String skeleton = DateFormat.getBestDateTimePattern(locale, "yMd");
@@ -30,9 +31,9 @@ public final class ClockFormatter {
     }
 
     /**
-     * Data por extenso, como "6 de outubro de 2026" ou "October 6, 2026". Serve
-     * a quem quer a tela preenchida: o texto longo ocupa mais espaço sem um
-     * relógio maior.
+     * Written-out date, such as "October 6, 2026". It serves whoever wants the
+     * screen filled: the longer text takes up more space without a bigger
+     * clock.
      */
     public static String dateExtended(@NonNull Context context, long millis) {
         Locale locale = Locale.getDefault();
@@ -40,22 +41,22 @@ public final class ClockFormatter {
         return new java.text.SimpleDateFormat(skeleton, locale).format(new Date(millis));
     }
 
-    /** Parte das horas, já no formato do aparelho. */
+    /** Hours part, already in the device format. */
     @NonNull
     public static String hours(@NonNull Context context, long millis) {
         return timeParts(context, millis)[0];
     }
 
-    /** Parte dos minutos, já no formato do aparelho. */
+    /** Minutes part, already in the device format. */
     @NonNull
     public static String minutes(@NonNull Context context, long millis) {
         return timeParts(context, millis)[1];
     }
 
     /**
-     * Separa a hora em grupos numéricos, na ordem em que aparecem, sem
-     * enumerar casos: o que importa são os dígitos, não os separadores.
-     * "18:02" dá [18, 02]; "6:02 PM" dá [6, 02].
+     * Splits the time into numeric groups, in the order they appear, without
+     * enumerating cases: what matters are the digits, not the separators.
+     * "18:02" gives [18, 02]; "6:02 PM" gives [6, 02].
      */
     @NonNull
     private static String[] timeParts(@NonNull Context context, long millis) {

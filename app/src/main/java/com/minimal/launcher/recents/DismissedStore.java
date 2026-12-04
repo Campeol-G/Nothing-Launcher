@@ -12,10 +12,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Quais apps a pessoa mandou tirar da tela, e quando.
+ * Which apps the person asked to take off the screen, and when.
  *
- * A task não muda quando o app é reaberto, então o instante da dispensa é o
- * único jeito de dizer "a task é de antes do X" de "a pessoa reabriu depois".
+ * The task does not change when the app is reopened, so the dismissal instant is
+ * the only way to tell "the task predates X" from "the person reopened it
+ * afterwards".
  */
 public final class DismissedStore {
 
@@ -25,7 +26,7 @@ public final class DismissedStore {
     private static final String FIELD_SEPARATOR = "=";
 
     private final SharedPreferences prefs;
-    /** Pacote → instante da dispensa. O instante é o que faz o app voltar. */
+    /** Package → dismissal instant. The instant is what brings the app back. */
     private final Map<String, Long> dismissed = new LinkedHashMap<>();
 
     public DismissedStore(@NonNull Context context) {
@@ -34,7 +35,7 @@ public final class DismissedStore {
         this.dismissed.putAll(parse(prefs.getString(KEY_DISMISSED, null)));
     }
 
-    /** Cópia do estado atual, para quem chama iterar à vontade. */
+    /** Copy of the current state, so the caller can iterate freely. */
     @NonNull
     public Map<String, Long> snapshot() {
         return new LinkedHashMap<>(dismissed);
@@ -45,7 +46,7 @@ public final class DismissedStore {
         persist();
     }
 
-    /** Esquece tudo: o "limpar tudo" e o contrafluxo do app dispensado. */
+    /** Forgets everything: "clear all" and the dismissed app's counter-flow. */
     public void clear() {
         if (dismissed.isEmpty()) {
             return;
@@ -66,8 +67,8 @@ public final class DismissedStore {
     }
 
     /**
-     * Entrada malformada é ignorada: o valor vem de um arquivo que o usuário
-     * pode ter editado, ou de uma versão anterior do app.
+     * Malformed entries are ignored: the value comes from a file the user may have
+     * edited, or from an earlier version of the app.
      */
     @NonNull
     private static Map<String, Long> parse(@Nullable String joined) {
@@ -84,7 +85,7 @@ public final class DismissedStore {
                 result.put(line.substring(0, split),
                         Long.parseLong(line.substring(split + 1)));
             } catch (NumberFormatException ignored) {
-                // Linha ilegível: a dispensa se perde e o app volta a aparecer.
+                // Unreadable line: the dismissal is lost and the app shows up again.
             }
         }
         return result;

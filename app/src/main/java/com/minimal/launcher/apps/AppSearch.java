@@ -11,32 +11,33 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** A regra da busca: qual app responde ao texto digitado, em que ordem — igual, começa,
- *  começa uma palavra, contém, ou as letras na ordem ("tk" acha "TikTok"). A lista
- *  inteira volta, porque a tela conta os que ficaram de fora. */
+/** The search rule: which app answers the typed text, in what order — exact, starts,
+ *  starts a word, contains, or the letters in order ("tk" finds "TikTok"). The whole
+ *  list comes back, because the screen counts the ones left out. */
 public final class AppSearch {
 
-    /** Acento decomposto e separado: "cafe" precisa casar com "Café". Compilado uma vez:
-     *  replaceAll recompila o padrão a cada chamada, e a normalização roda para todo app. */
+    /** Decomposed and separated accent: "cafe" has to match "Café". Compiled once:
+     *  replaceAll recompiles the pattern on every call, and normalization runs for
+     *  every app. */
     private static final Pattern DIACRITICS =
             Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
 
-    /** Ordem de preferência: menor vence. */
+    /** Preference order: lower wins. */
     private static final int EXACT = 0;
     private static final int PREFIX = 1;
     private static final int WORD_PREFIX = 2;
     private static final int CONTAINS = 3;
     private static final int SUBSEQUENCE = 4;
 
-    /** Mínimo de caracteres para a busca por subsequência: com um só quase todo nome casaria. */
+    /** Minimum characters for the subsequence search: with a single one almost every name would match. */
     private static final int MIN_SUBSEQUENCE_QUERY = 2;
 
     private static final Comparator<Match> BY_RELEVANCE = (left, right) -> {
         if (left.rank != right.rank) {
             return left.rank - right.rank;
         }
-        // Empate de força: importa onde o texto cai no nome, e nomes curtos ganham
-        // de nomes longos porque têm menos onde o usuário se perdeu.
+        // Strength tie: where the text lands in the name matters, and short names
+        // beat long ones because there is less room for the user to get lost.
         if (left.position != right.position) {
             return left.position - right.position;
         }
@@ -45,11 +46,11 @@ public final class AppSearch {
         if (byLength != 0) {
             return byLength;
         }
-        // Último recurso, para a ordem não depender de como a lista chegou.
+        // Last resort, so the order does not depend on how the list arrived.
         return left.entry.normalizedLabel.compareTo(right.entry.normalizedLabel);
     };
 
-    /** Recebe o resultado, sempre na main thread. */
+    /** Receives the result, always on the main thread. */
     public interface Callback {
         void onMatches(@NonNull List<AppEntry> matches);
     }
@@ -57,7 +58,7 @@ public final class AppSearch {
     private AppSearch() {
     }
 
-    /** Minúsculas e sem acento. O rótulo normalizado é calculado uma vez, na criação do app. */
+    /** Lowercase and accent-free. The normalized label is computed once, when the app entry is created. */
     @NonNull
     public static String normalize(@NonNull String value) {
         String lower = value.toLowerCase(Locale.getDefault());
@@ -65,8 +66,8 @@ public final class AppSearch {
         return DIACRITICS.matcher(decomposed).replaceAll("");
     }
 
-    /** Apps que respondem à query, do mais provável para o menos. O desempate final é
-     *  só comparação simples de string, para a ordem ser sempre a mesma. */
+    /** Apps that answer the query, from most likely to least. The final tiebreak is
+     *  plain string comparison, so the order is always the same. */
     @NonNull
     public static List<AppEntry> rank(@NonNull String query, @NonNull List<AppEntry> apps) {
         String needle = normalize(query);
@@ -90,7 +91,7 @@ public final class AppSearch {
         return ranked;
     }
 
-    /** Como este app responde a este texto, ou null se não responde. */
+    /** How this app answers this text, or null if it does not. */
     @Nullable
     private static Match match(@NonNull AppEntry entry, @NonNull String needle) {
         String haystack = entry.normalizedLabel;
@@ -119,12 +120,12 @@ public final class AppSearch {
         return null;
     }
 
-    /** A posição começa uma palavra? "google play" tem fronteira em "play". */
+    /** Does the position start a word? "google play" has a boundary at "play". */
     private static boolean startsWord(@NonNull String haystack, int at) {
         return at == 0 || !Character.isLetterOrDigit(haystack.charAt(at - 1));
     }
 
-    /** Posição da primeira letra casada, se todas as letras do texto aparecerem na ordem. */
+    /** Position of the first matched letter, if every letter of the text appears in order. */
     private static int subsequenceStart(@NonNull String haystack, @NonNull String needle) {
         int first = -1;
         int cursor = 0;
@@ -141,7 +142,7 @@ public final class AppSearch {
         return first;
     }
 
-    /** Um app e o quanto ele casa com o texto. */
+    /** An app and how well it matches the text. */
     private static final class Match {
         final AppEntry entry;
         final int rank;

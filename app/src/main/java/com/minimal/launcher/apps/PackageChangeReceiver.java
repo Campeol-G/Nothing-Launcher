@@ -8,13 +8,15 @@ import android.content.IntentFilter;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-/** Mantém a lista de apps e os favoritos coerentes com o que está instalado. Registrado
- *  pelo LauncherApp: sem ele, um app desinstalado ficaria nos favoritos para sempre. */
+import com.minimal.launcher.rotinas.Modo;
+
+/** Keeps the app list and the favorites consistent with what is installed. Registered
+ *  by LauncherApp: without it, an uninstalled app would stay in favorites forever. */
 public final class PackageChangeReceiver extends BroadcastReceiver {
 
     private static volatile PackageChangeReceiver instance;
 
-    /** Filtro com os eventos que realmente alteram a lista. */
+    /** Filter with the events that really change the list. */
     public static IntentFilter filter() {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_PACKAGE_ADDED);
@@ -40,18 +42,25 @@ public final class PackageChangeReceiver extends BroadcastReceiver {
         AppRepository repository = AppRepository.get(context);
         String action = intent.getAction();
         if (Intent.ACTION_PACKAGE_CHANGED.equals(action)) {
-            // Só o rótulo ou a atividade habilitada mudou: o cache ainda vale, mas
-            // convém reler os favoritos porque um app pode ter saído do ar.
+            // Only the label or the enabled activity changed: the cache still
+            // holds, but the favorites are worth re-reading because an app may
+            // have gone off the air.
             repository.invalidate();
             repository.preload();
+            // An app that appeared or vanished mid-block changes what the block can
+            // hide and what it must free: reconcile now, not at the next minute tick.
+            Modo.invalidarCache();
+            Modo.atualizar(context);
             pruneFavorites(context);
             return;
         }
 
         repository.invalidate();
-        // Recarrega em segundo plano: quem instalou ou desinstalou um app espera
-        // até a próxima busca, e não até a próxima tecla.
+        // Reloads in the background: whoever installed or uninstalled an app waits
+        // until the next search, not until the next keypress.
         repository.preload();
+        Modo.invalidarCache();
+        Modo.atualizar(context);
 
         boolean removed = Intent.ACTION_PACKAGE_REMOVED.equals(action)
                 && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false);
@@ -65,7 +74,7 @@ public final class PackageChangeReceiver extends BroadcastReceiver {
         }
     }
 
-    /** getFavorites() reescreve a persistência sem os componentes que sumiram. */
+    /** getFavorites() rewrites the stored list without the components that vanished. */
     private static void pruneFavorites(@NonNull Context context) {
         new FavoritesStore(context).getFavorites();
     }
